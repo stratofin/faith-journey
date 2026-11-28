@@ -8,6 +8,9 @@ import {
   ARENA_S2C,
   EMPTY_INPUT,
   autoPlay,
+  autoPick,
+  unpackSnapshot,
+  type PackedSnapshot,
   type ArenaEvent,
   type ArenaInput,
   type ArenaSettlement,
@@ -32,7 +35,7 @@ interface Bot {
 }
 const attach = (room: Room): Bot => {
   const bot: Bot = { room, snap: null, settlement: null, events: [], lastX: 0, lastY: 0, stuck: 0 };
-  room.onMessage(ARENA_S2C.snap, (s: ArenaSnapshot) => (bot.snap = s));
+  room.onMessage(ARENA_S2C.snap, (s: PackedSnapshot) => (bot.snap = unpackSnapshot(s)));
   room.onMessage(ARENA_S2C.events, (e: ArenaEvent[]) => bot.events.push(...e));
   room.onMessage(ARENA_S2C.settlement, (s: ArenaSettlement) => (bot.settlement = s));
   return bot;
@@ -108,11 +111,18 @@ await sleep(400);
 check(JSON.stringify(a.snap!.players.map((p) => [p.x, p.y])) === before, '旁觀者的操作與不合法的輸入都不會移動角色');
 
 a.room.send(ARENA_C2S.signal, { kind: 'help' });
+// 操作模式：c 改成全自動、a 送不合法的模式（會被忽略）；不合法的升級選擇也會被忽略
+c.room.send(ARENA_C2S.mode, { mode: 'auto' });
+a.room.send(ARENA_C2S.mode, { mode: 'cheat' });
+a.room.send(ARENA_C2S.upgrade, { offerId: 12345, choice: 'light' });
+await sleep(300);
+check(c.snap?.players.find((p) => p.id === c.room.sessionId)?.mode === 'auto' && a.snap?.players.find((p) => p.id === a.room.sessionId)?.mode === 'assist', '操作模式：各自設定，不合法的模式被忽略（預設是輔助）');
 
 // 自動玩家（shared 的測試用玩家）：朝目標走、繞著目標照光、黑影貼近就衝刺、晨光集滿就放、隊友倒下就去扶
 const think = (bot: Bot): ArenaInput => autoPlay(bot.snap!, bot.room.sessionId, bot);
 
 let sawEvent = false;
+let sawUpgrade = false;
 const started = Date.now();
 while (!a.settlement && Date.now() - started < 240000) {
   for (const bot of [a, b, c]) {
@@ -123,6 +133,11 @@ while (!a.settlement && Date.now() - started < 240000) {
       bot.room.send(ARENA_C2S.choice, { optionId: 'not-an-option' });
       if (bot === c) bot.room.send(ARENA_C2S.choice, { optionId: 'meal' });
     } else if (bot.snap.phase === 'playing') {
+      const pick = autoPick(bot.snap, bot.room.sessionId);
+      if (pick) {
+        sawUpgrade = true;
+        bot.room.send(ARENA_C2S.upgrade, pick);
+      }
       bot.room.send(ARENA_C2S.input, think(bot));
     }
   }
@@ -131,6 +146,7 @@ while (!a.settlement && Date.now() - started < 240000) {
 
 check(!!a.settlement, `三個自動玩家把整關走完（${Math.round((Date.now() - started) / 1000)} 秒）`);
 check(sawEvent, '途中遇到信仰事件，遊戲暫停等待回應');
+check(sawUpgrade && (a.snap?.run.level ?? 0) > 1 && Object.keys(a.snap?.players[0]?.loadout ?? {}).length > 0, `光點全隊共享、升到第 ${a.snap?.run.level} 級，每個人各自選了升級`);
 check(a.events.some((e) => e.type === 'signal' && e.kind === 'help') && viewer.events.some((e) => e.type === 'signal'), '快速訊號送達隊友與旁觀者');
 const s = a.settlement!;
 check(s.stats.rescued === 3 && s.playerCount === 3, `結算：救出 ${s.stats.rescued} 人、驅散 ${s.stats.dispelled} 個黑影、扶起隊友 ${s.stats.revives} 次、全隊倒下 ${s.stats.falls} 次`);

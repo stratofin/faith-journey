@@ -1,4 +1,6 @@
 import type { RoleId } from './roles';
+import type { ControlMode } from './autocast';
+import type { Loadout, UpgradeId } from './upgrades';
 // 生存關卡（俯視 45 度）的資料型別。
 // 世界是一張平面地圖，座標 (x, y)；畫面上 y 會被壓扁成斜俯視，那是繪製的事，規則一律用平面座標。
 
@@ -155,6 +157,8 @@ export interface PlayerSnap {
   look: string;
   /** 角色；null 表示沒有選角色（用原本的提燈、盾牌、晨光） */
   role: RoleId | null;
+  /** 操作模式：manual 手動、assist 輔助、auto 全自動 */
+  mode: ControlMode;
   x: number;
   y: number;
   hp: number;
@@ -190,6 +194,42 @@ export interface PlayerSnap {
   aimX: number;
   aimY: number;
   connected: boolean;
+  /** 這一趟拿到的升級與等級（只存在當局） */
+  loadout: Loadout;
+  /** 現在要選的升級卡（三選一）；沒有就是 null */
+  offer: { offerId: number; choices: UpgradeId[] } | null;
+  /** 佇列裡還有幾張升級卡（包含現在這張） */
+  offers: number;
+  /** 環繞的光：每顆光球的位置 */
+  orbs: Vec[];
+}
+
+/** 這一趟的光點與等級（全隊共用） */
+export interface RunSnap {
+  level: number;
+  /** 這一級累積了多少光點 */
+  light: number;
+  /** 升到下一級需要多少 */
+  nextAt: number;
+  /** 單人升級時暫停 */
+  paused: boolean;
+}
+
+/** 黑影散去後留下的光點 */
+export interface MoteSnap {
+  id: number;
+  x: number;
+  y: number;
+  /** 值多少光點（合併過的會比較大） */
+  v: number;
+}
+
+/** 尋路的光 */
+export interface BoltSnap {
+  id: number;
+  x: number;
+  y: number;
+  angle: number;
 }
 
 export interface ShadowSnap {
@@ -258,8 +298,10 @@ export interface WaveSnap {
   r: number;
   /** 0～1：停留到快消失 */
   fade: number;
-  /** 弧的半角（弧度） */
+  /** 弧的半角（弧度）；回聲是整圈（π） */
   half: number;
+  /** 回聲（共用技能）擴散的一圈光 */
+  echo?: boolean;
 }
 
 /** 留在地上的圈：mark 劃重點、rest 安歇、lamp 燈臺 */
@@ -346,6 +388,10 @@ export interface ArenaSnapshot {
   /** phase 為 event 時：正在等待玩家回應的信仰事件 */
   eventId: string | null;
   players: PlayerSnap[];
+  /** 這一趟的光點與等級 */
+  run: RunSnap;
+  motes: MoteSnap[];
+  bolts: BoltSnap[];
   shadows: ShadowSnap[];
   shots: ShotSnap[];
   waves: WaveSnap[];
@@ -388,4 +434,8 @@ export type ArenaEvent =
   | { type: 'lift'; x: number; y: number }
   | { type: 'jesus-stop' }
   | { type: 'jesus-go' }
-  | { type: 'signal'; id: string; kind: SignalId };
+  | { type: 'signal'; id: string; kind: SignalId }
+  /** 全隊升了一級 */
+  | { type: 'levelup'; level: number }
+  /** 某人選了一個升級 */
+  | { type: 'upgrade'; id: string; choice: UpgradeId };

@@ -19,6 +19,9 @@ import type {
 import { EMPTY_INPUT } from './types';
 import type { SourcedText } from '../content';
 import { FERVENT_AFTER, HIDE, kitOf, type RoleId, type RoleKit } from './roles';
+import { SpatialGrid } from './grid';
+import { LIGHT, UPGRADES, kitWith, modsOf, rollOffer, type Loadout, type RunMods, type UpgradeId } from './upgrades';
+import { planAuto, NO_PLAN, type AutoPlan, type AutoShadow, type ControlMode } from './autocast';
 import type { Rect } from '../sim';
 
 // ───────── 數值 ─────────
@@ -142,6 +145,21 @@ interface Player {
   look: string;
   role: RoleId | null;
   kit: RoleKit;
+  /** 操作模式：manual 手動、assist 輔助、auto 全自動（見 autocast.ts） */
+  mode: ControlMode;
+  /** 自動瞄準給的晨光方向（null：照前進的方向） */
+  burstAim: number | null;
+  /** 這一趟拿到的升級（只存在當局） */
+  loadout: Loadout;
+  mods: RunMods;
+  /** 還沒選的升級（每升一級一張） */
+  offers: { offerId: number; choices: UpgradeId[] }[];
+  /** 共用技能的計時：環繞的光的角度、回聲與尋路的光的冷卻 */
+  orbitA: number;
+  echoT: number;
+  seekerT: number;
+  /** 環繞的光：每個黑影下一次能再被碰到的時間 */
+  orbitHit: Map<number, number>;
   /** 第二顆按鈕存了幾次（可以有小數：正在恢復中） */
   dashCharges: number;
   /** 這一次衝刺已經穿過的黑影（傳道） */
@@ -204,6 +222,30 @@ interface Wave {
   owner: string;
   hitShadows: Set<number>;
   touched: Set<string>;
+  /** 回聲（共用技能）：只照黑影，不擋暗球、不恢復隊友 */
+  echo?: boolean;
+}
+
+/** 尋路的光：飛向黑影的一道光 */
+interface Bolt {
+  id: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  pierce: number;
+  damage: number;
+  owner: string;
+  hit: Set<number>;
+}
+
+/** 黑影散去後留下的光點 */
+interface Mote {
+  id: number;
+  x: number;
+  y: number;
+  value: number;
 }
 
 interface Shadow {
@@ -284,6 +326,8 @@ export interface ArenaPlayerInit {
   look: string;
   /** 角色；不指定就是原本的提燈、盾牌、晨光 */
   role?: RoleId | null;
+  /** 操作模式；不指定就是 manual（手動，測試用） */
+  mode?: ControlMode;
 }
 
 const len = (x: number, y: number) => Math.hypot(x, y);
@@ -318,6 +362,24 @@ export const DIFFICULTY: Record<Difficulty, { label: string; hint: string; spawn
   easy: { label: '簡單', hint: '黑影比較少，受的傷比較輕', spawnRate: 0.75, maxShadows: 0.75, damage: 0.6 },
   hard: { label: '困難', hint: '黑影又多又快出現，受的傷比較重', spawnRate: 1.35, maxShadows: 1.4, damage: 1.25 },
 };
+/**
+ * Survivors 式的大量黑影：在每個目標原本的出現設定上，再乘上這些倍率。
+ * 上限是全場同時存在的黑影；到上限時，離所有人最遠的黑影會被收回、在玩家附近重新出現，讓壓力留在身邊。
+ */
+export const HORDE = {
+  spawnRate: 7,
+  maxShadows: 5,
+  cap: { easy: 180, hard: 300 } as Record<Difficulty, number>,
+  /** 多人時上限再放大，但不超過這個數 */
+  coopCap: 360,
+  /** 時間越久越密：每過 density 秒多 100%，最多兩倍 */
+  density: 600,
+  /** 離所有人超過這麼遠的黑影，到上限時會被收回 */
+  recycleFar: 820,
+  /** 黑影之間輕輕互相推開 */
+  separation: 0.5,
+} as const;
+
 export const DEFAULT_DIFFICULTY: Difficulty = 'easy';
 export const isDifficulty = (v: unknown): v is Difficulty => v === 'easy' || v === 'hard';
 
@@ -393,6 +455,13 @@ export class ArenaSim {
   private checkpoint: Vec;
   private pendingEvent: string | null = null;
   private events: ArenaEvent[] = [];
+  // ───── 當局升級：光點全隊共享 ─────
+  private motes: Mote[] = [];
+  private bolts: Bolt[] = [];
+  private runLevel = 1;
+  private runLight = 0;
+  private offerRand: () => number;
+  private shadowGrid = new SpatialGrid<Shadow>(48);
   /** 信仰事件中玩家做的選擇（事件代號 → 選項代號），結算時可以回顧 */
   readonly choices: Record<string, string> = {};
   readonly stats: ArenaStats = { dispelled: 0, rescued: 0, falls: 0, revives: 0, seconds: 0 };
@@ -421,6 +490,8 @@ export class ArenaSim {
     this.stage = stage;
     this.difficulty = difficulty;
     this.rand = mulberry32(seed);
+    // 升級三選一用另一條亂數，不影響黑影與陷阱的亂數序列
+    this.offerRand = mulberry32((seed ^ 0x9e3779b9) >>> 0);
     this.checkpoint = { ...stage.start };
     const seen = new Set<string>();
     this.verses = stage.objectives
@@ -451,6 +522,15 @@ export class ArenaSim {
       look: role ?? init.look,
       role,
       kit,
+      mode: init.mode ?? 'manual',
+      burstAim: null,
+      loadout: {},
+      mods: modsOf({}),
+      offers: [],
+      orbitA: 0,
+      echoT: 1,
+      seekerT: 0.5,
+      orbitHit: new Map(),
       dashCharges: kit.move.type === 'dash' ? kit.move.charges : 1,
       dashHit: new Set(),
       stillT: 0,
@@ -512,6 +592,49 @@ export class ArenaSim {
     if (input.burst) p.wantBurst = true;
   }
 
+  /**
+   * 玩家選了一個升級。只接受他佇列裡第一張卡、而且真的在那張卡上的選項；其他一律忽略。
+   * 回傳是否接受。
+   */
+  pickUpgrade(id: string, offerId: number, choice: string): boolean {
+    const p = this.players.get(id);
+    const offer = p?.offers[0];
+    if (!p || !offer || offer.offerId !== offerId || !offer.choices.includes(choice as UpgradeId)) return false;
+    p.offers.shift();
+    const up = choice as UpgradeId;
+    if (up === 'heal') p.hp = Math.min(ARENA.maxHp, p.hp + 40);
+    else if (up === 'charge') p.charge = Math.max(p.charge, 50);
+    else {
+      p.loadout[up] = Math.min(UPGRADES[up].levels.length, (p.loadout[up] ?? 0) + 1);
+      p.mods = modsOf(p.loadout);
+      p.kit = kitWith(p.role, p.loadout);
+      p.dashCharges = Math.min(p.dashCharges, p.kit.move.type === 'dash' ? p.kit.move.charges : 1);
+    }
+    this.events.push({ type: 'upgrade', id, choice: up });
+    return true;
+  }
+
+  /** 給測試用：直接得到光點 */
+  addLight(n: number) {
+    this.gainLight(n);
+  }
+
+  /** 單人時，升級卡出現就暫停，選完才繼續；連線不暫停（其他人還在玩） */
+  get paused(): boolean {
+    if (this.players.size !== 1) return false;
+    const only = [...this.players.values()][0]!;
+    return only.offers.length > 0;
+  }
+
+  /** 切換操作模式（遊戲中隨時可以切換，下一步就生效） */
+  setControlMode(id: string, mode: ControlMode) {
+    const p = this.players.get(id);
+    if (!p) return;
+    p.mode = mode;
+    p.wantDash = false;
+    p.wantBurst = false;
+  }
+
   /** 玩家回應了信仰事件，遊戲繼續 */
   resolveEvent(optionId: string) {
     if (this.phase !== 'event' || !this.pendingEvent) return;
@@ -542,18 +665,21 @@ export class ArenaSim {
   // ───────── 每一步 ─────────
 
   step(dt: number) {
-    if (this.phase !== 'playing') return;
+    if (this.phase !== 'playing' || this.paused) return;
     this.time += dt;
     this.stats.seconds = this.time;
     for (const p of this.players.values()) this.stepPlayer(p, dt);
     this.stepWaves(dt);
+    this.stepBolts(dt);
     this.stepZones(dt);
     this.stepDowned(dt);
     this.stepSpawns(dt);
     this.stepShadows(dt);
+    this.separateShadows();
     this.stepShots(dt);
     this.stepTraps(dt);
     this.stepPickups();
+    this.stepMotes(dt);
     this.stepBibles(dt);
     if (this.stage.escort) this.stepEscort(dt, this.stage.escort);
     if (this.phase !== 'playing') return; // 時間到了
@@ -606,8 +732,20 @@ export class ArenaSim {
     }
     p.movingT = p.moving ? p.movingT + dt : 0;
 
+    // 自動施放：輔助與全自動模式下，技能一、二由模擬決定；全自動連技能三也是
+    const auto = p.mode !== 'manual';
+    const plan = auto ? this.autoPlanFor(p, mx, my) : NO_PLAN;
+    if (auto) {
+      p.wantDash = plan.dash;
+      if (p.mode === 'auto') p.wantBurst = plan.burst;
+      p.burstAim = plan.burstAim;
+    } else {
+      p.burstAim = null;
+    }
+    const fire = auto ? plan.fire : i.fire;
+
     // 村民的躲藏：貼著樹、石頭或房屋站著不動一會兒，黑影就找不到；躲太久或一有動作就失效
-    const quiet = !p.moving && !i.fire && p.dashT <= 0 && !p.wantDash && !p.wantBurst;
+    const quiet = !p.moving && !fire && p.dashT <= 0 && !p.wantDash && !p.wantBurst;
     if (kit.traits.canHide && quiet && this.nearCover(p)) p.stillT += dt;
     else p.stillT = 0;
     p.hidden = p.stillT >= HIDE.after && p.stillT < HIDE.after + HIDE.lasts;
@@ -630,6 +768,11 @@ export class ArenaSim {
           p.dashY = (need.y - p.y) / d;
           p.headX = p.dashX;
           p.headY = p.dashY;
+          if (Math.abs(p.dashX) > 0.12) p.facing = p.dashX > 0 ? 1 : -1;
+        } else if (plan.dashDir) {
+          // 自動閃躲：往安全的方向衝
+          p.dashX = plan.dashDir.x;
+          p.dashY = plan.dashDir.y;
           if (Math.abs(p.dashX) > 0.12) p.facing = p.dashX > 0 ? 1 : -1;
         } else if (p.moving) {
           const n = len(mx, my) || 1;
@@ -661,15 +804,18 @@ export class ArenaSim {
     } else {
       const slow = this.isSlowed(p) ? ARENA.mudSlow : 1;
       const haste = p.hasteT > 0 ? p.hasteMul : 1;
-      vx = mx * ARENA.moveSpeed * slow * haste;
-      vy = my * ARENA.moveSpeed * slow * haste;
+      vx = mx * ARENA.moveSpeed * slow * haste * p.mods.moveSpeed;
+      vy = my * ARENA.moveSpeed * slow * haste * p.mods.moveSpeed;
     }
     this.moveCircle(p, vx * dt, vy * dt, ARENA.playerRadius);
 
     // 第一顆按鈕的光：永遠照向前進方向的反方向（邊跑邊往後照）。手機與電腦規則相同，方向不能另外指定。
     // 按著改變方向時，光是「轉過去」而不是「跳過去」，所以會掃過中間的範圍。
+    // 輔助與全自動模式：光自動瞄準黑影最多的方向（取代「照向背後」）
     const back = Math.atan2(-p.headY, -p.headX);
-    if (!i.fire || !p.wasFiring) p.aimAngle = back;
+    if (auto) {
+      if (plan.aim !== null) p.aimAngle = plan.aim;
+    } else if (!fire || !p.wasFiring) p.aimAngle = back;
     else {
       let diff = back - p.aimAngle;
       while (diff > Math.PI) diff -= Math.PI * 2;
@@ -677,10 +823,10 @@ export class ArenaSim {
       const stepA = ARENA.sweepSpeed * dt;
       p.aimAngle += Math.abs(diff) <= stepA ? diff : Math.sign(diff) * stepA;
     }
-    p.wasFiring = i.fire;
+    p.wasFiring = fire;
     p.aimX = Math.cos(p.aimAngle);
     p.aimY = Math.sin(p.aimAngle);
-    if (i.fire && p.fireCd <= 0) {
+    if (fire && p.fireCd <= 0) {
       const light = kit.light;
       p.fireCd = light.cooldown;
       p.flashT = light.type === 'refuse' ? 0.22 : 0.12;
@@ -717,6 +863,10 @@ export class ArenaSim {
       this.shadows = this.shadows.filter((s) => s.hp > 0);
     }
 
+    // 共用技能（升級拿到的）：環繞的光、回聲、尋路的光，都是自動的
+    this.stepSharedSkills(p, dt);
+    if (p.mods.regen > 0) p.hp = Math.min(ARENA.maxHp, p.hp + p.mods.regen * dt);
+
     // 第三顆按鈕：集滿才能放
     if (p.wantBurst && p.charge >= 100) {
       p.charge = 0;
@@ -727,7 +877,7 @@ export class ArenaSim {
           id: this.nextId++,
           x: p.x,
           y: p.y,
-          angle: Math.atan2(p.headY, p.headX),
+          angle: p.burstAim ?? Math.atan2(p.headY, p.headX),
           r: 24,
           linger: 0,
           half: burst.half,
@@ -774,6 +924,171 @@ export class ArenaSim {
       }
     }
     p.wantBurst = false;
+  }
+
+  /** 共用技能：環繞的光、回聲、尋路的光 */
+  private stepSharedSkills(p: Player, dt: number) {
+    const m = p.mods;
+    if (m.orbit) {
+      p.orbitA = (p.orbitA + 3.4 * dt) % (Math.PI * 2);
+      for (const o of this.orbPositions(p)) {
+        for (const s of this.shadows) {
+          if (dist(o, s) > SHADOWS[s.kind].radius + 12) continue;
+          if ((p.orbitHit.get(s.id) ?? 0) > this.time) continue;
+          p.orbitHit.set(s.id, this.time + 0.5);
+          this.damageShadow(s, 1 + this.markBonus(s), p.id);
+        }
+      }
+      if (p.orbitHit.size > 200) for (const [k, t] of p.orbitHit) if (t < this.time) p.orbitHit.delete(k);
+    }
+    if (m.echo) {
+      p.echoT -= dt;
+      if (p.echoT <= 0) {
+        p.echoT = m.echo.every;
+        this.waves.push({
+          id: this.nextId++, x: p.x, y: p.y, angle: 0, r: 20, linger: 0, half: Math.PI, speed: 380, max: m.echo.max, lingerMax: 0.05,
+          damage: m.echo.damage, owner: p.id, hitShadows: new Set(), touched: new Set(), echo: true,
+        });
+      }
+    }
+    if (m.seeker) {
+      p.seekerT -= dt;
+      if (p.seekerT <= 0) {
+        const targets = this.shadows
+          .map((s) => ({ s, d: dist(s, p) }))
+          .filter((q) => q.d < 440)
+          .sort((a, b) => a.d - b.d)
+          .slice(0, m.seeker.count);
+        if (targets.length > 0) {
+          p.seekerT = m.seeker.every;
+          for (const { s, d } of targets) {
+            const ux = (s.x - p.x) / (d || 1);
+            const uy = (s.y - p.y) / (d || 1);
+            this.bolts.push({ id: this.nextId++, x: p.x, y: p.y, vx: ux * 520, vy: uy * 520, life: 1.1, pierce: m.seeker.pierce, damage: 1, owner: p.id, hit: new Set() });
+          }
+        }
+      }
+    }
+    this.shadows = this.shadows.filter((s) => s.hp > 0);
+  }
+
+  private orbPositions(p: Player): Vec[] {
+    const o = p.mods.orbit;
+    if (!o) return [];
+    return Array.from({ length: o.count }, (_, k) => {
+      const a = p.orbitA + (k / o.count) * Math.PI * 2;
+      return { x: p.x + Math.cos(a) * o.radius, y: p.y + Math.sin(a) * o.radius };
+    });
+  }
+
+  private stepBolts(dt: number) {
+    for (const b of this.bolts) {
+      b.life -= dt;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      for (const s of this.shadows) {
+        if (b.life <= 0) break;
+        if (b.hit.has(s.id) || dist(b, s) > SHADOWS[s.kind].radius + 6) continue;
+        b.hit.add(s.id);
+        this.damageShadow(s, b.damage + this.markBonus(s), b.owner);
+        if (b.pierce-- <= 0) b.life = 0;
+      }
+    }
+    this.bolts = this.bolts.filter((b) => b.life > 0);
+    this.shadows = this.shadows.filter((s) => s.hp > 0);
+  }
+
+  /** 光點：進到吸取範圍就飛向那個人，碰到就撿起來；全隊共享 */
+  private stepMotes(dt: number) {
+    if (this.motes.length > LIGHT.maxMotes) {
+      // 太多了：最舊的一半合併成一顆大的
+      const old = this.motes.splice(0, Math.floor(this.motes.length / 2));
+      const first = old[0]!;
+      this.motes.unshift({ id: first.id, x: first.x, y: first.y, value: old.reduce((n, m) => n + m.value, 0) });
+    }
+    const alive = this.alive;
+    if (alive.length === 0) return;
+    let gained = 0;
+    for (const m of this.motes) {
+      let best: Player | null = null;
+      let bestD = Infinity;
+      for (const p of alive) {
+        const d = dist(p, m);
+        if (d < LIGHT.magnet * p.mods.magnet && d < bestD) {
+          best = p;
+          bestD = d;
+        }
+      }
+      if (!best) continue;
+      if (bestD <= LIGHT.collect) {
+        gained += m.value;
+        m.value = 0;
+        continue;
+      }
+      const step = Math.min(bestD, LIGHT.flySpeed * dt);
+      m.x += ((best.x - m.x) / bestD) * step;
+      m.y += ((best.y - m.y) / bestD) * step;
+    }
+    this.motes = this.motes.filter((m) => m.value > 0);
+    if (gained > 0) this.gainLight(gained);
+  }
+
+  /** 全隊得到光點；升一級時，每個人各拿到一張三選一 */
+  private gainLight(n: number) {
+    this.runLight += n;
+    while (this.runLight >= LIGHT.nextAt(this.runLevel)) {
+      this.runLight -= LIGHT.nextAt(this.runLevel);
+      this.runLevel += 1;
+      for (const p of this.players.values()) p.offers.push({ offerId: this.nextId++, choices: rollOffer(p.loadout, this.offerRand) });
+      this.events.push({ type: 'levelup', level: this.runLevel });
+    }
+  }
+
+  /** 把模擬的狀態整理給自動施放（只算這一步用得到的技能） */
+  private autoPlanFor(p: Player, mx: number, my: number): AutoPlan {
+    const kit = p.kit;
+    const need = {
+      fire: p.fireCd <= 0,
+      dash: p.dashCharges >= 1 && p.dashT <= 0,
+      burst: p.charge >= 100,
+    };
+    if (!need.fire && !need.dash && !need.burst) return NO_PLAN;
+    const shadows: AutoShadow[] = this.shadows.map((s) => ({ x: s.x, y: s.y, kind: s.kind, r: SHADOWS[s.kind].radius }));
+    const o = this.objective;
+    const holding = o?.kind === 'hold' && dist(p, o.zone) <= o.zone.r;
+    const reach = kit.move.type === 'dash' ? ARENA.dashSpeed * kit.move.time : 0;
+    const w = this.stage.width;
+    const h = this.stage.height;
+    return planAuto(
+      {
+        id: p.id,
+        x: p.x,
+        y: p.y,
+        kit,
+        hp: p.hp,
+        maxHp: ARENA.maxHp,
+        radius: ARENA.playerRadius,
+        moving: p.moving,
+        moveX: p.moving ? mx : 0,
+        moveY: p.moving ? my : 0,
+        headX: p.headX,
+        headY: p.headY,
+        aimAngle: p.aimAngle,
+        dashReach: reach,
+        safe: p.inv > 0 || p.blessT > 0,
+      },
+      {
+        shadows,
+        shots: this.shots,
+        allies: [...this.players.values()].map((q) => ({ id: q.id, x: q.x, y: q.y, down: q.down, hp: q.hp })),
+        inNeed: kit.move.type === 'dash' && kit.move.seek ? this.nearestInNeed(p) : null,
+        holding,
+        unsafe: (x, y) =>
+          x < 30 || y < 30 || x > w - 30 || y > h - 30 || this.stage.traps.some((t) => t.kind !== 'mud' && inRect({ x, y }, t, 20)),
+      },
+      p.mode,
+      need,
+    );
   }
 
   private makeZone(kind: Zone['kind'], at: Player, r: number, seconds: number): Zone {
@@ -854,6 +1169,7 @@ export class ArenaSim {
         w.hitShadows.add(s.id);
         this.damageShadow(s, w.damage + this.markBonus(s), w.owner);
       }
+      if (w.echo) continue;
       // 守：擋下暗球，也擋下飛向耶穌的石頭
       this.shots = this.shots.filter((shot) => !this.waveTouches(w, shot, 8));
       this.blockStones((st) => this.waveTouches(w, st, ESCORT.stoneRadius), w.owner);
@@ -882,7 +1198,7 @@ export class ArenaSim {
 
   private hurt(p: Player, damage: number, fromX: number, fromY: number) {
     if (p.down || p.inv > 0) return;
-    p.hp -= Math.round(damage * DIFFICULTY[this.difficulty].damage);
+    p.hp -= Math.round(damage * DIFFICULTY[this.difficulty].damage * p.mods.damageTaken);
     p.inv = ARENA.hurtInvincible;
     p.hurtT = 0.35;
     const d = len(p.x - fromX, p.y - fromY) || 1;
@@ -916,7 +1232,7 @@ export class ArenaSim {
       // 牧師在旁邊的話扶得比較快
       const helper = helpers.find((o) => o.kit.traits.reviveSpeed) ?? helpers[0];
       if (helper) {
-        p.revive += (dt / ARENA.reviveSeconds) * (helper.kit.traits.reviveSpeed ?? 1);
+        p.revive += (dt / ARENA.reviveSeconds) * (helper.kit.traits.reviveSpeed ?? 1) * helper.mods.help;
         if (p.revive >= 1) this.revivePlayer(p, helper);
       } else {
         p.revive = Math.max(0, p.revive - dt * 0.5);
@@ -941,6 +1257,7 @@ export class ArenaSim {
         this.shadows = this.shadows.filter((s) => s.cling || dist(s, this.checkpoint) > 320);
         this.shots = [];
         this.waves = [];
+        this.bolts = [];
         this.zones = [];
         this.events.push({ type: 'respawn' });
       }
@@ -949,32 +1266,81 @@ export class ArenaSim {
     }
   }
 
+  /** 這一刻全場最多可以有幾隻黑影 */
+  private shadowCap(spawn: { max: number }): number {
+    const scale = 1 + 0.95 * (this.players.size - 1);
+    const want = Math.round(spawn.max * scale * DIFFICULTY[this.difficulty].maxShadows * HORDE.maxShadows * this.density);
+    const cap = Math.min(HORDE.coopCap, Math.round(HORDE.cap[this.difficulty] * (1 + 0.5 * (this.players.size - 1))));
+    return Math.min(want, cap);
+  }
+
+  /** 時間越久黑影越密（最多兩倍） */
+  private get density(): number {
+    return 1 + Math.min(1, this.time / HORDE.density);
+  }
+
   private stepSpawns(dt: number) {
     const spawn = this.objective?.spawn;
     const alive = this.alive;
     if (!spawn || alive.length === 0) return;
-    // 人越多，黑影越多、出現得越快
+    // 人越多，黑影越多、出現得越快；時間越久越密
     const scale = 1 + 0.95 * (this.players.size - 1);
     const level = DIFFICULTY[this.difficulty];
-    this.spawnT += dt * scale * level.spawnRate;
-    if (this.spawnT < spawn.every) return;
-    this.spawnT = 0;
-    if (this.shadows.length >= Math.round(spawn.max * scale * level.maxShadows)) return;
-    const around = alive[Math.floor(this.rand() * alive.length)]!;
-    const angle = this.rand() * Math.PI * 2;
-    const d = 300 + this.rand() * 140;
-    const kind = spawn.kinds[Math.floor(this.rand() * spawn.kinds.length)]!;
-    this.shadows.push({
-      id: this.nextId++,
-      kind,
-      x: clamp(around.x + Math.cos(angle) * d, 20, this.stage.width - 20),
-      y: clamp(around.y + Math.sin(angle) * d, 20, this.stage.height - 20),
-      hp: SHADOWS[kind].hp,
-      hitT: 0,
-      shotCd: 1 + this.rand() * 1.5,
-      stunT: 0,
-      silenceT: 0,
-    });
+    this.spawnT += dt * scale * level.spawnRate * HORDE.spawnRate * this.density;
+    const cap = this.shadowCap(spawn);
+    while (this.spawnT >= spawn.every) {
+      this.spawnT -= spawn.every;
+      const around = alive[Math.floor(this.rand() * alive.length)]!;
+      const angle = this.rand() * Math.PI * 2;
+      const d = 300 + this.rand() * 140;
+      const x = clamp(around.x + Math.cos(angle) * d, 20, this.stage.width - 20);
+      const y = clamp(around.y + Math.sin(angle) * d, 20, this.stage.height - 20);
+      const kind = spawn.kinds[Math.floor(this.rand() * spawn.kinds.length)]!;
+      if (this.shadows.length >= cap) {
+        // 到上限了：把離所有人最遠的那隻收回來，放到這裡
+        let far: Shadow | null = null;
+        let farD: number = HORDE.recycleFar;
+        for (const s of this.shadows) {
+          if (s.cling || s.kind === 'grasp') continue;
+          let nearest = Infinity;
+          for (const p of alive) nearest = Math.min(nearest, dist(p, s));
+          if (nearest > farD) {
+            far = s;
+            farD = nearest;
+          }
+        }
+        if (!far) continue;
+        far.x = x;
+        far.y = y;
+        continue;
+      }
+      this.shadows.push({ id: this.nextId++, kind, x, y, hp: SHADOWS[kind].hp, hitT: 0, shotCd: 1 + this.rand() * 1.5, stunT: 0, silenceT: 0 });
+    }
+  }
+
+  /** 黑影之間輕輕互相推開，一群一群的，不會疊成一個點 */
+  private separateShadows() {
+    if (this.shadows.length < 2) return;
+    const grid = this.shadowGrid;
+    grid.rebuild(this.shadows);
+    const near: Shadow[] = [];
+    for (const a of this.shadows) {
+      if (a.cling || a.stunT > 0) continue;
+      const ra = SHADOWS[a.kind].radius;
+      for (const b of grid.near(a.x, a.y, ra + 30, near)) {
+        if (b === a || b.cling || b.id < a.id) continue;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const d = Math.hypot(dx, dy);
+        const min = (ra + SHADOWS[b.kind].radius) * 0.85;
+        if (d >= min || d < 0.01) continue;
+        const push = ((min - d) / d) * HORDE.separation * 0.5;
+        a.x -= dx * push;
+        a.y -= dy * push;
+        b.x += dx * push;
+        b.y += dy * push;
+      }
+    }
   }
 
   private damageShadow(s: Shadow, damage: number, ownerId: string) {
@@ -987,8 +1353,10 @@ export class ArenaSim {
     this.events.push({ type: 'dispel', x: s.x, y: s.y, kind: s.kind });
     // 驅散黑影會累積晨光：出手的人多一點，隊友也有
     for (const p of this.players.values()) {
-      p.charge = Math.min(100, p.charge + (p.id === ownerId ? ARENA.chargePerDispel : ARENA.chargePerDispel / 2));
+      p.charge = Math.min(100, p.charge + (p.id === ownerId ? ARENA.chargePerDispel : ARENA.chargePerDispel / 2) * p.mods.chargeGain);
     }
+    // 散去的黑影留下光點（只用來升級這一趟的技能）
+    this.motes.push({ id: this.nextId++, x: s.x, y: s.y, value: LIGHT.drop[s.kind] ?? 1 });
     if (this.rand() < 0.1 && this.pickups.length < 8) this.pickups.push({ id: this.nextId++, x: s.x, y: s.y });
   }
 
@@ -1445,7 +1813,7 @@ export class ArenaSim {
       for (const n of this.npcs) {
         if (n.state !== 'trapped') continue;
         // 幾個人在旁邊（牧師一個人抵一個半）
-        const near = alive.filter((p) => dist(p, n) < ARENA.rescueRange).reduce((sum, p) => sum + (p.kit.traits.rescueWeight ?? 1), 0);
+        const near = alive.filter((p) => dist(p, n) < ARENA.rescueRange).reduce((sum, p) => sum + (p.kit.traits.rescueWeight ?? 1) * p.mods.help, 0);
         if (near > 0) {
           n.progress += (dt / ARENA.rescueSeconds) * (0.7 + 0.3 * near);
           if (n.progress >= 1) {
@@ -1540,6 +1908,7 @@ export class ArenaSim {
         name: p.name,
         look: p.look,
         role: p.role,
+        mode: p.mode,
         x: r(p.x),
         y: r(p.y),
         hp: r(p.hp),
@@ -1548,7 +1917,7 @@ export class ArenaSim {
         facing: p.facing,
         moving: p.moving,
         dashing: p.dashT > 0,
-        firing: p.input.fire && !p.down,
+        firing: !p.down && (p.mode === 'manual' ? p.wasFiring : p.fireCd > 0),
         flash: p.flashT > 0,
         headX: Math.round(p.headX * 100) / 100,
         headY: Math.round(p.headY * 100) / 100,
@@ -1563,7 +1932,14 @@ export class ArenaSim {
         aimX: Math.round(p.aimX * 100) / 100,
         aimY: Math.round(p.aimY * 100) / 100,
         connected: p.connected,
+        loadout: { ...p.loadout },
+        offer: p.offers[0] ? { offerId: p.offers[0].offerId, choices: [...p.offers[0].choices] } : null,
+        offers: p.offers.length,
+        orbs: this.orbPositions(p).map((o) => ({ x: r(o.x), y: r(o.y) })),
       })),
+      run: { level: this.runLevel, light: this.runLight, nextAt: LIGHT.nextAt(this.runLevel), paused: this.paused },
+      motes: this.motes.map((m) => ({ id: m.id, x: r(m.x), y: r(m.y), v: m.value })),
+      bolts: this.bolts.map((b) => ({ id: b.id, x: r(b.x), y: r(b.y), angle: Math.round(Math.atan2(b.vy, b.vx) * 100) / 100 })),
       shadows: this.shadows.map((s) => ({ id: s.id, kind: s.kind, x: r(s.x), y: r(s.y), hit: s.hitT > 0, stun: s.stunT > 0, ...(s.cling ? { cling: true } : {}) })),
       shots: this.shots.map((s) => ({ id: s.id, x: r(s.x), y: r(s.y), kind: s.kind })),
       waves: this.waves.map((w) => ({
@@ -1574,6 +1950,7 @@ export class ArenaSim {
         r: r(w.r),
         fade: Math.round(Math.min(1, w.linger / w.lingerMax) * 100) / 100,
         half: w.half,
+        ...(w.echo ? { echo: true } : {}),
       })),
       zones: this.zones.map((z) => ({ id: z.id, kind: z.kind, x: r(z.x), y: r(z.y), r: z.r, left: Math.round((z.life / z.max) * 100) / 100, pulse: z.pulseT > 0 })),
       traps: this.stage.traps

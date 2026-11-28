@@ -16,6 +16,10 @@ import {
   type StageDef,
   type EkklesiaDimension,
   type EkklesiaStage,
+  type ControlMode,
+  type Loadout,
+  type RunSnap,
+  type UpgradeId,
 } from '@faith/shared';
 import { createGame } from '../game/createGame';
 import { input } from '../game/input/InputState';
@@ -25,6 +29,11 @@ import { useBindings } from '../game/input/useBindings';
 import { VirtualJoystick } from '../ui/VirtualJoystick';
 import { AimPad } from './AimPad';
 import { ISO } from './ArenaScene';
+import { LevelUpCard, LoadoutRow } from './LevelUpCard';
+import { useControlMode } from '../game/input/controlMode';
+
+/** 舊的手繪畫面是斜俯視（前後壓扁）；點陣畫面是正俯視 */
+const VIEW_ISO = new URLSearchParams(location.search).get('render') === 'paper' ? ISO : 1;
 import { ControlsPanel } from './ControlsPanel';
 import { EventOverlay } from './EventOverlay';
 import { MiniMap, type MiniMapData } from './MiniMap';
@@ -38,7 +47,22 @@ interface Hud {
   difficulty: ArenaSnapshot['difficulty'];
   eventId: string | null;
   objective: ArenaSnapshot['objective'];
-  me: { hp: number; down: boolean; charge: number; dashReady: number; dashCount: number; role: RoleId | null; hidden: boolean; blessed: number } | null;
+  me: {
+    hp: number;
+    down: boolean;
+    charge: number;
+    dashReady: number;
+    dashCount: number;
+    role: RoleId | null;
+    hidden: boolean;
+    blessed: number;
+    mode: ControlMode;
+    offer: { offerId: number; choices: UpgradeId[] } | null;
+    offers: number;
+    loadout: Loadout;
+  } | null;
+  /** 這一趟的光點與等級（全隊共用） */
+  run: RunSnap;
   team: { id: string; name: string; hp: number; down: boolean }[];
   /** 目標在畫面上的方向（度）與距離；目標就在附近時為 null */
   arrow: { angle: number; far: number } | null;
@@ -66,7 +90,7 @@ function toHud(s: ArenaSnapshot, myId: string, stage: StageDef): Hud {
   const from = me ?? s.players[0];
   if (from && s.objective.target) {
     const dx = s.objective.target.x - from.x;
-    const dy = (s.objective.target.y - from.y) * ISO;
+    const dy = (s.objective.target.y - from.y) * VIEW_ISO;
     const far = Math.hypot(dx, dy);
     if (far > 190) arrow = { angle: (Math.atan2(dy, dx) * 180) / Math.PI, far: Math.round(far / 10) };
   }
@@ -75,7 +99,21 @@ function toHud(s: ArenaSnapshot, myId: string, stage: StageDef): Hud {
     difficulty: s.difficulty,
     eventId: s.eventId,
     objective: s.objective,
-    me: me && { hp: me.hp, down: me.down, charge: me.charge, dashReady: me.dashReady, dashCount: me.dashCount, role: me.role, hidden: me.hidden, blessed: me.blessed },
+    me: me && {
+      hp: me.hp,
+      down: me.down,
+      charge: me.charge,
+      dashReady: me.dashReady,
+      dashCount: me.dashCount,
+      role: me.role,
+      hidden: me.hidden,
+      blessed: me.blessed,
+      mode: me.mode,
+      offer: me.offer,
+      offers: me.offers,
+      loadout: me.loadout,
+    },
+    run: s.run,
     team: s.players.map((p) => ({ id: p.id, name: p.role ? `${p.name}・${ROLES[p.role].label}` : p.name, hp: p.hp, down: p.down })),
     arrow,
     allDown: s.players.length > 0 && s.players.every((p) => p.down),
@@ -127,6 +165,13 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
   const [teamBible, setTeamBible] = useState<{ key: number; name: string } | null>(null);
   const bindings = useBindings();
   const skills = hud?.me?.role ? ROLES[hud.me.role].skills : null;
+  // 操作模式：以模擬裡的為準（連線時是伺服器確認過的），還沒有快照時用這台裝置的設定
+  const localMode = useControlMode();
+  const mode: ControlMode = hud?.me?.mode ?? localMode;
+  const pickUpgrade = (offerId: number, choice: UpgradeId) => {
+    src.pickUpgrade(offerId, choice);
+    input.reset();
+  };
 
   // 開著操作設定時：單人暫停；連線不能暫停（其他人還在玩），畫面上會說明
   useEffect(() => {
@@ -258,6 +303,15 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
             </ul>
           </div>
           <MiniMap stage={src.stage} data={hud.map} myId={src.myId} />
+          {hud.me && <LoadoutRow loadout={hud.me.loadout} />}
+          </div>
+        )}
+
+        {/* 光點條：畫面最上緣，全隊共用 */}
+        {playing && (
+          <div className="light-bar" data-testid="light-bar" aria-label={`第 ${hud.run.level} 級，光點 ${hud.run.light} / ${hud.run.nextAt}`}>
+            <i style={{ width: `${Math.min(100, (hud.run.light / hud.run.nextAt) * 100)}%` }} />
+            <b>Lv {hud.run.level}</b>
           </div>
         )}
 
@@ -314,14 +368,14 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
         {!spectator && (
           <>
             <VirtualJoystick showKeys />
-            <AimPad keyName={keyLabel(bindings.lantern)} label={skills?.light.short ?? '燈'} title={skills?.light.name ?? '提燈'} />
-            <div className="arena-actions">
+            {mode === 'manual' && <AimPad keyName={keyLabel(bindings.lantern)} label={skills?.light.short ?? '燈'} title={skills?.light.name ?? '提燈'} />}
+            <div className={`arena-actions mode-${mode}`} data-mode={mode}>
               {src.online && (
                 <button className="act act-small act-signal" disabled={cooling} onClick={() => setSignalsOpen((v) => !v)}>
                   訊號
                 </button>
               )}
-              <button
+              {mode === 'manual' && <button
                 className="act act-dash"
                 disabled={!hud?.me || hud.me.down || hud.me.dashCount < 1}
                 onPointerDown={() => input.press('dash')}
@@ -333,8 +387,13 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
                 {skills?.move.short ?? '盾'}
                 {(hud?.me?.dashCount ?? 0) > 1 && <i className="act-count">×{hud?.me?.dashCount}</i>}
                 <kbd>{keyLabel(bindings.shield)}</kbd>
-              </button>
-              <button
+              </button>}
+              {mode === 'auto' ? (
+                <span className={`act act-burst act-auto ${hud?.me && hud.me.charge >= 100 ? 'ready' : ''}`} style={{ ['--charge' as string]: `${hud?.me?.charge ?? 0}%` }} data-testid="burst-auto" title="全自動：集滿會自己放">
+                  {skills?.burst.short ?? '晨光'}
+                  <small>自動</small>
+                </span>
+              ) : <button
                 className={`act act-burst ${hud?.me && hud.me.charge >= 100 ? 'ready' : ''}`}
                 disabled={!hud?.me || hud.me.down || hud.me.charge < 100}
                 onPointerDown={() => input.press('burst')}
@@ -345,7 +404,7 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
               >
                 {skills?.burst.short ?? '晨光'}
                 <kbd>{keyLabel(bindings.burst)}</kbd>
-              </button>
+              </button>}
             </div>
             {signalsOpen && (
               <div className="signal-row arena-signals">
@@ -357,6 +416,10 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
               </div>
             )}
           </>
+        )}
+
+        {playing && !spectator && hud.phase === 'playing' && hud.me?.offer && (
+          <LevelUpCard level={hud.run.level - hud.me.offers + 1} offer={hud.me.offer} more={hud.me.offers} loadout={hud.me.loadout} role={hud.me.role} online={src.online} onPick={pickUpgrade} />
         )}
 
         {playing && hud.phase === 'event' && hud.eventId && (

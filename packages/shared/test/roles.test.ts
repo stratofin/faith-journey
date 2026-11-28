@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARENA, ArenaSim, EMPTY_INPUT, ROLES, ROLE_IDS, autoPlay, newAutoPlayerState, stageVillage, type RoleId, type StageDef } from '../src';
+import { ARENA, ArenaSim, EMPTY_INPUT, ROLES, ROLE_IDS, autoPlay, autoPick, newAutoPlayerState, stageVillage, type RoleId, type StageDef } from '../src';
 
 /** 測試用的小地圖不需要經文（正式關卡的經文另有測試把關） */
 const J = { source: 'creative' as const, text: '' };
@@ -348,6 +348,7 @@ describe('角色', () => {
         const snap = sim.snapshot();
         if (snap.phase === 'complete') break;
         if (snap.phase === 'event') sim.resolveEvent('listen');
+        { const k = autoPick(snap, 'a'); if (k) sim.pickUpgrade('a', k.offerId, k.choice); }
         sim.setInput('a', autoPlay(snap, 'a', st));
         sim.step(DT);
       }

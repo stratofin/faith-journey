@@ -81,11 +81,15 @@ export const ARENA_C2S = {
   /** 回應信仰事件 */
   choice: 'choice',
   signal: 'signal',
+  /** 切換自己的操作模式：{ mode: 'assist' | 'auto' }（出發前後都可以） */
+  mode: 'mode',
+  /** 選升級：{ offerId, choice }（只接受自己佇列裡第一張卡上的選項） */
+  upgrade: 'upgrade',
 } as const;
 
 /** 伺服器 → 前端 */
 export const ARENA_S2C = {
-  /** 整個畫面的狀態快照（ArenaSnapshot） */
+  /** 整個畫面的狀態快照：精簡格式（PackedSnapshot），收到後用 unpackSnapshot 還原成 ArenaSnapshot */
   snap: 'snap',
   /** 這段時間發生的事件（ArenaEvent[]） */
   events: 'ev',

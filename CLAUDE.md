@@ -7,6 +7,7 @@
 ## 開始工作前
 
 - 架構與現況：`docs/ARCHITECTURE.md`（第 8 節列出已完成、已知不足、未製作）
+- **點陣 Survivors 改版**（分支 `pixel-survivors`）：`docs/PIXEL-SURVIVORS.md`。自動施放在 `arena/autocast.ts`，升級在 `arena/upgrades.ts`，點陣畫面在 `client/src/arena/pixel/`；像素圖由 `python3 tools/art/pixel/build.py` 產生，不要手改 `public/pixel/`。
 - 寫任何劇情、對話、NPC、黑影、道具之前：`docs/CONTENT-RULES.md` 與 `docs/AUDIENCE.md`
 
 ## 指令
@@ -19,7 +20,8 @@ npm test               # 單元測試（含自動玩家跑完整關）
 npm run smoke:arena    # 生存關卡連線測試（需先啟動伺服器）
 npm run smoke          # 舊版橫向合作驗證場的連線測試
 npm run build
-python3 tools/art/generate.py   # 重新產生美術圖檔
+python3 tools/art/generate.py   # 重新產生美術圖檔（舊的手繪畫面）
+python3 tools/art/pixel/build.py   # 重新產生像素圖（點陣畫面）
 ```
 
 ## 架構規則

@@ -2164,3 +2164,231 @@ kbd {
   cursor: pointer;
 }
 .title { position: relative; }
+
+/* ───────── 點陣 Survivors 改版：光點條、升級卡、操作模式 ───────── */
+
+/* 畫布保持像素清楚 */
+.arena .game-canvas canvas {
+  image-rendering: pixelated;
+}
+/* 沒有手動提燈按鈕時，右下的按鈕靠右 */
+.arena-actions.mode-assist,
+.arena-actions.mode-auto {
+  right: var(--safe-r);
+}
+.act-auto {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid var(--outline);
+  border-radius: 50%;
+  opacity: 0.85;
+  pointer-events: none;
+}
+.act-auto small {
+  font-size: 11px;
+  font-weight: 400;
+}
+
+/* 光點條：畫面最上緣 */
+.light-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 10px;
+  background: rgba(94, 72, 59, 0.75);
+  border-bottom: 2px solid var(--outline);
+  pointer-events: none;
+  z-index: 5;
+}
+.light-bar i {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, var(--apricot) 0 6px, #f2c25c 6px 8px);
+  transition: width 0.15s steps(4);
+}
+.light-bar b {
+  position: absolute;
+  right: calc(var(--safe-r) + 104px);
+  top: 10px;
+  padding: 1px 6px;
+  font-size: 12px;
+  color: var(--cream);
+  background: var(--outline);
+  border-radius: 0 0 4px 4px;
+}
+.arena .hud-left {
+  top: calc(var(--safe-t) + 8px);
+}
+
+/* 升級三選一 */
+.levelup {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(640px, calc(100vw - 32px));
+  padding: 14px 16px 10px;
+  background: rgba(255, 244, 223, 0.96);
+  border: 3px solid var(--outline);
+  border-radius: 6px;
+  box-shadow: 0 6px 0 rgba(94, 72, 59, 0.35);
+  pointer-events: auto;
+  z-index: 20;
+}
+/* 連線時不暫停：卡片放在畫面下方、小一點，不擋住角色 */
+.levelup.levelup-online {
+  top: auto;
+  bottom: calc(var(--safe-b) + 90px);
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 32px));
+}
+.levelup-title {
+  margin: 0 0 10px;
+  font-size: 16px;
+  text-align: center;
+}
+.levelup-title span {
+  font-size: 13px;
+}
+.levelup-title small {
+  display: block;
+  font-size: 12px;
+  opacity: 0.7;
+}
+.levelup-choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.levelup-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 104px;
+  padding: 18px 8px 8px;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  background: #fffaf0;
+  border: 3px solid var(--outline);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.levelup-card:hover,
+.levelup-card:focus-visible {
+  background: var(--apricot);
+}
+.levelup-card b {
+  font-size: 16px;
+}
+.levelup-card.kind-skill {
+  border-color: #c9a44a;
+}
+.levelup-card.kind-passive {
+  border-color: #7fa57a;
+}
+.levelup-tag {
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  padding: 1px 6px;
+  font-size: 11px;
+  color: var(--cream);
+  background: var(--outline);
+  border-radius: 3px 0 3px 0;
+}
+.levelup-skill {
+  font-size: 11px;
+  opacity: 0.75;
+}
+.levelup-text {
+  font-size: 13px;
+  line-height: 1.35;
+}
+.levelup-card kbd {
+  position: absolute;
+  right: 4px;
+  top: 2px;
+  font-size: 11px;
+  opacity: 0.6;
+}
+.levelup-note {
+  margin: 8px 0 0;
+  font-size: 11px;
+  text-align: center;
+  opacity: 0.65;
+}
+@media (max-height: 420px) {
+  .levelup-card {
+    min-height: 84px;
+  }
+  .levelup.levelup-online {
+    bottom: calc(var(--safe-b) + 70px);
+  }
+}
+
+/* 這一趟拿到的升級 */
+.loadout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 260px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+.loadout li {
+  padding: 1px 5px;
+  font-size: 11px;
+  background: rgba(255, 244, 223, 0.85);
+  border: 2px solid var(--outline);
+  border-radius: 3px;
+}
+.loadout li b {
+  margin-left: 3px;
+}
+.loadout li.kind-skill {
+  background: rgba(245, 213, 138, 0.9);
+}
+
+/* 操作模式 */
+.mode-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.mode-title {
+  align-self: center;
+  font-weight: 700;
+  margin-right: 4px;
+}
+.mode-switch button {
+  flex: 1 1 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  text-align: left;
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  background: #fffaf0;
+  border: 3px solid var(--outline);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.mode-switch button small {
+  font-weight: 400;
+  font-size: 12px;
+  opacity: 0.75;
+}
+.mode-switch button.on {
+  background: var(--apricot);
+}

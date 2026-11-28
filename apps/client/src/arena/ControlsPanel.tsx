@@ -3,6 +3,7 @@ import { BIND_ACTIONS, isBindable, keyLabel, resetBindings, setBinding, type Bin
 import { resetTouchSettings } from '../game/input/touchSettings';
 import { useBindings } from '../game/input/useBindings';
 import { ScreenGuide } from './ScreenGuide';
+import { ModeSwitch } from './ModeSwitch';
 import { SoundPanel } from '../audio/SoundPanel';
 import { resetSoundSettings } from '../audio/soundSettings';
 import { TouchSettingsPanel } from './TouchSettingsPanel';
@@ -63,6 +64,7 @@ export function ControlsPanel({ onClose, doneLabel = '完成' }: { onClose: () =
     <div className="panel-backdrop">
       <div className="panel controls-panel" data-testid="controls">
         <h2>操作說明與設定</h2>
+        <ModeSwitch />
         <div className="controls-tabs" role="tablist">
           <button role="tab" aria-selected={tab === 'keys'} className={tab === 'keys' ? 'on' : ''} data-tab="keys" onClick={() => setTab('keys')}>
             ⌨ 電腦鍵盤

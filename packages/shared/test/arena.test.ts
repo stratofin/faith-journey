@@ -6,6 +6,7 @@ import {
   DEFAULT_DIFFICULTY,
   EMPTY_INPUT,
   autoPlay,
+  autoPick,
   newAutoPlayerState,
   computeArenaResult,
   deriveStage,
@@ -28,6 +29,7 @@ function play(sim: ArenaSim, ids: string[], maxSeconds: number) {
     const snap = sim.snapshot();
     if (snap.phase === 'complete') break;
     if (snap.phase === 'event') sim.resolveEvent('listen');
+    for (const id of ids) { const k = autoPick(snap, id); if (k) sim.pickUpgrade(id, k.offerId, k.choice); }
     for (const id of ids) sim.setInput(id, autoPlay(snap, id, states.get(id)!));
     sim.step(DT);
   }

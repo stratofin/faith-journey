@@ -5,3 +5,6 @@ export * from './result';
 export * from './autoplayer';
 export * from './roles';
 export * from './predict';
+export * from './autocast';
+export * from './upgrades';
+export * from './snapshotCodec';

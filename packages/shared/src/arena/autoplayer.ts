@@ -47,3 +47,12 @@ export function autoPlay(snap: ArenaSnapshot, id: string, state: AutoPlayerState
   if (p.charge >= 100) input.burst = true;
   return input;
 }
+
+/** 自動玩家選升級：照固定的偏好挑（只給測試與量難度用） */
+const PICK_ORDER = ['light', 'orbit', 'seeker', 'echo', 'move', 'swift', 'magnet', 'steady', 'burst', 'mend', 'helper', 'heal', 'charge'];
+export function autoPick(snap: ArenaSnapshot, id: string): { offerId: number; choice: string } | null {
+  const offer = snap.players.find((p) => p.id === id)?.offer;
+  if (!offer) return null;
+  const choice = [...offer.choices].sort((a, b) => PICK_ORDER.indexOf(a) - PICK_ORDER.indexOf(b))[0]!;
+  return { offerId: offer.offerId, choice };
+}

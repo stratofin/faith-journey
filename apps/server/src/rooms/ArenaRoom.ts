@@ -28,6 +28,10 @@ import {
   DEFAULT_ROLE,
   isRoleId,
   isDifficulty,
+  isControlMode,
+  packSnapshot,
+  DEFAULT_CONTROL_MODE,
+  type ControlMode,
   type JoinOptions,
   type JoinRole,
   type SignalId,
@@ -67,6 +71,8 @@ export class ArenaRoom extends Room<{ state: ArenaRoomState }> {
   private snapAccumulator = 0;
   private acks: Record<string, { seq: number; age: number }> = {};
   private settled = false;
+  /** 每位玩家的操作模式（出發前選的先記在這裡） */
+  private modes = new Map<string, ControlMode>();
 
   messages = {
     [ARENA_C2S.start]: (client: Client) => {
@@ -100,6 +106,19 @@ export class ArenaRoom extends Room<{ state: ArenaRoomState }> {
       // 只接受這個事件真的有的選項；同一個事件只有第一個回應算數
       const valid = eventId && tutorialChoiceEvents[eventId]?.options.some((o) => o.id === optionId);
       if (valid) sim.resolveEvent(optionId as string);
+    },
+    [ARENA_C2S.mode]: (client: Client, raw: unknown) => {
+      if (!this.accounts.has(client.sessionId)) return; // 旁觀者沒有角色
+      const mode = (raw as { mode?: unknown } | null)?.mode;
+      if (!isControlMode(mode) || mode === 'manual') return; // 介面只提供輔助與全自動
+      this.modes.set(client.sessionId, mode);
+      this.sim?.setControlMode(client.sessionId, mode);
+    },
+    [ARENA_C2S.upgrade]: (client: Client, raw: unknown) => {
+      if (!this.accounts.has(client.sessionId)) return;
+      const r = (raw ?? {}) as { offerId?: unknown; choice?: unknown };
+      if (typeof r.offerId !== 'number' || typeof r.choice !== 'string') return;
+      this.sim?.pickUpgrade(client.sessionId, r.offerId, r.choice); // 模擬會確認這張卡與選項真的是他的
     },
     [ARENA_C2S.signal]: (client: Client, raw: unknown) => {
       if (!this.accounts.has(client.sessionId)) return; // 旁觀者不能發訊號
@@ -147,7 +166,7 @@ export class ArenaRoom extends Room<{ state: ArenaRoomState }> {
       this.spectators.add(client.sessionId);
       this.state.spectators = this.spectators.size;
       // 中途加入的旁觀者馬上拿到目前的畫面
-      if (this.sim) client.send(ARENA_S2C.snap, this.sim.snapshot());
+      if (this.sim) client.send(ARENA_S2C.snap, packSnapshot(this.sim.snapshot()));
       return;
     }
     const used = new Set([...this.state.players.values()].map((p) => p.slot));
@@ -172,7 +191,7 @@ export class ArenaRoom extends Room<{ state: ArenaRoomState }> {
     const seat = this.state.players.get(client.sessionId);
     if (seat) seat.connected = true;
     this.sim?.setConnected(client.sessionId, true);
-    if (this.sim) client.send(ARENA_S2C.snap, this.sim.snapshot());
+    if (this.sim) client.send(ARENA_S2C.snap, packSnapshot(this.sim.snapshot()));
   }
 
   onLeave(client: Client) {
@@ -183,6 +202,7 @@ export class ArenaRoom extends Room<{ state: ArenaRoomState }> {
     this.state.players.delete(client.sessionId);
     this.accounts.delete(client.sessionId);
     this.lastSignalAt.delete(client.sessionId);
+    this.modes.delete(client.sessionId);
     this.sim?.removePlayer(client.sessionId);
     // 房主離開：交給下一位
     if (this.state.hostId === client.sessionId) this.state.hostId = [...this.state.players.keys()][0] ?? '';
@@ -191,7 +211,7 @@ export class ArenaRoom extends Room<{ state: ArenaRoomState }> {
   private startRun() {
     const players = [...this.state.players.entries()]
       .sort((a, b) => a[1].slot - b[1].slot)
-      .map(([id, seat]) => ({ id, name: seat.nickname, look: LOOKS[seat.slot % 3]!, role: isRoleId(seat.character) ? seat.character : DEFAULT_ROLE }));
+      .map(([id, seat]) => ({ id, name: seat.nickname, look: LOOKS[seat.slot % 3]!, role: isRoleId(seat.character) ? seat.character : DEFAULT_ROLE, mode: this.modes.get(id) ?? DEFAULT_CONTROL_MODE }));
     if (players.length === 0) return;
     this.sim = new ArenaSim(this.stage, players, Math.floor(Math.random() * 1e9), isDifficulty(this.state.difficulty) ? this.state.difficulty : DEFAULT_DIFFICULTY);
     this.state.phase = 'playing';
@@ -207,7 +227,7 @@ export class ArenaRoom extends Room<{ state: ArenaRoomState }> {
     this.snapAccumulator += dt;
     if (this.snapAccumulator >= 1 / SNAP_HZ || sim.phase !== 'playing') {
       this.snapAccumulator = 0;
-      this.broadcast(ARENA_S2C.snap, { ...sim.snapshot(), acks: this.acks });
+      this.broadcast(ARENA_S2C.snap, packSnapshot({ ...sim.snapshot(), acks: this.acks }));
       if (this.pendingEvents.length > 0) {
         this.broadcast(ARENA_S2C.events, this.pendingEvents);
         this.pendingEvents = [];

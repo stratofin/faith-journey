@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ArenaSim, ESCORT, stageVillage, autoPlay, computeArenaResult, newAutoPlayerState, stageGolgotha, type Difficulty } from '../src';
+import { ArenaSim, ESCORT, stageVillage, autoPlay, autoPick, computeArenaResult, newAutoPlayerState, stageGolgotha, type Difficulty } from '../src';
 
 /** 自動玩家陪耶穌走完整條路，回傳結果（給難度量測與回歸測試用） */
 function run(difficulty: Difficulty, players: number, seed: number) {
@@ -11,6 +11,7 @@ function run(difficulty: Difficulty, players: number, seed: number) {
   let maxLoad = 0;
   for (let t = 0; t < 20 * 60 * 14 && sim.phase === 'playing'; t++) {
     const snap = sim.snapshot();
+    for (const id of ids) { const k = autoPick(snap, id); if (k) sim.pickUpgrade(id, k.offerId, k.choice); }
     for (const id of ids) sim.setInput(id, autoPlay(snap, id, states[id]!));
     sim.step(dt);
     for (const e of sim.drainEvents()) if (e.type === 'jesus-stop') stops += 1;

@@ -2,6 +2,7 @@
 // 單人時模擬直接在手機上跑；連線時模擬在伺服器跑。畫面與介面只認 ArenaSource，不管是哪一種。
 
 import { Client, type Room } from '@colyseus/sdk';
+import { getControlMode, subscribeControlMode } from '../game/input/controlMode';
 import {
   ARENA_C2S,
   ARENA_ROOM,
@@ -12,6 +13,9 @@ import {
   PREDICT_SNAP_DISTANCE,
   SelfPredictor,
   isRoleId,
+  unpackSnapshot,
+  type ControlMode,
+  type PackedSnapshot,
   isDifficulty,
   STAGES,
   computeArenaResult,
@@ -71,6 +75,10 @@ export interface ArenaSource {
   onSettlement(cb: (s: ArenaSettlement) => void): () => void;
   onLobby(cb: (l: LobbyInfo) => void): () => void;
   onStatus(cb: (s: ConnectionStatus) => void): () => void;
+  /** 切換自己的操作模式（輔助／全自動） */
+  setControlMode(mode: ControlMode): void;
+  /** 選升級（三選一） */
+  pickUpgrade(offerId: number, choice: string): void;
   /** 暫停（只有單人做得到；連線時其他人還在玩，不會停） */
   setPaused(paused: boolean): void;
   stop(): void;
@@ -100,11 +108,14 @@ export class LocalArenaSource implements ArenaSource {
   private settled = false;
   private view: ArenaSnapshot;
   private paused = false;
+  private offMode: () => void;
 
   constructor(nickname: string, difficulty: Difficulty = DEFAULT_DIFFICULTY, role: RoleId = DEFAULT_ROLE, stageId = stageVillage.id) {
     this.stage = STAGES[stageId] ?? stageVillage;
-    this.sim = new ArenaSim(this.stage, [{ id: this.myId, name: nickname, look: 'p1', role }], Math.floor(Math.random() * 1e9), difficulty);
+    this.sim = new ArenaSim(this.stage, [{ id: this.myId, name: nickname, look: 'p1', role, mode: getControlMode() }], Math.floor(Math.random() * 1e9), difficulty);
     this.view = this.sim.snapshot();
+    // 設定裡切換操作模式：下一步就生效
+    this.offMode = subscribeControlMode(() => this.setControlMode(getControlMode()));
   }
 
   /**
@@ -157,10 +168,15 @@ export class LocalArenaSource implements ArenaSource {
   onSettlement = (cb: (s: ArenaSettlement) => void) => this.settlement.on(cb);
   onLobby = () => () => {};
   onStatus = () => () => {};
+  setControlMode = (mode: ControlMode) => this.sim.setControlMode(this.myId, mode);
+  pickUpgrade = (offerId: number, choice: string) => {
+    this.sim.pickUpgrade(this.myId, offerId, choice);
+    this.view = this.sim.snapshot();
+  };
   setPaused = (paused: boolean) => {
     this.paused = paused;
   };
-  stop = () => {};
+  stop = () => this.offMode();
 }
 
 const serverUrl = import.meta.env.VITE_SERVER_URL ?? `ws://${location.hostname}:2567`;
@@ -195,6 +211,7 @@ export class NetArenaSource implements ArenaSource {
   private predictor: SelfPredictor | null = null;
   private lastKey = '';
   private seq = 0;
+  private offMode: () => void = () => {};
 
   /** 從送出操作到在快照裡看到結果，大約要多久（毫秒；偵錯用） */
   get lag() {
@@ -205,7 +222,11 @@ export class NetArenaSource implements ArenaSource {
     private room: Room,
     readonly role: JoinRole,
   ) {
-    room.onMessage(ARENA_S2C.snap, (s: ArenaSnapshot) => this.receive(s));
+    room.onMessage(ARENA_S2C.snap, (s: PackedSnapshot) => this.receive(unpackSnapshot(s)));
+    if (role === 'player') {
+      this.room.send(ARENA_C2S.mode, { mode: getControlMode() });
+      this.offMode = subscribeControlMode(() => this.setControlMode(getControlMode()));
+    }
     room.onMessage(ARENA_S2C.events, (e: ArenaEvent[]) => this.events.emit(e));
     room.onMessage(ARENA_S2C.settlement, (s: ArenaSettlement) => {
       this.lastSettlement = s;
@@ -340,8 +361,17 @@ export class NetArenaSource implements ArenaSource {
     return this.lobbyChanged.on(cb);
   };
   onStatus = (cb: (s: ConnectionStatus) => void) => this.status.on(cb);
+  setControlMode = (mode: ControlMode) => {
+    if (this.role === 'player') this.room.send(ARENA_C2S.mode, { mode });
+  };
+  pickUpgrade = (offerId: number, choice: string) => {
+    if (this.role === 'player') this.room.send(ARENA_C2S.upgrade, { offerId, choice });
+  };
   setPaused = () => {};
-  stop = () => void this.room.leave();
+  stop = () => {
+    this.offMode();
+    void this.room.leave();
+  };
 }
 
 /** 目前這一局的來源。標題或大廳建立後放在這裡，場景與介面從這裡取用。 */
