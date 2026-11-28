@@ -22,6 +22,7 @@ LOOKS = {
     # ── 基督徒 NPC 與路旁的人 ──
     'elder': dict(hair='hair_w', style='short', robe='brown', robe_d='brown_d', long=True, pants='brown_d', acc=['beard_w']),
     'traveler': dict(hair='hair', style='hood', hood='sand_d', robe='sky', robe_d='sky_d', long=False, pants='brown', acc=['satchel']),
+    'host': dict(hair='hair_d', style='short', robe='olive', robe_d='olive_d', long=True, pants='brown', acc=['apron', 'beard']),
     'weary': dict(hair='hair_d', style='messy', robe='stone', robe_d='stone_d', long=False, pants='brown_d', acc=[]),
     'welcome': dict(hair='hair', style='scarf', scarf='coral', robe='cream_d', robe_d='sand_d', long=True, pants='brown', acc=['apron']),
     'mourner-a': dict(hair='hair_d', style='scarf', scarf='lav', robe='lav_d', robe_d='sh_l', long=True, pants='brown_d', acc=[]),

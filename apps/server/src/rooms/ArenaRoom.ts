@@ -45,6 +45,8 @@ const SIM_HZ = 30;
 /** 每秒送幾次快照。前端會在兩份快照之間內插，自己的角色則是先行預測，所以不需要更高 */
 const SNAP_HZ = 20;
 const LOOKS = ['p1', 'p2', 'p3'];
+/** 只給自動化測試用：模擬加速幾倍（環境變數 FAITH_SIM_SPEED，預設 1）。第一章約 15 分鐘，冒煙測試用 4 倍跑 */
+const SIM_SPEED = Math.max(1, Math.min(8, Number(process.env.FAITH_SIM_SPEED) || 1));
 
 function makeRoomCode(): string {
   let code = '';
@@ -220,7 +222,7 @@ export class ArenaRoom extends Room<{ state: ArenaRoomState }> {
   private tick(dt: number) {
     const sim = this.sim;
     if (!sim || this.state.phase !== 'playing') return;
-    sim.step(dt);
+    for (let i = 0; i < SIM_SPEED; i++) sim.step(dt);
     for (const ack of Object.values(this.acks)) ack.age += dt * 1000; // 這次操作在模擬裡又生效了這麼久
     this.pendingEvents.push(...sim.drainEvents());
 

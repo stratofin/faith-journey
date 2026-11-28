@@ -51,6 +51,11 @@ export const PIXEL_ART = {
     "h": 32,
     "frames": 7
   },
+  "char-host": {
+    "w": 32,
+    "h": 32,
+    "frames": 7
+  },
   "char-weary": {
     "w": 32,
     "h": 32,

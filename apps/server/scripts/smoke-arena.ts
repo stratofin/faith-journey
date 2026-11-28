@@ -108,7 +108,9 @@ viewer.room.send(ARENA_C2S.input, { ...EMPTY_INPUT, moveX: 1 });
 viewer.room.send(ARENA_C2S.signal, { kind: 'here' });
 a.room.send(ARENA_C2S.input, { moveX: 'x', aimX: 1e9, fire: 'yes' });
 await sleep(400);
-check(JSON.stringify(a.snap!.players.map((p) => [p.x, p.y])) === before, '旁觀者的操作與不合法的輸入都不會移動角色');
+// 輔助模式下技能二會自動閃躲（衝刺會移動位置），所以看的是「有沒有在走」，不是位置有沒有變
+void before;
+check(a.snap!.players.every((p) => !p.moving), '旁觀者的操作與不合法的輸入都不會讓角色走動');
 
 a.room.send(ARENA_C2S.signal, { kind: 'help' });
 // 操作模式：c 改成全自動、a 送不合法的模式（會被忽略）；不合法的升級選擇也會被忽略
@@ -124,7 +126,7 @@ const think = (bot: Bot): ArenaInput => autoPlay(bot.snap!, bot.room.sessionId, 
 let sawEvent = false;
 let sawUpgrade = false;
 const started = Date.now();
-while (!a.settlement && Date.now() - started < 240000) {
+while (!a.settlement && Date.now() - started < 420000) {
   for (const bot of [a, b, c]) {
     if (!bot.snap) continue;
     if (bot.snap.phase === 'event') {
@@ -149,7 +151,7 @@ check(sawEvent, '途中遇到信仰事件，遊戲暫停等待回應');
 check(sawUpgrade && (a.snap?.run.level ?? 0) > 1 && Object.keys(a.snap?.players[0]?.loadout ?? {}).length > 0, `光點全隊共享、升到第 ${a.snap?.run.level} 級，每個人各自選了升級`);
 check(a.events.some((e) => e.type === 'signal' && e.kind === 'help') && viewer.events.some((e) => e.type === 'signal'), '快速訊號送達隊友與旁觀者');
 const s = a.settlement!;
-check(s.stats.rescued === 3 && s.playerCount === 3, `結算：救出 ${s.stats.rescued} 人、驅散 ${s.stats.dispelled} 個黑影、扶起隊友 ${s.stats.revives} 次、全隊倒下 ${s.stats.falls} 次`);
+check(s.stats.rescued === 6 && s.playerCount === 3, `結算：救出 ${s.stats.rescued} 人、驅散 ${s.stats.dispelled} 個黑影、扶起隊友 ${s.stats.revives} 次、全隊倒下 ${s.stats.falls} 次`);
 check(s.xpGranted > 0 && s.totalXp === s.xpGranted, `個人成長：經驗 +${s.xpGranted}`);
 check(s.ekklesia.care === 2 && (s.ekklesia.teamwork ?? 0) >= 1 && s.ekklesiaStage === 'building', `Ekklesia 進入「建造」（關懷 ${s.ekklesia.care}、配搭 ${s.ekklesia.teamwork}、承擔 ${s.ekklesia.burden}、差派 ${s.ekklesia.sending}）`);
 check(!!b.settlement && !!c.settlement && viewer.settlement?.totalXp === null, '每位玩家各自收到結算；旁觀者沒有個人成長');

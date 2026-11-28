@@ -62,13 +62,13 @@ export const LIGHT = {
   /** 每種黑影散去留下的光點 */
   drop: { fear: 1, rumor: 2, apathy: 3, grasp: 1 } as Record<string, number>,
   /** 吸取範圍；進到範圍內的光點飛向玩家 */
-  magnet: 70,
+  magnet: 100,
   flySpeed: 460,
   collect: 18,
   /** 場上光點太多時，把最舊的合併成一顆 */
   maxMotes: 150,
   /** 升到下一級要幾個光點 */
-  nextAt: (level: number) => 5 + 6 * level,
+  nextAt: (level: number) => 8 + 10 * level + level * level,
 } as const;
 
 /** 拿了哪些升級、各幾級 */

@@ -85,7 +85,8 @@ export function ControlsPanel({ onClose, doneLabel = '完成' }: { onClose: () =
         <h3>電腦鍵盤的按鍵</h3>
         <p className="panel-note">點一個動作，再按你想用的按鍵，左邊的說明圖會跟著變。方向鍵 ↑ ↓ ← → 永遠可以移動；圓盤和按鈕也可以用滑鼠按。手機與平板直接按畫面上的圓盤和按鈕。</p>
         <ul className="bind-list">
-          {BIND_ACTIONS.map((a) => (
+          {/* 輔助與全自動模式：技能一、二是自動的，不需要按鍵 */}
+          {BIND_ACTIONS.filter((a) => a.id !== 'lantern' && a.id !== 'shield').map((a) => (
             <li key={a.id}>
               <span>
                 {a.label}

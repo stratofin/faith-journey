@@ -50,11 +50,11 @@ describe('第一章的任務文字：耶穌怎麼做，我們也這樣做', () =
 });
 
 describe('生存關卡：整關流程', () => {
-  it('單人可以從頭走到完成：救出三人、回應信仰事件、守住燈臺、回到聚集點', () => {
+  it('單人可以從頭走到完成：救出田裡的三人與走散的那一個、回應信仰事件、守住燈臺、救出村裡的人、守住村口、回到聚集點', () => {
     const sim = new ArenaSim(stageVillage, [me], 7);
     const end = play(sim, ['a'], 900);
     expect(end.phase).toBe('complete');
-    expect(end.stats.rescued).toBe(3);
+    expect(end.stats.rescued).toBe(6);
     expect(end.outcome).toBeNull(); // 一般關卡沒有「結束的方式」，結算不會顯示特別關卡的結尾
     expect(sim.choices['faith-event-overtime']).toBe('listen');
     expect(end.stats.dispelled).toBeGreaterThan(10);

@@ -27,7 +27,7 @@ export const AUTO = {
   /** 穿越：路線上能穿過幾隻才衝 */
   throughCount: 3,
   /** 劃重點：附近幾隻才放 */
-  markCount: 6,
+  markCount: 3,
   /** 技能三（全自動模式） */
   waveCount: 8,
   waveCountFar: 10,

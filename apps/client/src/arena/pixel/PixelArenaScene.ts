@@ -92,7 +92,10 @@ export class PixelArenaScene extends Phaser.Scene {
   private lamps!: Pool<Phaser.GameObjects.Image>;
   private thorns = new Map<string, Phaser.GameObjects.Image>();
   private beacon: Phaser.GameObjects.Image | null = null;
-  private fx!: Phaser.GameObjects.Graphics; // 地上的圈、光
+  private fx!: Phaser.GameObjects.Graphics; // 地上的圈、光（不直接畫在畫面上，先畫進下面的低解析度圖層）
+  /** 光與地上的圈：先畫在「一格一個像素」的低解析度圖層，再放大，邊緣才會是像素的鋸齒 */
+  private fxLayer: Phaser.GameObjects.RenderTexture | null = null;
+  private fxSize = { w: 0, h: 0 };
   private top!: Phaser.GameObjects.Graphics; // 體力條、進度
   private focus = new Phaser.Math.Vector2();
   private sounds!: ArenaSounds;
@@ -154,7 +157,8 @@ export class PixelArenaScene extends Phaser.Scene {
     this.drawGround();
     this.drawStatic();
     if (this.stage.escort) this.createEscort(this.stage.escort);
-    this.fx = this.add.graphics().setDepth(5);
+    this.fx = this.make.graphics({}, false);
+    this.fxLayer = null;
     this.top = this.add.graphics().setDepth(1e6);
 
     this.focus.set(this.stage.start.x, this.stage.start.y);
@@ -339,6 +343,29 @@ export class PixelArenaScene extends Phaser.Scene {
     this.drawTrapsAndRocks(snap, now);
     this.drawLights(snap);
     if (snap.escort) this.syncEscort(snap.escort, deltaMs, now);
+    this.flushFx();
+  }
+
+  /** 把這一格畫好的光（世界座標）縮小畫進低解析度圖層，圖層再放大 TEXEL 倍蓋在地面上 */
+  private flushFx() {
+    const cam = this.cameras.main;
+    const view = cam.worldView;
+    const w = Math.ceil(view.width / TEXEL) + 4;
+    const h = Math.ceil(view.height / TEXEL) + 4;
+    if (!this.fxLayer || w > this.fxSize.w || h > this.fxSize.h) {
+      this.fxLayer?.destroy();
+      this.fxSize = { w: w + 32, h: h + 32 };
+      this.fxLayer = this.add.renderTexture(0, 0, this.fxSize.w, this.fxSize.h).setOrigin(0, 0).setScale(TEXEL).setDepth(5);
+      this.fxLayer.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    }
+    // 圖層左上角對齊像素格，光的鋸齒才不會跟著鏡頭抖
+    const ox = Math.floor(view.x / TEXEL) * TEXEL - TEXEL * 2;
+    const oy = Math.floor(view.y / TEXEL) * TEXEL - TEXEL * 2;
+    this.fxLayer.setPosition(ox, oy);
+    this.fx.setScale(PX).setPosition(-ox * PX, -oy * PX);
+    this.fxLayer.clear();
+    this.fxLayer.draw(this.fx);
+    (this.fxLayer as unknown as { render?: () => void }).render?.();
   }
 
   /** 文字標籤保持固定的螢幕大小 */

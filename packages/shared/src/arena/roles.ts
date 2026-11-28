@@ -120,7 +120,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
     },
     traits: ['分辨：暗球對你造成的傷害減半'],
     kit: {
-      light: { type: 'cone', range: 440, half: 0.24, damage: 2, cooldown: 0.38 },
+      light: { type: 'cone', range: 440, half: 0.32, damage: 2, cooldown: 0.34 },
       move: { type: 'mark', radius: 130, seconds: 5, cooldown: 6 },
       burst: { type: 'unravel', silence: 8, damage: 2 },
       traits: { shotDamage: 0.5 },

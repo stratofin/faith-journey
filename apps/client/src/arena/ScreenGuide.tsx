@@ -1,14 +1,22 @@
 import { keyLabel, type Bindings } from '../game/input/bindings';
+import { useControlMode } from '../game/input/controlMode';
 
 /**
  * 遊戲畫面的說明圖：把畫面上每一塊在哪裡、做什麼、電腦上按哪個鍵畫出來。
- * 這是示意圖，不是真的遊戲畫面；圖上的按鍵會跟著玩家的設定變。
+ * 這是示意圖，不是真的遊戲畫面；圖上的按鍵跟著玩家的設定變，按鈕跟著操作模式（輔助／全自動）變。
  */
 export function ScreenGuide({ bindings }: { bindings: Bindings }) {
   const k = (code: string) => keyLabel(code);
+  const mode = useControlMode();
+  const auto = mode === 'auto';
   return (
-    <figure className="guide" data-testid="screen-guide">
+    <figure className="guide" data-testid="screen-guide" data-mode={mode}>
       <div className="guide-screen" aria-hidden>
+        {/* 最上緣：光點條 */}
+        <div className="g-lightbar">
+          <i />
+          <b>③</b>
+        </div>
         {/* 左上：任務與小地圖 */}
         <div className="g-objective">
           <b>①</b> 任務
@@ -25,17 +33,20 @@ export function ScreenGuide({ bindings }: { bindings: Bindings }) {
         <div className="g-top">
           <span>⚙</span>
           <span>✕</span>
-          <b>③</b>
+          <b>④</b>
         </div>
-        {/* 中間：角色、背後的提燈光、前方的晨光 */}
+        {/* 中間：角色、自動照向黑影的光、地上的光點 */}
         <svg className="g-field" viewBox="0 0 200 110">
-          <path d="M100 58 L38 30 L30 58 L38 86 Z" className="g-cone" />
-          <path d="M150 28 A46 46 0 0 1 150 88" className="g-wave" />
-          <path d="M112 58 l14 0 m-5 -5 l5 5 l-5 5" className="g-head" />
+          <path d="M100 58 L162 30 L170 58 L162 86 Z" className="g-cone" />
+          <circle cx="160" cy="48" r="5" className="g-shadow" />
+          <circle cx="168" cy="62" r="5" className="g-shadow" />
+          <circle cx="152" cy="70" r="5" className="g-shadow" />
+          <rect x="60" y="40" width="4" height="4" className="g-mote" />
+          <rect x="72" y="76" width="4" height="4" className="g-mote" />
+          <rect x="52" y="64" width="4" height="4" className="g-mote" />
           <circle cx="100" cy="58" r="8" className="g-me" />
-          <text x="42" y="62">燈</text>
-          <text x="166" y="62">晨光</text>
-          <text x="100" y="84" className="small">前進 →</text>
+          <text x="120" y="24">⑦ 自動照向黑影</text>
+          <text x="30" y="98" className="small">光點：走近就撿</text>
         </svg>
         {/* 左下：方向圓盤 */}
         <div className="g-disc">
@@ -44,21 +55,13 @@ export function ScreenGuide({ bindings }: { bindings: Bindings }) {
           <kbd className="down">{k(bindings.down)}</kbd>
           <kbd className="right">{k(bindings.right)}</kbd>
           <i />
-          <b>④</b>
+          <b>⑤</b>
         </div>
-        {/* 右下：盾、晨光、燈 */}
+        {/* 右下：技能三 */}
         <div className="g-actions">
-          <span className="shield">
-            盾<kbd>{k(bindings.shield)}</kbd>
-            <b>⑤</b>
-          </span>
           <span className="burst">
-            晨光<kbd>{k(bindings.burst)}</kbd>
+            晨光{auto ? <kbd>自動</kbd> : <kbd>{k(bindings.burst)}</kbd>}
             <b>⑥</b>
-          </span>
-          <span className="lantern">
-            燈<kbd>{k(bindings.lantern)}</kbd>
-            <b>⑦</b>
           </span>
         </div>
       </div>
@@ -71,24 +74,25 @@ export function ScreenGuide({ bindings }: { bindings: Bindings }) {
             <b>②</b> 小地圖：會閃的點是現在的任務點
           </li>
           <li>
-            <b>③</b> ⚙ 操作設定、✕ 離開
+            <b>③</b> 光點條：黑影散去會留下光點，走近就會被吸過來。集滿升一級，三選一強化這一趟的技能（全隊一起累積；不影響結算的經驗）
           </li>
           <li>
-            <b>④</b> 移動：<kbd>{k(bindings.up)}</kbd>
+            <b>④</b> ⚙ 操作設定（可以切換輔助／全自動）、✕ 離開
+          </li>
+          <li>
+            <b>⑤</b> 移動：<kbd>{k(bindings.up)}</kbd>
             <kbd>{k(bindings.left)}</kbd>
             <kbd>{k(bindings.down)}</kbd>
-            <kbd>{k(bindings.right)}</kbd>，或用手指、滑鼠拖圓盤
+            <kbd>{k(bindings.right)}</kbd>，或用手指、滑鼠拖圓盤。這是你主要要做的事
           </li>
           <li>
-            <b>⑤</b> 技能二 <kbd>{k(bindings.shield)}</kbd>：按一下。多半是衝刺（期間不會受傷），依角色不同
+            <b>⑥</b> 技能三（晨光、敲鑼、安歇……依角色不同）：
+            {auto ? '全自動模式下，集滿之後在需要的時候自己放' : <>集滿後按 <kbd>{k(bindings.burst)}</kbd> 或點按鈕放出，方向會自動對準黑影最多的地方</>}
           </li>
           <li>
-            <b>⑥</b> 技能三 <kbd>{k(bindings.burst)}</kbd>：集滿後才能按的大招；傳道的光朝<u>前進的方向</u>放出
+            <b>⑦</b> 技能一、二是自動的：光照向黑影最多的方向；快被碰到或被暗球打中時，自動衝刺閃開
           </li>
-          <li>
-            <b>⑦</b> 技能一 <kbd>{k(bindings.lantern)}</kbd>：按住。提燈的光照向<u>背後</u>——引著黑影跑，回頭照；村民則是推開四周的「拒絕」
-          </li>
-          <li>三顆按鈕上的字與效果依角色而不同，選角色的畫面有每個角色的說明。</li>
+          <li>升級時電腦可以按 1、2、3 選；單人會暫停，連線不會暫停。</li>
         </ol>
       </figcaption>
     </figure>

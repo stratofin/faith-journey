@@ -2392,3 +2392,31 @@ kbd {
 .mode-switch button.on {
   background: var(--apricot);
 }
+
+/* 操作說明圖（點陣 Survivors 版）：光點條、黑影、光點 */
+.g-lightbar {
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  background: rgba(94, 72, 59, 0.75);
+}
+.g-lightbar i {
+  display: block;
+  width: 45%;
+  height: 100%;
+  background: var(--apricot);
+}
+.g-lightbar b {
+  position: absolute;
+  left: 46%;
+  top: 4px;
+}
+.g-shadow {
+  fill: #3d3656;
+}
+.g-mote {
+  fill: #f2c25c;
+  stroke: #5e483b;
+  stroke-width: 0.6;
+}
