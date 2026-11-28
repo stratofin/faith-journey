@@ -7,6 +7,7 @@
 ## 開始工作前
 
 - 架構與現況：`docs/ARCHITECTURE.md`（第 8 節列出已完成、已知不足、未製作）
+- **畫面方向**：電腦橫向、手機與平板直向（`client/src/ui/layout.ts` 依 `pointer: coarse` 判斷，寫在 `<html data-layout>`）。改版面時兩種方向都要看。
 - **點陣 Survivors 改版**（分支 `pixel-survivors`）：`docs/PIXEL-SURVIVORS.md`。自動施放在 `arena/autocast.ts`，升級在 `arena/upgrades.ts`，點陣畫面在 `client/src/arena/pixel/`；像素圖由 `python3 tools/art/pixel/build.py` 產生，不要手改 `public/pixel/`。
 - 寫任何劇情、對話、NPC、黑影、道具之前：`docs/CONTENT-RULES.md` 與 `docs/AUDIENCE.md`
 

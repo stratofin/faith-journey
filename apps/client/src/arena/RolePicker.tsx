@@ -1,6 +1,7 @@
 import { ROLES, ROLE_IDS, type RoleId } from '@faith/shared';
 import { keyLabel } from '../game/input/bindings';
 import { useBindings } from '../game/input/useBindings';
+import { useControlMode } from '../game/input/controlMode';
 
 /**
  * 選角色：五種服事的樣式，外型與三個技能各不相同。不是等級，一開始都能選。
@@ -9,10 +10,12 @@ import { useBindings } from '../game/input/useBindings';
 export function RolePicker({ value, onChange, compact = false, disabled = false }: { value: RoleId; onChange: (role: RoleId) => void; compact?: boolean; disabled?: boolean }) {
   const bindings = useBindings();
   const role = ROLES[value];
+  const mode = useControlMode();
+  // 技能一、二一律自動；技能三在輔助模式要自己按，全自動模式也是自動
   const skills = [
-    { key: keyLabel(bindings.lantern), how: '按住', ...role.skills.light },
-    { key: keyLabel(bindings.shield), how: '按一下', ...role.skills.move },
-    { key: keyLabel(bindings.burst), how: '集滿後按', ...role.skills.burst },
+    { key: '自', how: '自動', ...role.skills.light },
+    { key: '自', how: '自動', ...role.skills.move },
+    mode === 'auto' ? { key: '自', how: '集滿自動放', ...role.skills.burst } : { key: keyLabel(bindings.burst), how: '集滿後按', ...role.skills.burst },
   ];
   return (
     <div className={`role-picker ${compact ? 'compact' : ''}`} data-testid="role-picker" data-value={value}>

@@ -440,22 +440,21 @@ button {
 @keyframes rotate-phone {
   0%,
   20% {
-    transform: rotate(0);
+    transform: rotate(-90deg);
   }
   60%,
   100% {
-    transform: rotate(-90deg);
+    transform: rotate(0);
   }
 }
-@media (orientation: portrait) and (max-width: 900px) {
-  .rotate-hint {
-    display: grid;
-  }
+/* 手機、平板被橫著拿：請轉成直向（判斷在 ui/layout.ts） */
+html[data-rotate='1'] .rotate-hint {
+  display: grid;
 }
 @media (prefers-reduced-motion: reduce) {
   .rotate-icon {
     animation: none;
-    transform: rotate(-90deg);
+    transform: rotate(0);
   }
 }
 
@@ -2419,4 +2418,74 @@ kbd {
   fill: #f2c25c;
   stroke: #5e483b;
   stroke-width: 0.6;
+}
+
+
+/* ───────── 畫面方向：電腦橫的、手機與平板直的（判斷在 ui/layout.ts） ───────── */
+
+/* 電腦的視窗被拉成直的：整個遊戲維持橫的畫框（16:10），上下留白 */
+html[data-frame='letterbox'] body {
+  background: #3f3029;
+}
+html[data-frame='letterbox'] #root {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: var(--frame-h);
+  transform: translateY(-50%); /* 讓裡面 position: fixed 的畫面以這個畫框為準 */
+  overflow: hidden;
+}
+
+/* 直向（手機、平板）：任務框放滿上方、小地圖小一點、升級卡改成直的一列 */
+html[data-layout='portrait'] .arena .hud-left {
+  right: calc(var(--safe-r) + 92px);
+}
+html[data-layout='portrait'] .arena .hud-left .hud-objective {
+  width: 100%;
+  max-width: none;
+}
+html[data-layout='portrait'] .target-arrow {
+  top: auto;
+  bottom: calc(var(--safe-b) + 170px);
+}
+html[data-layout='portrait'] .levelup {
+  width: calc(100vw - 24px);
+  padding: 12px 10px 8px;
+}
+html[data-layout='portrait'] .levelup.levelup-online {
+  bottom: calc(var(--safe-b) + 150px);
+}
+html[data-layout='portrait'] .levelup-choices {
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+html[data-layout='portrait'] .levelup-card {
+  min-height: 0;
+  padding: 16px 10px 8px;
+}
+html[data-layout='portrait'] .levelup-online .levelup-card .levelup-text {
+  font-size: 12px;
+}
+html[data-layout='portrait'] .light-bar b {
+  right: auto;
+  left: 50%;
+  transform: translateX(-50%);
+}
+/* 直向時按鈕抬高一點，避開手機底部的手勢列 */
+html[data-layout='portrait'] .arena .joystick:not(.joystick-test),
+html[data-layout='portrait'] .arena-actions {
+  margin-bottom: 18px;
+}
+/* 直向：手機設定的測試區疊成一欄，測試按鈕換行，不超出畫面 */
+html[data-layout='portrait'] .touch-columns {
+  grid-template-columns: minmax(0, 1fr);
+}
+html[data-layout='portrait'] .touch-pads {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+html[data-layout='portrait'] .controls-panel {
+  max-width: calc(100vw - 16px);
+  overflow-x: hidden;
 }

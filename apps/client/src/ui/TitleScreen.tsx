@@ -50,7 +50,7 @@ export function TitleScreen({
         </button>
         {SOLO_ONLY ? (
           <p className="title-note" data-testid="test-build">
-            測試版・只開放單人。請橫向拿手機，或用電腦；怎麼操作、電腦要按哪些鍵，都在上面的「操作說明與設定」。
+            測試版・只開放單人。手機、平板請直著拿，電腦是橫的畫面；怎麼操作、電腦要按哪些鍵，都在上面的「操作說明與設定」。
             <br />
             同行（最多三人）需要連線伺服器，這個版本還沒有開放；遊玩紀錄不會被保存。
             <br />

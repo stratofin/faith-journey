@@ -18,7 +18,7 @@ import { PIXEL_ART, type PixelKey } from './manifest';
 /** 一個像素是幾個世界單位 */
 export const TEXEL = 2;
 const PX = 1 / TEXEL;
-/** 畫面高度大約要看到幾個像素（實際取整數倍之後會在這附近） */
+/** 畫面短邊大約要看到幾個像素（實際取整數倍之後會在這附近） */
 export const VIEW_TEXELS = 300;
 /** 鏡頭每秒靠近角色多少 */
 const CAMERA_FOLLOW = 14;
@@ -747,7 +747,8 @@ export class PixelArenaScene extends Phaser.Scene {
   private updateCamera(snap: ArenaSnapshot, deltaMs: number) {
     const cam = this.cameras.main;
     // 整數倍：一個像素永遠是整數個螢幕像素
-    const k = Math.max(1, Math.round(this.scale.height / VIEW_TEXELS));
+    // 以畫面的短邊決定倍數：橫向（電腦）看的是高、直向（手機、平板）看的是寬
+    const k = Math.max(1, Math.round(Math.min(this.scale.width, this.scale.height) / VIEW_TEXELS));
     const zoom = k * PX;
     const follow = 1 - Math.exp((-deltaMs / 1000) * CAMERA_FOLLOW);
     const wide = 1 - Math.exp((-deltaMs / 1000) * 5);
