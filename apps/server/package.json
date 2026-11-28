@@ -1,0 +1,19 @@
+{
+  "name": "@faith/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "smoke": "tsx scripts/smoke.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "smoke:arena": "tsx scripts/smoke-arena.ts"
+  },
+  "dependencies": {
+    "@colyseus/schema": "^5.0.48",
+    "@colyseus/sdk": "^0.18.10",
+    "@faith/shared": "^0.1.0",
+    "colyseus": "^0.18.12"
+  }
+}

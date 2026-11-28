@@ -1,0 +1,31 @@
+{
+  "name": "faith-journey",
+  "private": true,
+  "version": "0.1.0",
+  "description": "《信心之旅：直到晨光來臨》— 手機優先 2D 三人合作信仰冒險",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,client -c green,cyan \"npm run dev -w @faith/server\" \"npm run dev -w @faith/client\"",
+    "dev:client": "npm run dev -w @faith/client",
+    "dev:server": "npm run dev -w @faith/server",
+    "build": "npm run build -w @faith/client",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "vitest run",
+    "smoke": "npm run smoke -w @faith/server",
+    "smoke:arena": "npm run smoke:arena -w @faith/server"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "concurrently": "^10.0.7",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0"
+  }
+}

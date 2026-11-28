@@ -1,0 +1,139 @@
+import { useEffect, useState } from 'react';
+import { BIND_ACTIONS, isBindable, keyLabel, resetBindings, setBinding, type BindAction } from '../game/input/bindings';
+import { resetTouchSettings } from '../game/input/touchSettings';
+import { useBindings } from '../game/input/useBindings';
+import { ScreenGuide } from './ScreenGuide';
+import { SoundPanel } from '../audio/SoundPanel';
+import { resetSoundSettings } from '../audio/soundSettings';
+import { TouchSettingsPanel } from './TouchSettingsPanel';
+
+type Tab = 'keys' | 'touch' | 'sound';
+/** 手機、平板（主要用手指）一打開就先看手機設定；電腦先看鍵盤 */
+const defaultTab = (): Tab => (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys');
+
+/**
+ * 操作說明與設定，分成兩頁：
+ * - 電腦鍵盤：每個動作要用哪個按鍵。點一個動作，再按想用的鍵；那個鍵如果已經被別的動作用了，兩個動作互換。
+ * - 手機・平板：圓盤的靈敏度、起步距離，圓盤與按鈕的大小，附測試區。
+ */
+export function ControlsPanel({ onClose, doneLabel = '完成' }: { onClose: () => void; doneLabel?: string }) {
+  const bindings = useBindings();
+  const [waiting, setWaiting] = useState<BindAction | null>(null);
+  const [note, setNote] = useState('');
+  const [tab, setTab] = useState<Tab>(defaultTab);
+
+  useEffect(() => {
+    // 面板開著的時候，鍵盤不操作角色：在最前面把按鍵攔下來
+    const onKey = (e: KeyboardEvent) => {
+      // 手機設定頁、聲音頁：只處理 Esc，其他按鍵留給滑桿（方向鍵可以微調）
+      if (tab === 'touch' || tab === 'sound') {
+        if (e.code === 'Escape') {
+          e.preventDefault();
+          onClose();
+        }
+        return;
+      }
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      if (e.repeat) return;
+      if (!waiting) {
+        if (e.code === 'Escape') onClose();
+        return;
+      }
+      if (e.code === 'Escape') {
+        setWaiting(null);
+        setNote('');
+        return;
+      }
+      if (!isBindable(e.code)) {
+        setNote(e.code.startsWith('Arrow') ? '方向鍵本來就可以移動，不用另外設定。請換一個鍵。' : '這個鍵不能用，請換一個。');
+        return;
+      }
+      const swapped = setBinding(waiting, e.code);
+      const name = (id: BindAction) => BIND_ACTIONS.find((a) => a.id === id)!.label;
+      setNote(swapped ? `「${keyLabel(e.code)}」原本是「${name(swapped)}」，已經和「${name(waiting)}」互換。` : '');
+      setWaiting(null);
+    };
+    // 只攔「按下」；「放開」照常傳下去，鍵盤才知道原本按著的鍵已經放開
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [waiting, onClose, tab]);
+
+  return (
+    <div className="panel-backdrop">
+      <div className="panel controls-panel" data-testid="controls">
+        <h2>操作說明與設定</h2>
+        <div className="controls-tabs" role="tablist">
+          <button role="tab" aria-selected={tab === 'keys'} className={tab === 'keys' ? 'on' : ''} data-tab="keys" onClick={() => setTab('keys')}>
+            ⌨ 電腦鍵盤
+          </button>
+          <button role="tab" aria-selected={tab === 'touch'} className={tab === 'touch' ? 'on' : ''} data-tab="touch" onClick={() => { setTab('touch'); setWaiting(null); }}>
+            ✋ 手機・平板
+          </button>
+          <button role="tab" aria-selected={tab === 'sound'} className={tab === 'sound' ? 'on' : ''} data-tab="sound" onClick={() => { setTab('sound'); setWaiting(null); }}>
+            🔊 聲音
+          </button>
+        </div>
+        {tab === 'touch' && <TouchSettingsPanel />}
+        {tab === 'sound' && <SoundPanel />}
+        {tab === 'keys' && (
+        <div className="controls-columns">
+          <ScreenGuide bindings={bindings} />
+          <div>
+        <h3>電腦鍵盤的按鍵</h3>
+        <p className="panel-note">點一個動作，再按你想用的按鍵，左邊的說明圖會跟著變。方向鍵 ↑ ↓ ← → 永遠可以移動；圓盤和按鈕也可以用滑鼠按。手機與平板直接按畫面上的圓盤和按鈕。</p>
+        <ul className="bind-list">
+          {BIND_ACTIONS.map((a) => (
+            <li key={a.id}>
+              <span>
+                {a.label}
+                <small>{a.hint}</small>
+              </span>
+              <button
+                className={`bind-key ${waiting === a.id ? 'waiting' : ''}`}
+                data-bind={a.id}
+                data-code={bindings[a.id]}
+                onClick={() => {
+                  setWaiting(waiting === a.id ? null : a.id);
+                  setNote('');
+                }}
+              >
+                {waiting === a.id ? '請按一個鍵…' : keyLabel(bindings[a.id])}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p className="panel-note bind-note" data-testid="bind-note" role="status">
+          {note || (waiting ? '按 Esc 取消。' : '設定會記在這台裝置的瀏覽器裡。')}
+        </p>
+          </div>
+        </div>
+        )}
+        <div className="bind-actions">
+          <button
+            className="btn-link"
+            data-action="reset-keys"
+            onClick={() => {
+              if (tab === 'touch') {
+                resetTouchSettings();
+                return;
+              }
+              if (tab === 'sound') {
+                resetSoundSettings();
+                return;
+              }
+              resetBindings();
+              setWaiting(null);
+              setNote('已恢復預設：W A S D 移動，I 提燈，O 盾牌，P 晨光。');
+            }}
+          >
+            {tab === 'touch' ? '手機設定恢復預設' : tab === 'sound' ? '聲音恢復預設' : '鍵盤恢復預設'}
+          </button>
+          <button className="panel-confirm" data-action="close-controls" onClick={onClose}>
+            {doneLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

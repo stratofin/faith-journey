@@ -1,0 +1,49 @@
+// 自動玩家：只給測試與難度量測用，遊戲裡不會出現（本遊戲不使用 AI 隊友）。
+// 玩法很單純：朝目標走；到了就繞著目標打轉（提燈照向背後，繞圈才照得到四周）；
+// 黑影貼近就衝刺；晨光集滿就放；隊友倒下先去扶。
+
+import { EMPTY_INPUT, type ArenaInput, type ArenaSnapshot } from './types';
+
+export interface AutoPlayerState {
+  lastX: number;
+  lastY: number;
+  stuck: number;
+}
+
+export const newAutoPlayerState = (): AutoPlayerState => ({ lastX: 0, lastY: 0, stuck: 0 });
+
+const ORBIT = 34;
+
+export function autoPlay(snap: ArenaSnapshot, id: string, state: AutoPlayerState): ArenaInput {
+  const p = snap.players.find((q) => q.id === id);
+  const input: ArenaInput = { ...EMPTY_INPUT, fire: true };
+  if (!p) return input;
+  const fallen = snap.players.find((q) => q.down && q.id !== id);
+  const t = fallen ?? snap.objective.target;
+  if (t) {
+    const dx = t.x - p.x;
+    const dy = t.y - p.y;
+    const d = Math.hypot(dx, dy) || 1;
+    if (d > ORBIT + 12) {
+      input.moveX = dx / d;
+      input.moveY = dy / d;
+    } else {
+      // 繞著目標走：切線方向，加一點向內或向外的修正，維持在固定的半徑上
+      const pull = (d - ORBIT) / ORBIT;
+      const mx = -dy / d + (dx / d) * pull;
+      const my = dx / d + (dy / d) * pull;
+      const n = Math.hypot(mx, my) || 1;
+      input.moveX = mx / n;
+      input.moveY = my / n;
+    }
+  }
+  // 被障礙物卡住時往旁邊繞
+  if (Math.hypot(p.x - state.lastX, p.y - state.lastY) < 1 && (input.moveX || input.moveY)) state.stuck += 1;
+  else state.stuck = Math.max(0, state.stuck - 1);
+  state.lastX = p.x;
+  state.lastY = p.y;
+  if (state.stuck > 5) [input.moveX, input.moveY] = [-input.moveY, input.moveX];
+  if (snap.shadows.some((s) => Math.hypot(s.x - p.x, s.y - p.y) < 70) && p.dashReady >= 1) input.dash = true;
+  if (p.charge >= 100) input.burst = true;
+  return input;
+}
