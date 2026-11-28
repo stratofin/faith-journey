@@ -33,7 +33,7 @@
 
 ### 另一種方式：直接上傳建置好的網頁（不用指令、不用 GitHub Actions）
 
-1. 產生網頁檔：`VITE_BASE=./ VITE_TEST_BUILD=solo npm run build`，結果在 `apps/client/dist/`（`index.html`、`favicon.svg`、`manifest.webmanifest`、`assets/`、`art/`）。
+1. 產生網頁檔：`VITE_BASE=./ VITE_TEST_BUILD=solo npm run build`，結果在 `apps/client/dist/`（`index.html`、`favicon.png`、`manifest.webmanifest`、`assets/`、`pixel/`、`art/`）。
 2. 在 GitHub 建立一個 **Public** 的 repository，按 **uploading an existing file**，把上面那些檔案與資料夾拖進去，按 **Commit changes**。
 3. **Settings → Pages**：Source 選 **Deploy from a branch**，Branch 選 **main**、資料夾選 **/ (root)**，按 **Save**。
 4. 等一兩分鐘，網址是 `https://<你的帳號>.github.io/<repository 名稱>/`。

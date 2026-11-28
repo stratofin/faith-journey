@@ -8,5 +8,5 @@
   "background_color": "#FFF4DF",
   "theme_color": "#FFF4DF",
   "lang": "zh-Hant",
-  "icons": []
+  "icons": [{ "src": "favicon.png", "sizes": "64x64", "type": "image/png" }]
 }

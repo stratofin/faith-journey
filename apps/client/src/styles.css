@@ -2489,3 +2489,8 @@ html[data-layout='portrait'] .controls-panel {
   max-width: calc(100vw - 16px);
   overflow-x: hidden;
 }
+
+/* 角色圖是像素圖：放大時不要平滑 */
+.role-card img {
+  image-rendering: pixelated;
+}

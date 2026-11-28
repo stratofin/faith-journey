@@ -65,6 +65,27 @@ save('dark-shot', [W.dark_shot()])
 save('bolt', [W.bolt()])
 save('orb', [W.orb()])
 
+# 選角色畫面的角色圖：待機的第一格，裁掉兩側留白，放大 4 倍（不靠瀏覽器縮放也清楚）
+ROLE_IDS = ['villager', 'teacher', 'pastor', 'evangelist', 'apostle']
+for rid in ROLE_IDS:
+    frame = chars.frames(rid)[0].image().crop((4, 0, 28, 32))
+    frame.resize((frame.width * 4, frame.height * 4), Image.NEAREST).save(os.path.join(OUT, f'role-{rid}.png'))
+
+# 網頁的小圖示：天空、太陽、草地（原本的圖示畫成像素）
+icon = Canvas(16, 16)
+icon.rect(0, 0, 16, 16, 'sky')
+icon.ellipse(8, 10, 4.5, 4.5, 'apricot')
+icon.ellipse(8, 10, 4.5, 4.5, 'apricot')
+icon.rect(0, 11, 16, 5, 'sage')
+icon.rect(0, 11, 16, 1, 'sage_d')
+for x, y in ((2, 13), (6, 14), (11, 13), (14, 15)):
+    icon.set(x, y, 'grass_d')
+for x in range(16):
+    for y in range(16):
+        if (x in (0, 15) and y in (0, 1, 14, 15)) or (y in (0, 15) and x in (0, 1, 14, 15)):
+            icon.px[y][x] = None  # 圓角
+icon.image().resize((64, 64), Image.NEAREST).save(os.path.join(ROOT, 'apps', 'client', 'public', 'favicon.png'))
+
 # 總覽圖（檢查用，放大 3 倍）
 sheet_w = 640
 x = y = row_h = 0

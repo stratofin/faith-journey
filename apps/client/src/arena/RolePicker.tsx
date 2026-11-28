@@ -30,7 +30,7 @@ export function RolePicker({ value, onChange, compact = false, disabled = false 
             disabled={disabled}
             onClick={() => onChange(id)}
           >
-            <img src={`art/role-${id}.svg`} alt="" draggable={false} />
+            <img src={`pixel/role-${id}.png`} alt="" draggable={false} />
             <b>{ROLES[id].label}</b>
             <small>{ROLES[id].tagline}</small>
           </button>
