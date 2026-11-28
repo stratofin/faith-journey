@@ -141,6 +141,21 @@ export const PIXEL_ART = {
     "h": 16,
     "frames": 3
   },
+  "shadow-anxiety": {
+    "w": 16,
+    "h": 16,
+    "frames": 3
+  },
+  "shadow-rumination": {
+    "w": 24,
+    "h": 24,
+    "frames": 3
+  },
+  "shadow-loneliness": {
+    "w": 32,
+    "h": 32,
+    "frames": 3
+  },
   "dispel": {
     "w": 24,
     "h": 24,
@@ -260,6 +275,11 @@ export const PIXEL_ART = {
     "w": 20,
     "h": 12,
     "frames": 1
+  },
+  "campfire": {
+    "w": 32,
+    "h": 32,
+    "frames": 2
   },
   "beacon": {
     "w": 24,

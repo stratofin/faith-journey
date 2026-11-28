@@ -60,7 +60,7 @@ export const maxLevel = (id: UpgradeId) => UPGRADES[id].levels.length;
 /** 光點與升級曲線 */
 export const LIGHT = {
   /** 每種黑影散去留下的光點 */
-  drop: { fear: 1, rumor: 2, apathy: 3, grasp: 1 } as Record<string, number>,
+  drop: { anxiety: 1, rumination: 2, loneliness: 3, fear: 1, rumor: 2, apathy: 3, grasp: 1 } as Record<string, number>,
   /** 吸取範圍；進到範圍內的光點飛向玩家 */
   magnet: 100,
   flySpeed: 460,

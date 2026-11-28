@@ -447,3 +447,71 @@ def orb() -> Canvas:
     c.ellipse(6, 6, 5, 5, 'apricot')
     c.ellipse(6, 6, 3, 3, 'cream')
     return c
+
+
+def campfire(k: int) -> Canvas:
+    """營火：出發與回來的地方。兩格火光交替"""
+    c = Canvas(32, 32)
+    # 圍著的石頭
+    for x, y in ((6, 25), (11, 27), (17, 28), (23, 27), (27, 24), (9, 22), (25, 21)):
+        c.ellipse(x, y, 2.6, 2, 'stone')
+    # 木柴
+    c.line(8, 26, 24, 20, 'brown')
+    c.line(8, 20, 24, 26, 'brown_d')
+    # 火
+    h = 12 if k == 0 else 14
+    c.ellipse(16, 22 - h / 2, 6, h / 2, 'coral')
+    c.ellipse(16, 23 - h / 3, 4, h / 3, 'gold')
+    c.ellipse(16, 24 - h / 5, 2, h / 5, 'cream')
+    c.set(13 + k * 5, 22 - h - 1, 'gold')
+    c.outline()
+    return c
+
+
+# ───────── 前期的三種黑影（抽象的形狀，不像人） ─────────
+
+def anxiety(k: int) -> Canvas:
+    """焦慮：小小一團亂線，眼睛睜很大，旁邊一滴汗"""
+    c = Canvas(16, 16)
+    jit = [(0, 0), (1, -1), (-1, 1)][k]
+    c.ellipse(8 + jit[0] * 0.5, 9 + jit[1] * 0.5, 4.6, 4.2, 'sh')
+    for i in range(7):
+        a = i * 0.9 + k * 0.6
+        c.line(8, 9, 8 + math.cos(a) * (6 + (i % 2)), 9 + math.sin(a) * (6 - (i % 2)), 'sh_m')
+    c.ellipse(8, 9, 3, 2.6, 'sh_m')
+    for ex in (6, 10):
+        c.rect(ex, 7, 1, 2, 'eye')
+    c.set(13, 4 + (k % 2), 'sky')
+    c.set(13, 5 + (k % 2), 'sky')
+    c.outline('sh')
+    return c
+
+
+def rumination(k: int) -> Canvas:
+    """內耗：一圈一圈繞著自己轉的漩渦，眼睛看著自己"""
+    c = Canvas(24, 24)
+    c.ellipse(12, 12, 8, 7.5, 'sh')
+    for t in range(0, 60):
+        a = t * 0.32 + k * 0.9
+        r = 1.5 + t * 0.11
+        c.set(12 + math.cos(a) * r, 12 + math.sin(a) * r * 0.95, 'sh_l' if t % 3 else 'sh_m')
+    c.set(10, 11, 'eye')
+    c.set(13, 11, 'eye')
+    c.set(11, 12, 'sh')
+    c.outline('sh')
+    return c
+
+
+def loneliness(k: int) -> Canvas:
+    """孤獨：一團縮著的、淡淡的影子，低著頭"""
+    c = Canvas(32, 32)
+    sag = [0, 1, 0][k]
+    c.ellipse(16, 20 + sag, 11, 9, 'sh')
+    c.ellipse(16, 26, 13, 4, 'sh')
+    c.ellipse(14, 18 + sag, 7, 5, 'sh_m')
+    c.ellipse(13, 15 + sag, 3, 1.5, 'sh_l')
+    # 低垂的眼睛
+    c.rect(11, 21 + sag, 2, 1, 'eye')
+    c.rect(16, 21 + sag, 2, 1, 'eye')
+    c.outline('sh')
+    return c

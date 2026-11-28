@@ -111,4 +111,8 @@ export interface ArenaSettlement {
   /** 個人累積；null 表示沒有經過伺服器（單人離線），成長沒有被保存 */
   totalXp: number | null;
   skillPoints: number | null;
+  /** 這一趟升到第幾級（光點，只存在當局） */
+  level?: number;
+  /** 每個人這一趟做了什麼：產生旅人圖卡（不影響經驗與成長） */
+  players?: { id: string; name: string; role: string | null; run: import('./arena/runStats').PlayerRunStats }[];
 }

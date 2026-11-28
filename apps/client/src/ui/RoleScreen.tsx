@@ -19,7 +19,7 @@ export function RoleScreen({ difficulty, stageId, onStart, onBack }: { difficult
             {DIFFICULTY[difficulty].label}
           </span>
         </header>
-        <p className="title-note role-screen-note">五種服事的樣式，不分高低，一開始都能選。外型與三個技能各不相同。</p>
+        <p className="title-note role-screen-note">五種同行者，不分高低，一開始都能選。外型與三個技能各不相同。</p>
         <RolePicker value={role} onChange={setRole} />
         <button
           className="btn-primary"

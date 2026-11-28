@@ -24,7 +24,7 @@ export const saveNick = (name: string) => {
 function describeJoinError(e: unknown): string {
   const code = (e as { code?: number } | null)?.code;
   if (code === JOIN_ERROR.roomFull) return '這個房間已經有三位玩家了。';
-  if (code === JOIN_ERROR.missionStarted) return '這一趟使命已經開始，沒辦法中途加入。可以改用投影旁觀。';
+  if (code === JOIN_ERROR.missionStarted) return '這一趟已經出發，沒辦法中途加入。可以改用投影旁觀。';
   if (code === JOIN_ERROR.spectatorsFull) return '這個房間的旁觀連線已經滿了。';
   const message = (e as { message?: string } | null)?.message ?? '';
   if (/not found|invalid|locked/i.test(message)) return '找不到這個房間，請確認代碼。';

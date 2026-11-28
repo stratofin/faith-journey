@@ -30,6 +30,7 @@ import { VirtualJoystick } from '../ui/VirtualJoystick';
 import { AimPad } from './AimPad';
 import { ISO } from './ArenaScene';
 import { LevelUpCard, LoadoutRow } from './LevelUpCard';
+import { ShareCard } from './ShareCard';
 import { useControlMode } from '../game/input/controlMode';
 
 /** 舊的手繪畫面是斜俯視（前後壓扁）；點陣畫面是正俯視 */
@@ -158,6 +159,7 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
   // 一旦偵測到有人按鍵盤，就顯示按鍵提示（有滑鼠的裝置本來就會顯示）
   const [keyboard, setKeyboard] = useState(false);
   const [controlsOpen, setControlsOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   /** 每受傷一次加一：換 key 讓受傷的光重新播放 */
   const [hurtPulse, setHurtPulse] = useState(0);
   /** 撿到聖經時跳出來的經文（自己撿到的；投影畫面每一本都顯示）；別人撿到只顯示一行提示 */
@@ -508,7 +510,7 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
         {status === 'connected' && settlement && (
           <div className="panel-backdrop">
             <div className="panel" data-testid="settlement" data-outcome={settlement.outcome ?? ''}>
-              {settlement.outcome ? <EscortEnding outcome={settlement.outcome} /> : <h2>使命完成</h2>}
+              {settlement.outcome ? <EscortEnding outcome={settlement.outcome} /> : <h2>走完這一趟</h2>}
               {settlement.outcome ? (
                 <div className="stats">
                   <span>
@@ -539,7 +541,7 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
                 <span>{fmtTime(settlement.stats.seconds)}</span>
               </div>
               )}
-              <h3>這一趟，Ekklesia 在這些地方成長 · {EKKLESIA_STAGE_LABELS[settlement.ekklesiaStage as EkklesiaStage]}</h3>
+              <h3>這一趟，我們這群人一起長出了 · {EKKLESIA_STAGE_LABELS[settlement.ekklesiaStage as EkklesiaStage]}</h3>
               <ul className="skill-grid">
                 {EKKLESIA_DIMENSIONS.map((d: EkklesiaDimension) => (
                   <li key={d}>
@@ -553,7 +555,7 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
                 ))}
               </ul>
               <p className="panel-note" data-testid="settled-difficulty">難度：{DIFFICULTY[settlement.difficulty].label}。經驗與成長不因難度而不同。</p>
-              {settlement.playerCount === 1 && <p className="panel-note">「彼此配搭」只有和別人一起走才會成長。</p>}
+              {settlement.playerCount === 1 && <p className="panel-note">「一起合作」只有和別人一起走才會長出來。</p>}
               {!spectator && (
                 <p className="panel-prompt" data-testid="xp">
                   個人成長：經驗 +{settlement.xpGranted}
@@ -561,7 +563,7 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
                 </p>
               )}
               <p className="panel-note">
-                {settlement.outcome ? '經驗來自一路的陪伴：替他擋下的石頭、清掉的重擔、扶起的隊友。' : '經驗來自完成使命、救人與扶持，不來自驅散了多少黑影。'}這一局的 Ekklesia 發展不會保留，下一趟重新開始。
+                {settlement.outcome ? '經驗來自一路的陪伴：替他擋下的石頭、清掉的重擔、扶起的隊友。' : '經驗來自走完這一趟、把人帶回來、扶起同伴，不來自驅散了多少黑影。'}這一趟一起長出來的，下一趟重新開始。
                 {!spectator &&
                   (settlement.totalXp === null
                     ? '單人離線遊玩，個人成長目前不會被保存。'
@@ -581,6 +583,11 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
                     再陪他走一次
                   </button>
                 )}
+                {!spectator && settlement.players && (
+                  <button className="panel-confirm share-open" data-action="share-card" onClick={() => setShareOpen(true)}>
+                    看我的旅人圖卡
+                  </button>
+                )}
                 <button className="panel-confirm" data-action="settle-exit" onClick={exit}>
                   回到標題
                 </button>
@@ -588,6 +595,7 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
             </div>
           </div>
         )}
+        {status === 'connected' && settlement && shareOpen && <ShareCard settlement={settlement} myId={src.myId} stage={src.stage} onClose={() => setShareOpen(false)} />}
       </div>
     </div>
   );

@@ -96,6 +96,18 @@ export class PixelArenaScene extends Phaser.Scene {
   /** 光與地上的圈：先畫在「一格一個像素」的低解析度圖層，再放大，邊緣才會是像素的鋸齒 */
   private fxLayer: Phaser.GameObjects.RenderTexture | null = null;
   private fxSize = { w: 0, h: 0 };
+  // ── 光與暗：雨夜裡，光源把夜色挖開；每完成一個目標夜色淡一些，走完時破曉 ──
+  private nightLayer: Phaser.GameObjects.RenderTexture | null = null;
+  private nightSize = { w: 0, h: 0 };
+  private glow!: Phaser.GameObjects.Image;
+  private rainG!: Phaser.GameObjects.Graphics;
+  private drops: { x: number; y: number; s: number }[] = [];
+  /** 現在的夜色（0～1，慢慢追上目標值） */
+  private night = 0;
+  /** 一閃即逝的光：照散黑影、晨光、撿到聖經…… */
+  private flashes: { x: number; y: number; r: number; life: number; max: number }[] = [];
+  /** 營火的位置（夜裡的光源） */
+  private campfire: { x: number; y: number } | null = null;
   private top!: Phaser.GameObjects.Graphics; // 體力條、進度
   private focus = new Phaser.Math.Vector2();
   private sounds!: ArenaSounds;
@@ -134,6 +146,7 @@ export class PixelArenaScene extends Phaser.Scene {
     this.jesus = null;
     this.simon = null;
     this.cross = null;
+    this.campfire = null;
     this.crowd = [];
     this.pebbles = [];
     this.staticLabels = [];
@@ -159,6 +172,13 @@ export class PixelArenaScene extends Phaser.Scene {
     if (this.stage.escort) this.createEscort(this.stage.escort);
     this.fx = this.make.graphics({}, false);
     this.fxLayer = null;
+    this.makeGlowTexture();
+    this.glow = new Phaser.GameObjects.Image(this, 0, 0, 'glow').setOrigin(0.5, 0.5);
+    this.nightLayer = null;
+    this.flashes = [];
+    this.night = this.stage.mood?.night ?? 0;
+    this.rainG = this.add.graphics().setDepth(9.6e5);
+    this.drops = Array.from({ length: 170 }, (_, i) => ({ x: (i * 397) % 1000, y: (i * 613) % 1000, s: 0.7 + ((i * 37) % 10) / 20 }));
     this.top = this.add.graphics().setDepth(1e6);
 
     this.focus.set(this.stage.start.x, this.stage.start.y);
@@ -182,9 +202,10 @@ export class PixelArenaScene extends Phaser.Scene {
       add(`char-${look}-idle`, `char-${look}`, [0, 1], 2);
       add(`char-${look}-walk`, `char-${look}`, [2, 3, 4, 5], 9);
     }
-    for (const k of ['fear', 'rumor', 'apathy', 'grasp']) add(`shadow-${k}`, `shadow-${k}`, [0, 1, 2], 6, -1, true);
+    for (const k of ['fear', 'rumor', 'apathy', 'grasp', 'anxiety', 'rumination', 'loneliness']) add(`shadow-${k}`, `shadow-${k}`, [0, 1, 2], 6, -1, true);
     for (const k of ['mote-0', 'mote-1', 'mote-2']) add(k, k, [0, 1], 4);
     add('dispel', 'dispel', [0, 1, 2, 3], 16, 0);
+    add('campfire', 'campfire', [0, 1], 5);
   }
 
   // ───────── 不會動的東西 ─────────
@@ -270,10 +291,13 @@ export class PixelArenaScene extends Phaser.Scene {
       });
       return;
     }
-    // 聚集點：坐墊
+    // 營火：出發與回來的地方（原本叫「聚集點」）。坐墊圍著火
     const s = this.stage.start;
-    for (const [dx, dy] of [[-70, -40], [0, -64], [70, -40]] as const) this.put('cushion', s.x + dx, s.y + dy, 0.5).setDepth(2);
-    this.staticLabels.push(label(this, s.x, s.y - 110, 'Ekklesia 聚集點', 13).setDepth(1e6 - 1));
+    for (const [dx, dy] of [[-70, -40], [0, -78], [70, -40]] as const) this.put('cushion', s.x + dx, s.y + dy, 0.5).setDepth(2);
+    const fire = this.add.sprite(s.x, s.y - 30, 'campfire').setOrigin(0.5, 0.9).setScale(TEXEL).setDepth(s.y - 30);
+    fire.play('campfire');
+    this.campfire = { x: s.x, y: s.y - 50 };
+    this.staticLabels.push(label(this, s.x, s.y - 130, '營火', 13).setDepth(1e6 - 1));
   }
 
   private drawObstacle(o: Obstacle) {
@@ -344,6 +368,125 @@ export class PixelArenaScene extends Phaser.Scene {
     this.drawLights(snap);
     if (snap.escort) this.syncEscort(snap.escort, deltaMs, now);
     this.flushFx();
+    this.drawNight(snap, deltaMs);
+  }
+
+  /** 光暈的圖：中心亮、往外一圈一圈變淡（分成幾階，放大後是像素的同心圈） */
+  private makeGlowTexture() {
+    if (this.textures.exists('glow')) return;
+    const n = 64;
+    const c = document.createElement('canvas');
+    c.width = c.height = n;
+    const g = c.getContext('2d')!;
+    const img = g.createImageData(n, n);
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        const d = Math.hypot(x + 0.5 - n / 2, y + 0.5 - n / 2) / (n / 2);
+        const a = d < 0.45 ? 1 : d < 0.65 ? 0.78 : d < 0.82 ? 0.5 : d < 1 ? 0.22 : 0;
+        const i = (y * n + x) * 4;
+        img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
+        img.data[i + 3] = Math.round(a * 255);
+      }
+    }
+    g.putImageData(img, 0, 0);
+    this.textures.addCanvas('glow', c)?.setFilter(Phaser.Textures.FilterMode.NEAREST);
+  }
+
+  /**
+   * 夜色與雨。夜色是一張「一格一個像素」的暗藍色圖層，蓋在地面與角色上面、文字與體力條下面；
+   * 每個光源（角色、燈臺、光點、照散黑影的那一下……）把它挖開一個圓，再疊一點暖黃，
+   * 所以在暗暗的雨夜裡，光走到哪裡、哪裡就亮起來。
+   */
+  private drawNight(snap: ArenaSnapshot, deltaMs: number) {
+    const mood = this.stage.mood;
+    if (!mood) return;
+    const dt = deltaMs / 1000;
+    const done = snap.phase === 'complete';
+    // 每完成一個目標，夜色淡一些；走完時破曉（幾秒內亮起來）
+    const target = done ? 0 : mood.night * (1 - (0.55 * snap.objective.index) / Math.max(1, snap.objective.total));
+    this.night += (target - this.night) * (1 - Math.exp(-dt * (done ? 0.8 : 1.2)));
+    const cam = this.cameras.main;
+    const view = cam.worldView;
+    const ox = Math.floor(view.x / TEXEL) * TEXEL - TEXEL * 2;
+    const oy = Math.floor(view.y / TEXEL) * TEXEL - TEXEL * 2;
+
+    // ── 雨：斜斜落下的短線，夜越淡雨越小 ──
+    this.rainG.clear();
+    const rain = mood.rain ? Math.min(1, this.night / Math.max(0.01, mood.night)) : 0;
+    if (rain > 0.03) {
+      const w = view.width + 40;
+      const h = view.height + 40;
+      this.rainG.fillStyle(0xbfe3f0, 0.55 * rain);
+      const count = Math.round(this.drops.length * rain);
+      for (let i = 0; i < count; i++) {
+        const d = this.drops[i]!;
+        d.y += 560 * d.s * dt;
+        d.x -= 90 * d.s * dt;
+        const px = view.x - 20 + ((((d.x / 1000) * w) % w) + w) % w;
+        const py = view.y - 20 + ((((d.y / 1000) * h) % h) + h) % h;
+        this.rainG.fillRect(Math.round(px / TEXEL) * TEXEL, Math.round(py / TEXEL) * TEXEL, TEXEL, TEXEL * 4);
+      }
+    }
+
+    // ── 夜色 ──
+    this.flashes = this.flashes.filter((f) => (f.life -= dt) > 0);
+    const w = Math.ceil(view.width / TEXEL) + 4;
+    const h = Math.ceil(view.height / TEXEL) + 4;
+    if (this.night < 0.01) {
+      this.nightLayer?.setVisible(false);
+      return;
+    }
+    if (!this.nightLayer || w > this.nightSize.w || h > this.nightSize.h) {
+      this.nightLayer?.destroy();
+      this.nightSize = { w: w + 32, h: h + 32 };
+      this.nightLayer = this.add.renderTexture(0, 0, this.nightSize.w, this.nightSize.h).setOrigin(0, 0).setScale(TEXEL).setDepth(9.5e5);
+      this.nightLayer.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    }
+    const layer = this.nightLayer.setVisible(true).setPosition(ox, oy);
+    layer.clear();
+    layer.fill(0x1b2140, this.night);
+
+    // 光源：位置（世界）、半徑（世界單位）、要不要疊暖黃
+    const lights: [number, number, number, boolean][] = [];
+    for (const p of snap.players) lights.push([p.x, p.y - 16, p.down ? 70 : 150 + (p.firing ? 50 : 0) + (p.flash ? 40 : 0), true]);
+    for (const z of snap.zones) if (z.kind !== 'mark') lights.push([z.x, z.y, z.r * (z.kind === 'lamp' ? (z.pulse ? 1.3 : 1.05) : 0.8), z.kind === 'lamp']);
+    const o = this.stage.objectives[snap.objective.index];
+    const holdIndex = this.stage.objectives.findIndex((x) => x.kind === 'hold');
+    if (this.beacon && holdIndex >= 0) {
+      const lit = snap.objective.index > holdIndex ? 1 : snap.objective.index === holdIndex ? snap.objective.progress : 0;
+      if (lit > 0.02) lights.push([this.beacon.x, this.beacon.y - 70, 120 + 220 * lit, true]);
+    }
+    if (o?.kind === 'hold' && snap.objective.progress > 0) lights.push([o.zone.x, o.zone.y, o.zone.r * (0.6 + snap.objective.progress), true]);
+    for (const b of snap.bibles) lights.push([b.x, b.y, 70, true]);
+    if (this.campfire) lights.push([this.campfire.x, this.campfire.y, 190 + Math.sin(this.time.now / 140) * 8, true]);
+    for (const n of snap.npcs) if (n.state === 'rescued') lights.push([n.x, n.y - 20, 80, false]);
+    for (const w2 of snap.waves) lights.push([w2.x, w2.y, w2.r * (w2.echo ? 1 : 0.8) * (1 - w2.fade * 0.6), false]);
+    for (const b of snap.bolts) lights.push([b.x, b.y - 16, 34, false]);
+    // 光點：只算離鏡頭中心最近的 40 顆
+    const cx = view.centerX;
+    const cy = view.centerY;
+    const motes = snap.motes.length > 40 ? [...snap.motes].sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy)).slice(0, 40) : snap.motes;
+    for (const m of motes) lights.push([m.x, m.y - 6, m.v >= 10 ? 44 : 24, false]);
+    for (const f of this.flashes) lights.push([f.x, f.y, f.r * (f.life / f.max), false]);
+
+    const g = this.glow;
+    for (const [x, y, r] of lights) {
+      g.clearTint().setAlpha(1).setPosition((x - ox) * PX, (y - oy) * PX).setScale((r * 2 * PX) / 64);
+      layer.erase(g);
+    }
+    // 暖黃的光暈：只給人、燈臺、聖經
+    g.setTint(0xf5b45a).setAlpha(Math.min(0.35, 0.5 * this.night));
+    for (const [x, y, r, warm] of lights) {
+      if (!warm) continue;
+      g.setPosition((x - ox) * PX, (y - oy) * PX).setScale((r * 1.6 * PX) / 64);
+      layer.draw(g);
+    }
+    (layer as unknown as { render?: () => void }).render?.();
+  }
+
+  private flash(x: number, y: number, r: number, seconds: number) {
+    if (!this.stage.mood || this.flashes.length > 60) return;
+    this.flashes.push({ x, y, r, life: seconds, max: seconds });
   }
 
   /** 把這一格畫好的光（世界座標）縮小畫進低解析度圖層，圖層再放大 TEXEL 倍蓋在地面上 */
@@ -520,7 +663,7 @@ export class PixelArenaScene extends Phaser.Scene {
     for (const n of snap.npcs) {
       let a = this.npcs.get(n.id);
       if (!a) {
-        a = { ...this.newActor(n.look, n.x, n.y, '基督徒', '#c7b5de'), rescued: false };
+        a = { ...this.newActor(n.look, n.x, n.y, n.name, '#c7b5de'), rescued: false };
         a.sprite.setFlipX(true).setDepth(n.y);
         this.npcs.set(n.id, a);
       }
@@ -791,17 +934,24 @@ export class PixelArenaScene extends Phaser.Scene {
 
   private onEvent(e: ArenaEvent) {
     switch (e.type) {
+      case 'complete':
+        // 破曉：畫面由冷轉暖
+        this.cameras.main.flash(1600, 255, 226, 160);
+        break;
       case 'dispel': {
+        this.flash(e.x, e.y, 70, 0.35);
         const fx = this.add.sprite(Math.round(e.x), Math.round(e.y) - 8, 'dispel').setScale(TEXEL).setDepth(1e5);
         fx.play('dispel');
         fx.once('animationcomplete', () => fx.destroy());
         break;
       }
       case 'burst':
+        this.flash(e.x, e.y, 260, 0.7);
         this.ring(e.x, e.y, 90, PALETTE.cream);
         this.cameras.main.flash(120, 255, 244, 223);
         break;
       case 'refuse':
+        this.flash(e.x, e.y, e.r * 1.1, 0.35);
         this.ring(e.x, e.y, e.r, PALETTE.cream);
         break;
       case 'gong':
@@ -829,11 +979,13 @@ export class PixelArenaScene extends Phaser.Scene {
         break;
       }
       case 'scripture':
+        this.flash(e.x, e.y, 240, 1.2);
         this.ring(e.x, e.y, 110, PALETTE.apricot);
         this.burst(e.x, e.y - 30, PALETTE.cream, 12, 70);
         break;
       case 'levelup': {
         for (const a of this.players.values()) {
+          this.flash(a.x, a.y - 20, 200, 0.8);
           this.ring(a.x, a.y, 90, PALETTE.apricot);
           this.burst(a.x, a.y - 40, PALETTE.cream, 10, 50);
         }

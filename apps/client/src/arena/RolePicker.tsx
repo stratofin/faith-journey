@@ -4,7 +4,7 @@ import { useBindings } from '../game/input/useBindings';
 import { useControlMode } from '../game/input/controlMode';
 
 /**
- * 選角色：五種服事的樣式，外型與三個技能各不相同。不是等級，一開始都能選。
+ * 選角色：五種同行者，外型與三個技能各不相同。不是等級，一開始都能選。
  * compact：等待房間裡用的精簡版（只有一排角色與目前角色的技能）。
  */
 export function RolePicker({ value, onChange, compact = false, disabled = false }: { value: RoleId; onChange: (role: RoleId) => void; compact?: boolean; disabled?: boolean }) {

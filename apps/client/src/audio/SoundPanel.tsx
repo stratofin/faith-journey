@@ -22,13 +22,13 @@ const SAMPLES: { id: SfxId; label: string }[] = [
   { id: 'objective', label: '完成目標' },
   { id: 'block', label: '擋下石頭' },
   { id: 'jesusStop', label: '耶穌停下' },
-  { id: 'complete', label: '使命完成' },
+  { id: 'complete', label: '走完這一趟' },
 ];
 
 const PREVIEW: { id: SongId; where: string }[] = [
   { id: 'dawn', where: '標題、結算' },
   { id: 'field', where: '第一章' },
-  { id: 'listen', where: '信仰事件' },
+  { id: 'listen', where: '停下來聽人說話' },
   { id: 'road', where: '特別關卡' },
 ];
 

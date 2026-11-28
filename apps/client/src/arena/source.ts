@@ -153,6 +153,8 @@ export class LocalArenaSource implements ArenaSource {
         // 單人離線沒有經過伺服器，成長不會被保存
         totalXp: null,
         skillPoints: null,
+        level: this.sim.level,
+        players: this.sim.playerRuns(),
       });
     }
   }

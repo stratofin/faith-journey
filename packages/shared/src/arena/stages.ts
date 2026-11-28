@@ -4,14 +4,15 @@ import type { StageDef } from './types';
 
 /**
  * 第一章：被雨水阻隔的村莊（點陣 Survivors 版，約 15 分鐘）。
- * 從聚集點出發 → 穿過田野 → 救出田裡被困住的三個人 → 越過落石的山坡，找回走散的那一個 →
+ * 從營火（聚集點）出發 → 穿過田野 → 救出田裡被困住的三個人 → 越過落石的山坡，找回走散的那一個 →
  * 井邊遇見疲憊的弟兄 → 點亮並守住村子中央的燈臺 → 走進村子救出還困在家門口的人 →
- * 守住村口等大家回家 → 回到聚集點。
+ * 守住村口等大家回家 → 回到營火邊。
  * 地圖由左（聚集點）到右（村口），5200 × 3000。黑影比原本多很多，越往後越密。
  */
 export const stageVillage: StageDef = {
   id: 'village',
   title: '第一章：被雨水阻隔的村莊',
+  mood: { night: 0.68, rain: true },
   width: 5200,
   height: 3000,
   start: { x: 320, y: 1500 },
@@ -93,33 +94,33 @@ export const stageVillage: StageDef = {
       jesus: { source: 'scripture', reference: '馬太福音 9:36', text: '他看見許多的人，就憐憫他們。' },
       text: '我們也走向人群：穿過田野，往村子去',
       zone: { x: 1900, y: 1500, r: 100 },
-      spawn: { kinds: ['fear', 'fear', 'rumor'], every: 1.2, max: 14 },
+      spawn: { kinds: ['anxiety', 'anxiety', 'rumination'], every: 1.2, max: 14 },
     },
     {
       kind: 'rescue',
       jesus: { source: 'scripture', reference: '路加福音 19:10', text: '人子來，為要尋找、拯救失喪的人。' },
       text: '我們也去尋找：靠近被黑影困在田裡的村民，陪他們撐到黑影散去',
       npcs: [
-        { id: 'villager-elder', look: 'elder', x: 1500, y: 700 },
-        { id: 'villager-traveler', look: 'traveler', x: 2100, y: 2350 },
-        { id: 'villager-welcome', look: 'welcome', x: 2500, y: 820 },
+        { id: 'villager-elder', look: 'elder', name: '田裡的阿公', x: 1500, y: 700 },
+        { id: 'villager-traveler', look: 'traveler', name: '趕路的旅人', x: 2100, y: 2350 },
+        { id: 'villager-welcome', look: 'welcome', name: '開民宿的阿姨', x: 2500, y: 820 },
       ],
-      spawn: { kinds: ['fear', 'fear', 'rumor', 'apathy'], every: 0.9, max: 22 },
+      spawn: { kinds: ['anxiety', 'anxiety', 'rumination', 'loneliness'], every: 0.9, max: 22 },
     },
     {
       kind: 'rescue',
       jesus: { source: 'scripture', reference: '路加福音 15:4', text: '你們中間誰有一百隻羊失去一隻，不把這九十九隻撇在曠野、去找那失去的羊，直到找着呢？' },
       text: '我們也去找那一個：越過落石的山坡，找到走散的年輕人',
-      npcs: [{ id: 'villager-youth', look: 'onlooker-youth', x: 3320, y: 420 }],
-      spawn: { kinds: ['fear', 'rumor', 'rumor', 'apathy'], every: 0.8, max: 26 },
+      npcs: [{ id: 'villager-youth', look: 'onlooker-youth', name: '走散的年輕人', x: 3320, y: 420 }],
+      spawn: { kinds: ['anxiety', 'rumination', 'rumination', 'loneliness'], every: 0.8, max: 26 },
     },
     {
       kind: 'event',
       jesus: { source: 'scripture', reference: '馬太福音 11:28', text: '凡勞苦擔重擔的人可以到我這裡來，我就使你們得安息。' },
-      text: '我們也接待疲累的人：井邊的弟兄累了，過去坐在他身邊',
-      npc: { id: 'villager-weary', look: 'weary', x: 3000, y: 1500 },
+      text: '我們也接待疲累的人：井邊的大哥累了，過去坐在他身邊',
+      npc: { id: 'villager-weary', look: 'weary', name: '井邊的大哥', x: 3000, y: 1500 },
       eventId: 'faith-event-overtime',
-      spawn: { kinds: ['fear', 'rumor'], every: 1.2, max: 14 },
+      spawn: { kinds: ['anxiety', 'rumination'], every: 1.2, max: 14 },
     },
     {
       kind: 'hold',
@@ -127,17 +128,17 @@ export const stageVillage: StageDef = {
       text: '我們也把燈放在燈臺上：點亮村子中央的燈臺，守住它',
       zone: { x: 3900, y: 1500, r: 130 },
       seconds: 75,
-      spawn: { kinds: ['fear', 'fear', 'fear', 'rumor', 'rumor', 'apathy'], every: 0.5, max: 40 },
+      spawn: { kinds: ['anxiety', 'anxiety', 'rumination', 'loneliness', 'fear', 'rumor'], every: 0.5, max: 40 },
     },
     {
       kind: 'rescue',
       jesus: { source: 'scripture', reference: '馬太福音 14:14', text: '耶穌出來，見有許多的人，就憐憫他們，治好了他們的病人。' },
       text: '我們也走進村子：家門口還有被黑影困住的人，一家一家去',
       npcs: [
-        { id: 'villager-host', look: 'host', x: 3860, y: 860 },
-        { id: 'villager-mother', look: 'onlooker-mother', x: 4620, y: 2120 },
+        { id: 'villager-host', look: 'host', name: '雜貨店老闆', x: 3860, y: 860 },
+        { id: 'villager-mother', look: 'onlooker-mother', name: '抱著孩子的媽媽', x: 4620, y: 2120 },
       ],
-      spawn: { kinds: ['fear', 'fear', 'rumor', 'apathy'], every: 0.6, max: 34 },
+      spawn: { kinds: ['anxiety', 'rumination', 'loneliness', 'fear', 'rumor', 'apathy'], every: 0.6, max: 34 },
     },
     {
       kind: 'hold',
@@ -145,14 +146,14 @@ export const stageVillage: StageDef = {
       text: '我們也在黑暗裡舉著光：守住村口，等村民都回到家',
       zone: { x: 4850, y: 1500, r: 130 },
       seconds: 70,
-      spawn: { kinds: ['fear', 'fear', 'fear', 'rumor', 'rumor', 'apathy', 'apathy'], every: 0.45, max: 45 },
+      spawn: { kinds: ['anxiety', 'rumination', 'loneliness', 'fear', 'fear', 'rumor', 'rumor', 'apathy'], every: 0.45, max: 45 },
     },
     {
       kind: 'reach',
       jesus: { source: 'scripture', reference: '約翰福音 13:34', text: '我怎樣愛你們，你們也要怎樣相愛。' },
-      text: '我們也彼此相愛：回到聚集點，把村子的消息帶給大家',
+      text: '我們也彼此相愛：回到營火邊，把村子的消息帶給大家',
       zone: { x: 320, y: 1500, r: 110 },
-      spawn: { kinds: ['fear', 'fear', 'rumor', 'apathy'], every: 0.9, max: 30 },
+      spawn: { kinds: ['anxiety', 'loneliness', 'fear', 'rumor', 'apathy'], every: 0.9, max: 30 },
     },
   ],
 };

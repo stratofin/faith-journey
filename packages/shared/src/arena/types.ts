@@ -32,11 +32,23 @@ export interface ArenaInput {
 export const EMPTY_INPUT: ArenaInput = { moveX: 0, moveY: 0, fire: false, dash: false, burst: false };
 
 /**
- * 黑影：恐懼、謠言、冷漠化成的影子。它們不是人，也不是任何人的化身；
+ * 黑影：焦慮、內耗、孤獨、恐懼、謠言、冷漠化成的影子。
+ * 前期多半是焦慮、內耗、孤獨（比較弱，現代人很熟悉的那種）；越往後，恐懼、謠言、冷漠也一起出現。它們不是人，也不是任何人的化身；
  * 被光照到會「散去」，不是被殺死。
  * grasp（小黑黑）只出現在特別關卡：不找玩家，一路往耶穌靠過去，攀在十字架上，讓他越走越重。
  */
-export type ShadowKind = 'fear' | 'rumor' | 'apathy' | 'grasp';
+export type ShadowKind = 'fear' | 'rumor' | 'apathy' | 'grasp' | 'anxiety' | 'rumination' | 'loneliness';
+
+/** 黑影在畫面與文件上的名字 */
+export const SHADOW_LABELS: Record<ShadowKind, string> = {
+  anxiety: '焦慮',
+  rumination: '內耗',
+  loneliness: '孤獨',
+  fear: '恐懼',
+  rumor: '謠言',
+  apathy: '冷漠',
+  grasp: '小黑黑',
+};
 
 export interface Circle extends Vec {
   r: number;
@@ -71,6 +83,8 @@ export interface NpcDef extends Vec {
   id: string;
   /** 對應美術造型 */
   look: string;
+  /** 畫面上的稱呼：名字或身分（例如「田裡的阿公」）。沒寫就顯示「村民」 */
+  name?: string;
 }
 
 export type ObjectiveDef =
@@ -145,6 +159,11 @@ export interface StageDef {
   escort?: EscortDef;
   /** 關卡選單上的說明 */
   blurb?: string;
+  /**
+   * 氣氛（只影響畫面）：night 夜色有多暗（0～1）、rain 下不下雨。
+   * 每完成一個目標，夜色淡一些；走完時破曉。
+   */
+  mood?: { night: number; rain: boolean };
 }
 
 // ───────── 快照：模擬每一步之後的完整畫面狀態 ─────────
@@ -336,6 +355,8 @@ export interface RockSnap {
 export interface NpcSnap {
   id: string;
   look: string;
+  /** 畫面上的稱呼 */
+  name: string;
   x: number;
   y: number;
   state: 'trapped' | 'rescued' | 'waiting';

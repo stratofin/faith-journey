@@ -254,6 +254,8 @@ export class ArenaRoom extends Room<{ state: ArenaRoomState }> {
       difficulty: sim.difficulty,
       ekklesia: { ...result.ekklesia },
       ekklesiaStage: deriveStage(result.ekklesia),
+      level: sim.level,
+      players: sim.playerRuns(),
     };
     for (const client of this.clients) {
       const accountId = this.accounts.get(client.sessionId);

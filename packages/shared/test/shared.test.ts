@@ -189,7 +189,7 @@ describe('事件與對話內容', () => {
     }
   });
 
-  it('所有台詞都有來源；依據經文的一定附出處；原創 NPC 都顯示為「基督徒」', () => {
+  it('所有台詞都有來源；依據經文的一定附出處；原創 NPC 都有名字或身分', () => {
     const lines = [
       ...Object.values(tutorialChristians).flatMap((n) => Object.values(n.dialogue).flat()),
       ...Object.values(tutorialChoiceEvents).flatMap((e) => [...e.opening, ...e.options.flatMap((o) => o.outcome), ...(e.reflection ? [e.reflection] : [])]),
@@ -199,7 +199,7 @@ describe('事件與對話內容', () => {
       expect(['scripture', 'creative']).toContain(l.source);
       if (l.source === 'scripture') expect(l.reference).toBeTruthy();
     }
-    for (const n of Object.values(tutorialChristians)) expect(n.displayName).toBe('基督徒');
+    for (const n of Object.values(tutorialChristians)) expect(n.displayName.length).toBeGreaterThan(1);
   });
 
   it('Ekklesia 介紹包含規格指定的定義', () => {

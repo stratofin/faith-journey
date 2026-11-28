@@ -20,6 +20,7 @@ import { EMPTY_INPUT } from './types';
 import type { SourcedText } from '../content';
 import { FERVENT_AFTER, HIDE, kitOf, type RoleId, type RoleKit } from './roles';
 import { SpatialGrid } from './grid';
+import { emptyRunStats, type PlayerRunStats } from './runStats';
 import { LIGHT, UPGRADES, kitWith, modsOf, rollOffer, type Loadout, type RunMods, type UpgradeId } from './upgrades';
 import { planAuto, NO_PLAN, type AutoPlan, type AutoShadow, type ControlMode } from './autocast';
 import type { Rect } from '../sim';
@@ -99,6 +100,12 @@ export const SHADOWS: Record<ShadowKind, ShadowSpec> = {
   rumor: { hp: 2, speed: 74, radius: 17, damage: 8 },
   /** 冷漠：又大又慢，靠近它的人會被拖慢 */
   apathy: { hp: 5, speed: 46, radius: 28, damage: 18 },
+  /** 焦慮：小小的，跑得快但歪歪扭扭，一直抖；一碰就散 */
+  anxiety: { hp: 1, speed: 135, radius: 12, damage: 6 },
+  /** 內耗：在你身邊一圈一圈繞，越繞越近 */
+  rumination: { hp: 2, speed: 95, radius: 15, damage: 8 },
+  /** 孤獨：慢慢跟著身邊最沒有同伴的人；靠在身邊時，體力一點一點被耗掉 */
+  loneliness: { hp: 4, speed: 52, radius: 22, damage: 5 },
   /** 小黑黑（特別關卡）：不找玩家，一路往耶穌靠過去，攀在十字架上；困難時要照兩次 */
   grasp: { hp: 1, speed: 64, radius: 14, damage: 0 },
 };
@@ -149,6 +156,8 @@ interface Player {
   mode: ControlMode;
   /** 自動瞄準給的晨光方向（null：照前進的方向） */
   burstAim: number | null;
+  /** 這一趟做了什麼（旅人圖卡用，只存在當局） */
+  run: PlayerRunStats;
   /** 這一趟拿到的升級（只存在當局） */
   loadout: Loadout;
   mods: RunMods;
@@ -524,6 +533,7 @@ export class ArenaSim {
       kit,
       mode: init.mode ?? 'manual',
       burstAim: null,
+      run: emptyRunStats(),
       loadout: {},
       mods: modsOf({}),
       offers: [],
@@ -612,6 +622,15 @@ export class ArenaSim {
     }
     this.events.push({ type: 'upgrade', id, choice: up });
     return true;
+  }
+
+  /** 每個人這一趟做了什麼（結算時產生旅人圖卡） */
+  playerRuns(): { id: string; name: string; role: RoleId | null; run: PlayerRunStats }[] {
+    return [...this.players.values()].map((p) => ({ id: p.id, name: p.name, role: p.role, run: { ...p.run, hideSeconds: Math.round(p.run.hideSeconds), distance: Math.round(p.run.distance) } }));
+  }
+
+  get level() {
+    return this.runLevel;
   }
 
   /** 給測試用：直接得到光點 */
@@ -749,10 +768,12 @@ export class ArenaSim {
     if (kit.traits.canHide && quiet && this.nearCover(p)) p.stillT += dt;
     else p.stillT = 0;
     p.hidden = p.stillT >= HIDE.after && p.stillT < HIDE.after + HIDE.lasts;
+    if (p.hidden) p.run.hideSeconds += dt;
 
     // 第二顆按鈕
     if (p.wantDash && p.dashCharges >= 1 && p.dashT <= 0) {
       p.dashCharges -= 1;
+      p.run.dashes += 1;
       if (kit.move.type === 'mark') {
         // 劃重點：在腳下留一個光圈
         this.zones.push(this.makeZone('mark', p, kit.move.radius, kit.move.seconds));
@@ -807,7 +828,10 @@ export class ArenaSim {
       vx = mx * ARENA.moveSpeed * slow * haste * p.mods.moveSpeed;
       vy = my * ARENA.moveSpeed * slow * haste * p.mods.moveSpeed;
     }
+    const bx = p.x;
+    const by = p.y;
     this.moveCircle(p, vx * dt, vy * dt, ARENA.playerRadius);
+    p.run.distance += Math.hypot(p.x - bx, p.y - by);
 
     // 第一顆按鈕的光：永遠照向前進方向的反方向（邊跑邊往後照）。手機與電腦規則相同，方向不能另外指定。
     // 按著改變方向時，光是「轉過去」而不是「跳過去」，所以會掃過中間的範圍。
@@ -870,6 +894,7 @@ export class ArenaSim {
     // 第三顆按鈕：集滿才能放
     if (p.wantBurst && p.charge >= 100) {
       p.charge = 0;
+      p.run.bursts += 1;
       const burst = kit.burst;
       if (burst.type === 'wave') {
         this.events.push({ type: 'burst', x: p.x, y: p.y });
@@ -1209,6 +1234,7 @@ export class ArenaSim {
       p.down = true;
       p.revive = 0;
       p.dashT = 0;
+      p.run.downs += 1;
       this.events.push({ type: 'down', id: p.id });
     }
   }
@@ -1219,7 +1245,10 @@ export class ArenaSim {
     p.revive = 0;
     p.inv = 1.5;
     this.events.push({ type: 'revive', id: p.id });
-    if (by) this.stats.revives += 1;
+    if (by) {
+      this.stats.revives += 1;
+      by.run.revives += 1;
+    }
   }
 
   /** 倒下的人：隊友靠近一段時間就能扶起；全隊都倒下則一起回到安全點 */
@@ -1349,6 +1378,8 @@ export class ArenaSim {
     s.hitT = 0.15;
     if (s.hp > 0) return;
     this.stats.dispelled += 1;
+    const owner = this.players.get(ownerId);
+    if (owner) owner.run.dispelled += 1;
     if (s.cling) this.stats.lifted = (this.stats.lifted ?? 0) + 1;
     this.events.push({ type: 'dispel', x: s.x, y: s.y, kind: s.kind });
     // 驅散黑影會累積晨光：出手的人多一點，隊友也有
@@ -1378,15 +1409,35 @@ export class ArenaSim {
       let targetD = Infinity;
       for (const p of alive) {
         if (p.hidden) continue; // 躲起來的村民，黑影找不到
-        const d = dist(p, s);
+        // 孤獨：偏向身邊沒有同伴的人（距離打折越多，越先被找上）
+        const d = dist(p, s) * (s.kind === 'loneliness' ? this.companyFactor(p, alive) : 1);
         if (d < targetD) {
           target = p;
           targetD = d;
         }
       }
       if (!target) continue; // 沒有人站著：黑影停在原地
-      const dx = (target.x - s.x) / (targetD || 1);
-      const dy = (target.y - s.y) / (targetD || 1);
+      targetD = dist(target, s);
+      let dx = (target.x - s.x) / (targetD || 1);
+      let dy = (target.y - s.y) / (targetD || 1);
+      if (s.kind === 'anxiety') {
+        // 焦慮：方向一直抖，歪歪扭扭地衝過來
+        const wob = Math.sin(this.time * 9 + s.id * 1.7) * 0.9;
+        const c = Math.cos(wob);
+        const sn = Math.sin(wob);
+        [dx, dy] = [dx * c - dy * sn, dx * sn + dy * c];
+      } else if (s.kind === 'rumination' && targetD < 170) {
+        // 內耗：繞著人轉圈，慢慢收緊
+        const side = s.id % 2 ? 1 : -1;
+        const tx = -dy * side;
+        const ty = dx * side;
+        const l = Math.hypot(tx * 0.9 + dx * 0.32, ty * 0.9 + dy * 0.32) || 1;
+        [dx, dy] = [(tx * 0.9 + dx * 0.32) / l, (ty * 0.9 + dy * 0.32) / l];
+      } else if (s.kind === 'loneliness' && targetD < 95 && this.companyFactor(target, alive) < 1 && target.inv <= 0) {
+        // 孤獨：靠在沒有同伴的人身邊，體力一點一點被耗掉（有同伴在旁邊就不會）
+        target.hp -= 3.5 * DIFFICULTY[this.difficulty].damage * target.mods.damageTaken * dt;
+        if (target.hp <= 1) this.hurt(target, spec.damage, s.x, s.y);
+      }
       let dir = 1;
       if (s.kind === 'rumor') {
         // 謠言不靠近，只在遠處放話
@@ -1421,6 +1472,11 @@ export class ArenaSim {
       }
     }
     this.shadows = this.shadows.filter((s) => s.hp > 0);
+  }
+
+  /** 身邊有沒有同伴：220 以內有站著的隊友回傳 1，沒有回傳 0.55（孤獨比較會找上他） */
+  private companyFactor(p: Player, alive: Player[]): number {
+    return alive.some((o) => o !== p && dist(o, p) < 220) ? 1 : 0.55;
   }
 
   private stepShots(dt: number) {
@@ -1494,10 +1550,15 @@ export class ArenaSim {
       if (i < 0) continue;
       this.pickups.splice(i, 1);
       p.hp = Math.min(ARENA.maxHp, p.hp + ARENA.pickupHeal);
+      p.run.breadEaten += 1;
       this.events.push({ type: 'pickup', id: p.id });
       // 分著吃：村民撿到麵包，附近站著的隊友也一起恢復
       if (p.kit.traits.sharesBread) {
-        for (const o of this.alive) if (o.id !== p.id && dist(o, p) < 220) o.hp = Math.min(ARENA.maxHp, o.hp + ARENA.pickupHeal);
+        for (const o of this.alive) {
+          if (o.id === p.id || dist(o, p) >= 220) continue;
+          o.hp = Math.min(ARENA.maxHp, o.hp + ARENA.pickupHeal);
+          p.run.breadShared += 1;
+        }
       }
     }
   }
@@ -1516,6 +1577,7 @@ export class ArenaSim {
       const [b] = this.bibles.splice(i, 1);
       const verse = this.verses[b!.verse];
       p.blessT = ARENA.blessSeconds;
+      p.run.bibles += 1;
       p.inv = Math.max(p.inv, ARENA.blessSeconds);
       if (verse) this.events.push({ type: 'scripture', id: p.id, name: p.name, verse, x: b!.x, y: b!.y });
     }
@@ -1820,6 +1882,7 @@ export class ArenaSim {
             n.state = 'rescued';
             n.progress = 1;
             this.stats.rescued += 1;
+            for (const q of alive) if (dist(q, n) < ARENA.rescueRange) q.run.rescued += 1;
             this.checkpoint = { x: n.x, y: n.y + 50 };
             for (const p of this.players.values()) p.charge = Math.min(100, p.charge + ARENA.chargePerRescue);
             this.events.push({ type: 'rescued', npcId: n.id });
@@ -1957,7 +2020,7 @@ export class ArenaSim {
         .filter((t) => t.kind === 'thorns')
         .map((t) => ({ id: t.id, ...(t.kind === 'thorns' ? this.thornState(t) : { active: false, warn: false }) })),
       rocks: this.rocks.map((k) => ({ id: k.id, x: r(k.x), y: r(k.y), t: Math.round(k.t * 100) / 100 })),
-      npcs: this.npcs.map((n) => ({ id: n.id, look: n.look, x: n.x, y: n.y, state: n.state, progress: Math.round(n.progress * 100) / 100 })),
+      npcs: this.npcs.map((n) => ({ id: n.id, look: n.look, name: n.name ?? '村民', x: n.x, y: n.y, state: n.state, progress: Math.round(n.progress * 100) / 100 })),
       pickups: this.pickups.map((b) => ({ id: b.id, x: r(b.x), y: r(b.y) })),
       bibles: this.bibles.map((b) => ({ id: b.id, x: r(b.x), y: r(b.y), left: Math.round((b.life / ARENA.bibleLife) * 100) / 100 })),
       stats: { ...this.stats, seconds: r(this.time) },

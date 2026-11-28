@@ -8,3 +8,4 @@ export * from './predict';
 export * from './autocast';
 export * from './upgrades';
 export * from './snapshotCodec';
+export * from './runStats';

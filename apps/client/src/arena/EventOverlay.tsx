@@ -44,7 +44,7 @@ export function EventOverlay({ eventId, readOnly, onChoose }: { eventId: string;
   }, []);
 
   if (!event) return null;
-  const speaker = tutorialChristians[event.npcRef]?.displayName ?? '基督徒';
+  const speaker = tutorialChristians[event.npcRef]?.displayName ?? '村民';
 
   const advance = () => {
     if (step.kind !== 'lines') return;

@@ -14,7 +14,7 @@ export const SIGNALS = [
   { id: 'here', label: '這裡' },
   { id: 'wait', label: '等我' },
   { id: 'help', label: '需要幫忙' },
-  { id: 'pray', label: '一起禱告' },
+  { id: 'pray', label: '加油' }, // 原本是「一起禱告」；2026-11-28 改成沒信主的朋友也自然的說法（代號不變）
 ] as const;
 
 export type SignalId = (typeof SIGNALS)[number]['id'];
@@ -97,4 +97,5 @@ export const TURMOIL_LEVELS = [
 export type TurmoilLevel = 1 | 2 | 3 | 4 | 5;
 
 /** 原創當代 NPC 在玩家畫面上的統一稱呼（規格 06-B） */
+/** 舊版序章的原創 NPC 稱呼（舊版仍使用）。新版的 NPC 顯示名字或身分，見各關卡的 NpcDef.name */
 export const CHRISTIAN_NPC_DISPLAY_NAME = '基督徒';

@@ -43,6 +43,8 @@ import { arena, type ArenaSource } from './source';
 
 /** 鏡頭每秒靠近角色多少。越大跟得越緊；14 大約是落後角色十幾個單位，看得出在動又不會暈 */
 const CAMERA_FOLLOW = 14;
+/** 舊的手繪畫面沒有新的三種黑影：借用外型相近的 */
+const PAPER_SHADOW: Record<string, string> = { fear: 'fear', rumor: 'rumor', apathy: 'apathy', grasp: 'grasp', anxiety: 'fear', rumination: 'rumor', loneliness: 'apathy' };
 
 /** 斜俯視：地面的前後方向在畫面上被壓扁 */
 export const ISO = 0.72;
@@ -180,7 +182,7 @@ export class ArenaScene extends Phaser.Scene {
     for (const [dx, dy] of [[-70, -40], [0, -64], [70, -40]] as const) {
       this.add.image(s.x + dx, sy(s.y + dy), 'cushion').setScale(IMG).setDepth(8);
     }
-    label(this, s.x, sy(s.y - 215), 'Ekklesia 聚集點', 13).setScale(LABEL_SCALE).setDepth(9);
+    label(this, s.x, sy(s.y - 215), '營火', 13).setScale(LABEL_SCALE).setDepth(9);
   }
 
   private drawObstacle(o: Obstacle) {
@@ -382,7 +384,7 @@ export class ArenaScene extends Phaser.Scene {
       let a = this.npcs.get(n.id);
       if (!a) {
         const view = createNpc(this, n.look as NpcLook);
-        const name = label(this, n.x, sy(n.y) - BODY_H * CHAR - 6, '基督徒', 12).setScale(LABEL_SCALE).setDepth(DEPTH * 3);
+        const name = label(this, n.x, sy(n.y) - BODY_H * CHAR - 6, n.name, 12).setScale(LABEL_SCALE).setDepth(DEPTH * 3);
         name.setBackgroundColor('#c7b5de');
         a = { view, name, bubble: name, bubbleUntil: 0, x: n.x, y: n.y, rescued: false };
         this.place(view, n.x, n.y);
@@ -414,7 +416,7 @@ export class ArenaScene extends Phaser.Scene {
       seen.add(s.id);
       let img = this.shadows.get(s.id);
       if (!img) {
-        img = this.add.image(s.x, sy(s.y), `shadow-${s.kind}`).setOrigin(0.5, 0.92).setAlpha(0);
+        img = this.add.image(s.x, sy(s.y), `shadow-${PAPER_SHADOW[s.kind]}`).setOrigin(0.5, 0.92).setAlpha(0);
         img.setScale((SHADOWS[s.kind].radius * 3.1) / img.width);
         this.tweens.add({ targets: img, alpha: 0.94, duration: 350 }); // 從地上浮現
         this.shadows.set(s.id, img);

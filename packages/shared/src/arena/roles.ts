@@ -1,4 +1,4 @@
-// 角色：五種服事的樣式。不是等級，也不是誰比較屬靈——一開始都能選，強度相當，只是玩法不同。
+// 角色：五種同行者（原本稱「五種服事的樣式」；2026-11-28 起畫面改用日常的名字：村民、老師、牧羊人、郵差、點燈人）。不是等級，也不是誰比較屬靈——一開始都能選，強度相當，只是玩法不同。
 // 每個角色都是原創的、獨立的一個人（不是聖經裡的某一位），外型與三個技能各不相同。
 // 三個技能對應畫面上原本的三顆按鈕（預設按鍵 I、O、P），所以操作設定與手機按鈕不用跟著改。
 
@@ -93,14 +93,14 @@ export const ROLES: Record<RoleId, RoleDef> = {
   villager: {
     id: 'villager',
     label: '村民',
-    tagline: '閃躲、求生',
-    about: '住在這裡一輩子的人。手上沒有像樣的燈，但知道每一條小路。',
+    tagline: '會躲、會跑、會敲鑼',
+    about: '住在這裡一輩子的人。手上沒有像樣的燈，但知道哪條小路最近、哪顆石頭後面最好躲。',
     skills: {
-      light: { short: '拒絕', name: '拒絕', text: '以自己為圓心推出一圈光：四周的黑影被照到，並且被推開。射程短、要等一下才能再用。' },
-      move: { short: '快跑', name: '拔腿就跑', text: '衝刺，期間不會受傷。可以存兩次，危險時能連續閃兩段。' },
-      burst: { short: '敲鑼', name: '敲鑼', text: '全場的黑影停住 3 秒，自己和隊友這段時間跑得更快。不傷黑影，用來脫身。' },
+      light: { short: '拒絕', name: '拒絕', text: '黑影一靠近就大喊一聲「不要！」，一圈光把四周的黑影推開。射程短，喊完要喘一下。' },
+      move: { short: '快跑', name: '拔腿就跑', text: '危險的時候先跑再說，期間不會受傷。可以存兩次，連閃兩段。' },
+      burst: { short: '敲鑼', name: '敲鑼', text: '把鍋子當鑼敲：全場黑影嚇得停住 3 秒，大家趁機快跑。不傷黑影，只是很吵。' },
     },
-    traits: ['熟門熟路：走泥地不會變慢', '躲藏：貼著樹、石頭或房屋站著不動 1 秒，黑影會找不到你（最多 4 秒，一動就失效）', '分著吃：撿到麵包時，附近的隊友也一起恢復體力'],
+    traits: ['熟門熟路：走泥地不會變慢', '躲藏：貼著樹、石頭或房屋站著不動 1 秒，黑影就找不到你（最多 4 秒，一動就破功）', '分著吃：撿到麵包時，附近的同伴也一起恢復體力'],
     kit: {
       light: { type: 'refuse', radius: 150, push: 110, damage: 1, cooldown: 1.3 },
       move: { type: 'dash', time: 0.18, cooldown: 2.4, charges: 2 },
@@ -110,15 +110,15 @@ export const ROLES: Record<RoleId, RoleDef> = {
   },
   teacher: {
     id: 'teacher',
-    label: '教師',
-    tagline: '精準、控場',
-    about: '習慣把事情講清楚的人。話不多，但每一句都落在點上。',
+    label: '老師',
+    tagline: '講重點、控全場',
+    about: '習慣把事情講清楚的人。黑影再多，也要先把重點畫好。',
     skills: {
-      light: { short: '講解', name: '講解', text: '朝黑影照出又窄又遠的光，被照到的黑影受到 2 點。' },
-      move: { short: '重點', name: '劃重點', text: '在腳下留一個光圈 5 秒：圈內的黑影變慢，被任何光照到都多受 1 點。教師沒有衝刺。' },
-      burst: { short: '解開', name: '解開', text: '全場的暗球消失；所有「謠言」受創，並且 8 秒內吐不出暗球。' },
+      light: { short: '講解', name: '講解', text: '朝黑影照出又窄又遠的光，一次 2 點。說了三遍的重點，終於有人聽進去了。' },
+      move: { short: '重點', name: '劃重點', text: '在腳下畫一個光圈 5 秒：圈裡的黑影變慢，被任何光照到多受 1 點。老師不衝刺，老師慢慢走。' },
+      burst: { short: '解開', name: '解開', text: '把纏成一團的話解開：全場的暗球消失，「謠言」受創，8 秒內講不出話。' },
     },
-    traits: ['分辨：暗球對你造成的傷害減半'],
+    traits: ['聽過太多了：暗球對你造成的傷害減半'],
     kit: {
       light: { type: 'cone', range: 440, half: 0.32, damage: 2, cooldown: 0.34 },
       move: { type: 'mark', radius: 130, seconds: 5, cooldown: 6 },
@@ -128,15 +128,15 @@ export const ROLES: Record<RoleId, RoleDef> = {
   },
   pastor: {
     id: 'pastor',
-    label: '牧師',
-    tagline: '守護、恢復',
-    about: '記得每一個人名字的人。走在最後面，確定沒有人落下。',
+    label: '牧羊人',
+    tagline: '顧人、找人、讓人歇一下',
+    about: '記得每一隻羊——不對，每一個人的名字。習慣走在最後面，確定沒有人落下。',
     skills: {
-      light: { short: '牧杖', name: '牧杖', text: '照出很寬但很短的光，幾乎護住整個身邊。' },
-      move: { short: '尋回', name: '尋回', text: '朝最近的倒下隊友或被困住的人衝過去，期間不會受傷。附近沒有人需要幫助時，危險時用來閃開。' },
-      burst: { short: '安歇', name: '安歇', text: '在腳下留一個圈 6 秒：站在裡面的人持續恢復體力，倒下的人在裡面會慢慢起來。' },
+      light: { short: '牧杖', name: '牧杖', text: '揮一揮牧羊的杖，照出很寬但很短的光，幾乎護住整個身邊。' },
+      move: { short: '尋回', name: '尋回', text: '看到有人倒下或被困住，二話不說衝過去，期間不會受傷。沒人需要幫忙時，用來閃開危險。' },
+      burst: { short: '安歇', name: '安歇', text: '鋪一塊野餐墊 6 秒：站在上面的人慢慢恢復體力，倒下的人也會慢慢起來。' },
     },
-    traits: ['牧養：扶起隊友快 60%', '看顧：救出被困住的人時，一個人抵一個半'],
+    traits: ['看顧：扶起同伴快 60%', '數過了：救人的時候，一個人抵一個半'],
     kit: {
       light: { type: 'cone', range: 150, half: 1.5, damage: 1, cooldown: 0.38 },
       move: { type: 'dash', time: 0.3, cooldown: 2.8, charges: 1, seek: true },
@@ -146,15 +146,15 @@ export const ROLES: Record<RoleId, RoleDef> = {
   },
   evangelist: {
     id: 'evangelist',
-    label: '傳道',
-    tagline: '機動、進攻',
-    about: '坐不住的人。聽到哪裡有人還沒聽見，鞋帶還沒綁好就出門了。',
+    label: '郵差',
+    tagline: '跑得快、送得遠',
+    about: '坐不住的人。聽說哪裡有好消息還沒送到，鞋帶沒綁好就出門了。',
     skills: {
-      light: { short: '提燈', name: '提燈', text: '朝黑影最多的方向照出一片寬三角形的光。' },
-      move: { short: '穿越', name: '穿越', text: '衝刺，期間不會受傷；被你穿過的黑影受到 2 點。' },
-      burst: { short: '傳出', name: '傳出去', text: '朝黑影最多的方向放出一道弧形的光，一路飛到很遠的地方，沿途的黑影受重創。不會停留成光牆。' },
+      light: { short: '提燈', name: '提燈', text: '邊跑邊朝黑影最多的地方，照出一片寬三角形的光。' },
+      move: { short: '捷徑', name: '抄捷徑', text: '直接從黑影中間穿過去，期間不會受傷；被穿過的黑影受 2 點。' },
+      burst: { short: '專送', name: '限時專送', text: '把一道弧形的光送到很遠的地方，沿途的黑影受重創。不停留，送到就走。' },
     },
-    traits: ['熱切：連續移動 1.5 秒以上，提燈的光多 1 點（腳邊會亮起來）'],
+    traits: ['熱切：連續跑 1.5 秒以上，提燈的光多 1 點（腳邊會亮起來）'],
     kit: {
       light: { type: 'cone', range: 300, half: 0.6, damage: 1, cooldown: 0.38 },
       move: { type: 'dash', time: 0.2, cooldown: 2.4, charges: 1, through: 2 },
@@ -164,15 +164,15 @@ export const ROLES: Record<RoleId, RoleDef> = {
   },
   apostle: {
     id: 'apostle',
-    label: '使徒',
-    tagline: '開路、立據點',
-    about: '被差派出去的人。走到沒有燈的地方，把燈立起來，再往下一個地方去。',
+    label: '點燈人',
+    tagline: '開路、立燈',
+    about: '走到沒有燈的地方，把燈立起來，再往下一個地方去。背包裡永遠多帶一盞。',
     skills: {
-      light: { short: '提燈', name: '提燈', text: '朝黑影最多的方向照出一片寬三角形的光。' },
-      move: { short: '差遣', name: '奉差遣', text: '一段很長的衝刺，期間不會受傷。要等久一點才能再用。' },
-      burst: { short: '燈臺', name: '立燈臺', text: '在腳下立一座小燈臺 12 秒，每隔一會兒照亮周圍一圈，圈內的黑影被照到。人走開了，燈還在。' },
+      light: { short: '提燈', name: '提燈', text: '朝黑影最多的方向，照出一片寬三角形的光。' },
+      move: { short: '遠行', name: '遠行', text: '一段很長的衝刺，期間不會受傷。走得遠，要等久一點才能再出發。' },
+      burst: { short: '燈臺', name: '立燈臺', text: '在腳下立一盞燈 12 秒，每隔一會兒照亮周圍一圈。人走了，燈還亮著。' },
     },
-    traits: ['堅固：你在場守住燈臺時，進度快 25%'],
+    traits: ['堅固：你在場守燈臺時，進度快 25%'],
     kit: {
       light: { type: 'cone', range: 300, half: 0.6, damage: 1, cooldown: 0.38 },
       move: { type: 'dash', time: 0.34, cooldown: 3.2, charges: 1 },

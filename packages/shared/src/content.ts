@@ -77,8 +77,8 @@ export const aquilaCard: BiblicalNpcCard = {
 export interface ChristianNpc {
   /** 內部獨立 ID，不顯示給玩家 */
   id: string;
-  /** 畫面上的稱呼一律為「基督徒」 */
-  displayName: typeof CHRISTIAN_NPC_DISPLAY_NAME;
+  /** 畫面上的稱呼：名字或身分（例如「井邊的大哥」）。舊版序章仍是「基督徒」 */
+  displayName: string;
   personality: string;
   need: string | null;
   /** 對話全部是創作內容 */
@@ -126,7 +126,7 @@ tutorialChristians['christian-tutorial-03'] = {
 };
 tutorialChristians['christian-tutorial-04'] = {
   id: 'christian-tutorial-04',
-  displayName: CHRISTIAN_NPC_DISPLAY_NAME,
+  displayName: '井邊的大哥',
   personality: '三十歲上下，工作很滿，習慣自己撐',
   need: '很久沒有參加聚集，覺得自己已經不在裡面',
   dialogue: { after: [creative('剛才謝謝你停下來。')] },
@@ -206,8 +206,8 @@ export const overtimeFaithEvent: ChoiceEvent = {
   id: 'faith-event-overtime',
   npcRef: 'christian-tutorial-04',
   opening: [
-    creative('最近每天加班到十點，已經三個禮拜沒去聚會了。'),
-    creative('說真的，我有點不知道自己還算不算在裡面。'),
+    creative('最近每天加班到十點，已經好幾個禮拜沒跟朋友見面了。'),
+    creative('說真的，我有點不知道，大家是不是早就忘了我。'),
   ],
   prompt: '你想怎麼回應他？',
   options: [
@@ -218,8 +218,8 @@ export const overtimeFaithEvent: ChoiceEvent = {
     },
     {
       id: 'invite',
-      label: '告訴他大家都很想他，這禮拜一起來',
-      outcome: [creative('他苦笑了一下：「我知道。」'), creative('他沒有答應，但把聚會的時間記了下來。')],
+      label: '告訴他大家都很想他，這禮拜一起來營火邊坐坐',
+      outcome: [creative('他苦笑了一下：「我知道。」'), creative('他沒有答應，但把時間記了下來。')],
     },
     {
       id: 'meal',
