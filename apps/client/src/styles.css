@@ -2516,3 +2516,105 @@ html[data-layout='portrait'] .controls-panel {
 .share-open {
   background: var(--apricot);
 }
+
+/* ───────── 依裝置調整文字大小：電腦維持原本大小；平板直向稍小；手機直向最精簡 ───────── */
+
+/* 手機直向（寬度 600 以下） */
+@media (max-width: 599px) {
+  html[data-layout='portrait'] .arena .hud-objective {
+    padding: 6px 10px;
+    border-width: 2px;
+    border-radius: 10px;
+  }
+  html[data-layout='portrait'] .arena .hud-chapter {
+    font-size: 10px;
+  }
+  html[data-layout='portrait'] .arena .hud-text {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  html[data-layout='portrait'] .arena .team,
+  html[data-layout='portrait'] .arena .team li b {
+    font-size: 11px;
+  }
+  html[data-layout='portrait'] .arena .mm-progress {
+    font-size: 10px;
+  }
+  html[data-layout='portrait'] .arena .toast,
+  html[data-layout='portrait'] .arena .hud-chip {
+    font-size: 13px;
+  }
+  /* 撿到聖經的經文：放在搖桿上方，不擋任務框 */
+  html[data-layout='portrait'] .verse-card {
+    top: auto;
+    bottom: calc(var(--safe-b, 0px) + 200px);
+    width: calc(100vw - 32px);
+    padding: 8px 12px 10px;
+    border-width: 2px;
+    border-radius: 12px;
+  }
+  html[data-layout='portrait'] .verse-card .verse-head {
+    font-size: 11px;
+  }
+  html[data-layout='portrait'] .verse-card p {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  html[data-layout='portrait'] .verse-card cite {
+    font-size: 11px;
+  }
+  /* 特別關卡下方的經文字幕 */
+  html[data-layout='portrait'] .scripture-caption {
+    max-width: calc(100vw - 32px);
+    bottom: calc(var(--safe-b, 0px) + 170px);
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+  html[data-layout='portrait'] .scripture-caption span {
+    font-size: 10px;
+  }
+  /* 停下來聽人說話的對話框 */
+  html[data-layout='portrait'] .arena .dialog-speaker {
+    font-size: 12px;
+  }
+  html[data-layout='portrait'] .arena .dialog-line {
+    font-size: 15px;
+  }
+  html[data-layout='portrait'] .arena .dialog-meta {
+    font-size: 10px;
+  }
+  html[data-layout='portrait'] .arena .panel-prompt {
+    font-size: 15px;
+  }
+  html[data-layout='portrait'] .arena .panel-option {
+    font-size: 14px;
+  }
+  html[data-layout='portrait'] .levelup-title {
+    font-size: 14px;
+  }
+  html[data-layout='portrait'] .levelup-card b {
+    font-size: 14px;
+  }
+}
+
+/* 平板直向（寬度 600 以上）：介於手機與電腦之間 */
+@media (min-width: 600px) {
+  html[data-layout='portrait'] .arena .hud-chapter {
+    font-size: 12px;
+  }
+  html[data-layout='portrait'] .arena .hud-text {
+    font-size: 16px;
+  }
+  html[data-layout='portrait'] .arena .team,
+  html[data-layout='portrait'] .arena .team li b {
+    font-size: 13px;
+  }
+  html[data-layout='portrait'] .verse-card {
+    top: auto;
+    bottom: calc(var(--safe-b, 0px) + 220px);
+    width: min(80vw, 560px);
+  }
+  html[data-layout='portrait'] .verse-card p {
+    font-size: 17px;
+  }
+}
