@@ -166,13 +166,13 @@ describe('連線時自己角色的預測', () => {
   });
 
   it('被伺服器拉回安全點、衝刺：直接對齊，不慢慢滑過去', () => {
-    const sim = new ArenaSim(stage, [{ id: 'me', name: '甲', look: 'p1', role: 'apostle' }], 1);
+    const sim = new ArenaSim(stage, [{ id: 'me', name: '甲', look: 'p1'}  /* 沒有角色：原本的盾牌衝刺 */], 1);
     const pred = new SelfPredictor(stage, 'me');
     let snap = sim.snapshot();
     pred.step(snap, still, 1 / 60, 0);
     // 衝刺
     sim.setInput('me', { ...EMPTY_INPUT, moveX: 1, dash: true });
-    for (let k = 0; k < 6; k++) sim.step(1 / 30);
+    for (let k = 0; k < 3; k++) sim.step(1 / 30);
     snap = sim.snapshot();
     expect(snap.players[0]!.dashing).toBe(true);
     pred.onSnapshot(snap, 200);

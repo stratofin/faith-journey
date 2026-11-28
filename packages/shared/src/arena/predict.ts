@@ -13,7 +13,7 @@ export function walkSpeed(stage: StageDef, snap: ArenaSnapshot, me: PlayerSnap, 
   let slowed = false;
   if (!kitOf(me.role).traits.sureFooted) slowed = stage.traps.some((t) => t.kind === 'mud' && inRect(t));
   if (!slowed) slowed = snap.shadows.some((s) => s.kind === 'apathy' && Math.hypot(s.x - at.x, s.y - at.y) < APATHY_AURA);
-  return ARENA.moveSpeed * (slowed ? ARENA.mudSlow : 1) * (me.haste ? GONG_HASTE : 1);
+  return ARENA.moveSpeed * (slowed ? ARENA.mudSlow : 1) * (me.haste ? GONG_HASTE : 1) * (me.speedMul ?? 1);
 }
 
 /** 依照操作把自己的角色往前走 dt 秒（只處理走路；衝刺、被擊退、倒下由伺服器的位置決定） */

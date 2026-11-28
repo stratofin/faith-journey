@@ -17,7 +17,7 @@ describe('光點與當局升級', () => {
   it('黑影散去留下光點；走近會被吸過來撿起', () => {
     const sim = sim1();
     const p = sim.snapshot().players[0]!;
-    sim.spawnShadow('apathy', p.x + 200, p.y);
+    sim.spawnShadow('apathy', p.x + 120, p.y);
     steps(sim, 60);
     const snap = sim.snapshot();
     expect(sim.stats.dispelled).toBe(1);

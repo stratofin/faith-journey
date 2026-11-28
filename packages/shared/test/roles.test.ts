@@ -66,26 +66,24 @@ describe('角色', () => {
     expect(sim.drainEvents().some((e) => e.type === 'refuse')).toBe(false);
   });
 
-  it('村民・拔腿就跑：可以連續衝刺兩次，第三次要等', () => {
-    const sim = one('villager');
-    expect(me(sim).dashCount).toBe(2);
-    const x0 = me(sim).x;
-    tap(sim, { moveX: 1, dash: true });
-    run(sim, 0.3);
-    const x1 = me(sim).x;
-    expect(x1 - x0).toBeGreaterThan(100);
-    expect(me(sim).dashCount).toBe(1);
-    tap(sim, { moveX: 1, dash: true });
-    run(sim, 0.3);
-    const x2 = me(sim).x;
-    expect(x2 - x1).toBeGreaterThan(100);
-    expect(me(sim).dashCount).toBe(0);
-    tap(sim, { moveX: 1, dash: true });
-    run(sim, 0.3);
-    expect(me(sim).x - x2).toBeLessThan(20);
-    // 原本的那一套只有一次
-    const base = new ArenaSim(yard(), [{ id: 'a', name: '甲', look: 'p1' }], 1);
-    expect(base.snapshot().players[0]!.dashCount).toBe(1);
+  it('技能二是被動：不用按，村民與郵差跑得比較快，村民體力低時跑得更快', () => {
+    const walk = (role: RoleId, hp?: number) => {
+      const s = one(role);
+      if (hp !== undefined) (s as unknown as { players: Map<string, { hp: number }> }).players.get('a')!.hp = hp;
+      const x0 = me(s).x;
+      run(s, 1, () => s.setInput('a', { ...EMPTY_INPUT, moveX: 1 }));
+      return me(s).x - x0;
+    };
+    const teacher = walk('teacher');
+    expect(walk('villager')).toBeGreaterThan(teacher * 1.05);
+    expect(walk('evangelist')).toBeGreaterThan(teacher * 1.1);
+    expect(walk('villager', 20)).toBeGreaterThan(walk('villager') * 1.15);
+    // 按「技能二」不會有任何動作（沒有衝刺）
+    const s = one('apostle');
+    const x0 = me(s).x;
+    tap(s, { dash: true });
+    run(s, 0.3);
+    expect(Math.abs(me(s).x - x0)).toBeLessThan(1);
   });
 
   it('村民・敲鑼：全場黑影停住，自己跑得更快；時間到了恢復', () => {
@@ -146,31 +144,24 @@ describe('角色', () => {
     const sim = one('teacher');
     tap(sim, { moveX: 1 }); // 前進方向朝右，光朝左
     const p = me(sim);
-    sim.spawnShadow('rumor', p.x - 400, p.y); // 遠，但在正後方
-    sim.spawnShadow('rumor', p.x - 200, p.y + 110); // 近，但偏了
+    sim.spawnShadow('rumor', p.x - 200, p.y); // 遠，但在正後方
+    sim.spawnShadow('rumor', p.x - 100, p.y + 55); // 近，但偏了
     tap(sim, { fire: true });
     expect(sim.stats.dispelled).toBe(1); // 謠言 2 點，一次散掉
     expect(sim.snapshot().shadows).toHaveLength(1);
-    expect(sim.snapshot().shadows[0]!.y).toBeGreaterThan(p.y + 50);
+    expect(sim.snapshot().shadows[0]!.y).toBeGreaterThan(p.y + 25);
   });
 
-  it('教師・劃重點：留下光圈，圈內的黑影變慢、多受 1 點；教師不會衝刺', () => {
-    const sim = one('teacher');
-    const p = me(sim);
-    tap(sim, { moveX: 1, dash: true });
-    expect(Math.abs(me(sim).x - p.x)).toBeLessThan(20); // 沒有衝出去
-    const zone = sim.snapshot().zones[0]!;
-    expect(zone.kind).toBe('mark');
-    // 圈內與圈外各一個冷漠，都朝玩家走；圈內的慢很多
-    sim.spawnShadow('apathy', zone.x - 100, zone.y - 60);
-    sim.spawnShadow('apathy', zone.x - 400, zone.y + 300);
-    const before = sim.snapshot().shadows.map((s) => ({ x: s.x, y: s.y }));
-    run(sim, 1);
-    const after = sim.snapshot().shadows;
-    const moved = (i: number) => Math.hypot(after[i]!.x - before[i]!.x, after[i]!.y - before[i]!.y);
-    expect(moved(0)).toBeLessThan(moved(1) * 0.6);
-    run(sim, 5);
-    expect(sim.snapshot().zones).toHaveLength(0); // 時間到就消失
+  it('老師・穩住：受到的傷害比別人少', () => {
+    const lost = (role: RoleId) => {
+      const s = one(role);
+      run(s, 1.2); // 開場的無敵過了
+      const p = me(s);
+      s.spawnShadow('apathy', p.x + 20, p.y);
+      s.step(DT);
+      return ARENA.maxHp - me(s).hp;
+    };
+    expect(lost('teacher')).toBeLessThan(lost('evangelist'));
   });
 
   it('教師・解開：暗球消失，謠言受創而且吐不出暗球；暗球對教師的傷害減半', () => {
@@ -202,43 +193,34 @@ describe('角色', () => {
     const sim = one('pastor');
     tap(sim, { moveX: 1 });
     const p = me(sim);
-    sim.spawnShadow('fear', p.x, p.y + 110); // 正側面
-    sim.spawnShadow('fear', p.x - 110, p.y); // 背後
-    sim.spawnShadow('fear', p.x + 120, p.y); // 正前方
+    sim.spawnShadow('fear', p.x, p.y + 55); // 正側面
+    sim.spawnShadow('fear', p.x - 55, p.y); // 背後
+    sim.spawnShadow('fear', p.x + 60, p.y); // 正前方
     tap(sim, { fire: true });
     expect(sim.stats.dispelled).toBe(2);
-    expect(sim.snapshot().shadows.some((s) => s.x > p.x + 60)).toBe(true);
+    expect(sim.snapshot().shadows.some((s) => s.x > p.x + 30)).toBe(true);
   });
 
-  it('牧師・尋回與安歇：朝倒下的隊友衝過去；安歇的圈恢復體力、讓倒下的人起來；扶人比較快', () => {
-    const stage = yard({ start: { x: 300, y: 300 }, traps: [{ id: 't', kind: 'thorns', x: 420, y: 100, w: 580, h: 500, period: 1000, active: 9, offset: 0 }] });
-    const sim = new ArenaSim(stage, [{ id: 'a', name: '甲', look: 'p1', role: 'pastor' }, { id: 'b', name: '乙', look: 'p2', role: 'apostle' }], 1, 'hard');
-    // 乙走進荊棘倒下，甲留在原地
-    run(sim, 9.5, () => sim.setInput('b', { ...EMPTY_INPUT, moveX: 0.6 }));
-    const b = () => sim.snapshot().players.find((p) => p.id === 'b')!;
-    const a = () => sim.snapshot().players.find((p) => p.id === 'a')!;
-    expect(b().down).toBe(true);
-    const gap = Math.hypot(b().x - a().x, b().y - a().y);
-    expect(gap).toBeGreaterThan(150);
-    // 甲面向左邊，按尋回：還是朝右邊倒下的乙衝
-    tap(sim, { moveX: -1 });
-    const ax = a().x;
-    tap(sim, { dash: true });
-    run(sim, 0.4);
-    expect(a().x - ax).toBeGreaterThan(150);
-    // 安歇：放在乙旁邊，乙在圈裡慢慢起來
+  it('牧羊人・照顧：自己與身邊的同伴慢慢回血；安歇讓倒下的人起來；扶人比較快', () => {
+    const sim = new ArenaSim(yard(), [{ id: 'a', name: '甲', look: 'p1', role: 'pastor' }, { id: 'b', name: '乙', look: 'p2', role: 'evangelist' }], 1);
+    const ps = () => (sim as unknown as { players: Map<string, { hp: number }> }).players;
+    ps().get('a')!.hp = 50;
+    ps().get('b')!.hp = 50;
+    run(sim, 5);
+    const [a, b] = sim.snapshot().players;
+    expect(a!.hp).toBeGreaterThan(54);
+    expect(b!.hp).toBeGreaterThan(53);
     sim.setCharge('a', 100);
     tap(sim, { burst: true });
     expect(sim.snapshot().zones[0]!.kind).toBe('rest');
 
-    // 扶人的速度：牧師比使徒快
+    // 扶人的速度：牧羊人比點燈人快
     const reviveTime = (role: RoleId) => {
       const st = yard({ start: { x: 300, y: 300 }, traps: [{ id: 't', kind: 'thorns', x: 322, y: 100, w: 678, h: 500, period: 1000, active: 9, offset: 0 }] });
-      const s = new ArenaSim(st, [{ id: 'a', name: '甲', look: 'p1', role }, { id: 'b', name: '乙', look: 'p2', role: 'apostle' }], 1, 'hard');
-      run(s, 9.5, () => s.setInput('b', { ...EMPTY_INPUT, moveX: 0.25 }));
+      const s = new ArenaSim(st, [{ id: 'a', name: '甲', look: 'p1', role }, { id: 'b', name: '乙', look: 'p2', role: 'teacher' }], 1, 'hard');
+      run(s, 12, () => s.setInput('b', { ...EMPTY_INPUT, moveX: 0.25 }));
       const downAt = s.snapshot().t;
       if (!s.snapshot().players[1]!.down) return -1;
-      // 甲走過去站在旁邊
       for (let k = 0; k < 30 * 20; k++) {
         const snap = s.snapshot();
         const A = snap.players[0]!;
@@ -268,15 +250,7 @@ describe('角色', () => {
     expect(me(sim).hp).toBeGreaterThan(hurt + 15);
   });
 
-  it('傳道・穿越：衝刺穿過的黑影被照到；熱切：連續移動後光多 1 點', () => {
-    const sim = one('evangelist');
-    const p = me(sim);
-    sim.spawnShadow('rumor', p.x + 70, p.y); // 2 點
-    tap(sim, { moveX: 1, dash: true });
-    run(sim, 0.3);
-    expect(sim.stats.dispelled).toBe(1);
-    expect(me(sim).hp).toBe(ARENA.maxHp);
-
+  it('郵差・熱切：連續移動後光多 1 點', () => {
     const s2 = one('evangelist');
     expect(me(s2).fervent).toBe(false);
     run(s2, 1.7, () => s2.setInput('a', { ...EMPTY_INPUT, moveX: 1 }));
@@ -306,22 +280,17 @@ describe('角色', () => {
     expect(sim.snapshot().shadows[0] ? true : sim.stats.dispelled === 1).toBe(true);
   });
 
-  it('使徒・奉差遣：衝得比別人遠；立燈臺：人走開了，燈還在照', () => {
-    const dashLen = (role: RoleId) => {
-      const s = one(role);
-      const x0 = me(s).x;
-      tap(s, { moveX: 1, dash: true });
-      run(s, 0.6);
-      return me(s).x - x0;
-    };
-    expect(dashLen('apostle')).toBeGreaterThan(dashLen('evangelist') * 1.4);
+  it('點燈人・耐走：體力恢復得快；立燈臺：人走開了，燈還在照', () => {
+    const r = one('apostle');
+    (r as unknown as { players: Map<string, { hp: number }> }).players.get('a')!.hp = 40;
+    run(r, 4);
+    expect(me(r).hp).toBeGreaterThan(45);
 
     const sim = one('apostle', yard({ start: { x: 300, y: 500 } }));
     const p = me(sim);
     sim.setCharge('a', 100);
     tap(sim, { burst: true });
     expect(sim.snapshot().zones[0]!.kind).toBe('lamp');
-    // 人往右走開；黑影出現在燈臺旁邊（離人很遠）
     run(sim, 2, () => sim.setInput('a', { ...EMPTY_INPUT, moveX: 1 }));
     sim.spawnShadow('rumor', p.x - 100, p.y);
     run(sim, 1.5, () => sim.setInput('a', { ...EMPTY_INPUT }));

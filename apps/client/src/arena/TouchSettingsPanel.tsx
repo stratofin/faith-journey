@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { TOUCH_LIMITS, fullSpeedAt, setTouchSetting, stickOutput, type TouchSettings } from '../game/input/touchSettings';
 import { useTouchSettings } from '../game/input/useTouchSettings';
 import { VirtualJoystick } from '../ui/VirtualJoystick';
+import { setTouchLayout, useTouchLayout } from '../game/input/touchLayout';
 
 type StickReading = { x: number; y: number; push: number; speed: number; dx: number; dy: number; radius: number };
 const IDLE: StickReading = { x: 0, y: 0, push: 0, speed: 0, dx: 0, dy: 0, radius: 52 };
@@ -67,6 +68,7 @@ export function TouchSettingsPanel() {
           </label>
         ))}
         <p className="panel-note">設定會記在這台裝置的瀏覽器裡，遊戲中的圓盤與按鈕立刻套用。</p>
+        <LayoutOptions />
       </div>
     </div>
   );
@@ -179,6 +181,32 @@ function TestButtons() {
           {holding ? '按住中' : '技能一'}
           <small data-testid="held">{(held / 1000).toFixed(1)} 秒</small>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** 畫面上要不要一直顯示方向圓盤與大絕招按鈕。預設都隱藏，畫面比較乾淨 */
+function LayoutOptions() {
+  const l = useTouchLayout();
+  const opt = <K extends 'stick' | 'burst'>(key: K, value: string, label: string, hint: string) => (
+    <button key={value} className={`layout-pick ${l[key] === value ? 'on' : ''}`} data-layout-opt={`${key}-${value}`} onClick={() => setTouchLayout({ [key]: value } as never)}>
+      {label}
+      <small>{hint}</small>
+    </button>
+  );
+  return (
+    <div className="layout-options" data-testid="layout-options">
+      <h3>畫面上的圓盤與按鈕</h3>
+      <p className="layout-label">方向圓盤</p>
+      <div className="layout-row">
+        {opt('stick', 'float', '隱藏（預設）', '手指按在左半邊才出現')}
+        {opt('stick', 'fixed', '固定顯示', '一直在左下角')}
+      </div>
+      <p className="layout-label">大絕招（技能三）</p>
+      <div className="layout-row">
+        {opt('burst', 'tap', '點任意處（預設）', '頭上出現「!」時點畫面')}
+        {opt('burst', 'button', '固定按鈕', '一直在右下角')}
       </div>
     </div>
   );

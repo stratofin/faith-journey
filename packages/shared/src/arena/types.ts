@@ -221,6 +221,8 @@ export interface PlayerSnap {
   offers: number;
   /** 環繞的光：每顆光球的位置 */
   orbs: Vec[];
+  /** 走路速度的倍率（升級的「輕裝」與技能二的被動加速）；連線預測用 */
+  speedMul: number;
 }
 
 /** 這一趟的光點與等級（全隊共用） */

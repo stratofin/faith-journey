@@ -19,7 +19,7 @@ export function ScreenGuide({ bindings }: { bindings: Bindings }) {
         </div>
         {/* 左上：任務與小地圖 */}
         <div className="g-objective">
-          <b>①</b> 任務
+          <b>①</b> 體力
           <i />
         </div>
         <div className="g-minimap">
@@ -32,7 +32,6 @@ export function ScreenGuide({ bindings }: { bindings: Bindings }) {
         {/* 右上：設定與離開 */}
         <div className="g-top">
           <span>⚙</span>
-          <span>✕</span>
           <b>④</b>
         </div>
         {/* 中間：角色、自動照向黑影的光、地上的光點 */}
@@ -68,7 +67,7 @@ export function ScreenGuide({ bindings }: { bindings: Bindings }) {
       <figcaption>
         <ol className="guide-legend">
           <li>
-            <b>①</b> 任務：現在要做什麼，下面是體力
+            <b>①</b> 體力：自己（和隊友）剩多少。換到新任務時，畫面上方會短暫出現一行提示
           </li>
           <li>
             <b>②</b> 小地圖：會閃的點是現在的任務點
@@ -77,20 +76,20 @@ export function ScreenGuide({ bindings }: { bindings: Bindings }) {
             <b>③</b> 光點條：黑影散去會留下光點，走近就會被吸過來。集滿升一級，三選一強化這一趟的技能（全隊一起累積；不影響結算的經驗）
           </li>
           <li>
-            <b>④</b> ⚙ 操作設定（可以切換輔助／全自動）、✕ 離開
+            <b>④</b> ⚙ 暫停：第一頁是現在的任務、操作須知、繼續與離開；第二頁是操作設定（可以切換輔助／全自動）
           </li>
           <li>
             <b>⑤</b> 移動：<kbd>{k(bindings.up)}</kbd>
             <kbd>{k(bindings.left)}</kbd>
             <kbd>{k(bindings.down)}</kbd>
-            <kbd>{k(bindings.right)}</kbd>，或用手指、滑鼠拖圓盤。這是你主要要做的事
+            <kbd>{k(bindings.right)}</kbd>，。手機・平板：手指按在畫面左半邊任何地方，就會出現圓盤（也可以設定成一直顯示）。這是你主要要做的事
           </li>
           <li>
             <b>⑥</b> 技能三（晨光、敲鑼、安歇……依角色不同）：
-            {auto ? '全自動模式下，集滿之後在需要的時候自己放' : <>集滿後按 <kbd>{k(bindings.burst)}</kbd> 或點按鈕放出，方向會自動對準黑影最多的地方</>}
+            {auto ? '全自動模式下，集滿之後在需要的時候自己放' : <>集滿時角色頭上會出現「!」，按 <kbd>{k(bindings.burst)}</kbd>，或在手機上點畫面任何地方放出，方向會自動對準黑影最多的地方</>}
           </li>
           <li>
-            <b>⑦</b> 技能一、二是自動的：光照向黑影最多的方向；快被碰到或被暗球打中時，自動衝刺閃開
+            <b>⑦</b> 技能一遇到黑影自動施放，照向黑影最多的方向；技能二是被動，一直有效（依角色：回血、跑得快或少受傷）
           </li>
           <li>升級時電腦可以按 1、2、3 選；單人會暫停，連線不會暫停。</li>
         </ol>

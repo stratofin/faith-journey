@@ -123,8 +123,8 @@ describe('自動施放', () => {
     expect(sim2.snapshot().waves.length).toBe(1);
   });
 
-  it('全自動模式：黑影撲上來時自動衝刺閃開', () => {
-    const sim = one('apostle', 'auto');
+  it('全自動模式：黑影撲上來時自動衝刺閃開（沒有角色時的盾牌衝刺）', () => {
+    const sim = new ArenaSim(yard(), [{ id: 'a', name: '甲', look: 'p1', mode: 'auto' }], 1);
     const p = me(sim);
     run(sim, 1.2); // 開場的無敵過了
     sim.spawnShadow('fear', p.x + 40, p.y);
@@ -135,7 +135,7 @@ describe('自動施放', () => {
   it('切換模式後下一步就生效', () => {
     const sim = one('evangelist', 'manual');
     const p = me(sim);
-    sim.spawnShadow('apathy', p.x + 250, p.y);
+    sim.spawnShadow('apathy', p.x + 130, p.y);
     run(sim, 0.5);
     expect(me(sim).firing).toBe(false);
     sim.setControlMode('a', 'assist');

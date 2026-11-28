@@ -607,6 +607,16 @@ export class PixelArenaScene extends Phaser.Scene {
     }
     if (p.haste) this.fx.lineStyle(3, PALETTE.sky, 0.8).strokeEllipse(p.x, p.y, 56, 28);
     if (p.fervent) this.fx.fillStyle(PALETTE.apricot, 0.35).fillEllipse(p.x, p.y, 50, 24);
+    // 大絕招集滿：自己頭上跳出一格「!」（點畫面或按鍵就放）
+    if (mine && p.charge >= 100) {
+      const bob = Math.floor(now / 260) % 2 ? 2 : 0;
+      const bx = Math.round(p.x / 2) * 2 - 8;
+      const by = Math.round((head - 60) / 2) * 2 - bob;
+      g.fillStyle(OUTLINE, 1).fillRect(bx - 2, by - 2, 20, 24);
+      g.fillStyle(PALETTE.apricot, 1).fillRect(bx, by, 16, 20);
+      g.fillStyle(OUTLINE, 1).fillRect(bx + 6, by + 3, 4, 9).fillRect(bx + 6, by + 14, 4, 4);
+      g.fillStyle(OUTLINE, 1).fillRect(bx + 6, by + 22, 4, 2);
+    }
     // 晨光集滿：腳邊的小箭頭變杏黃（輔助模式要自己按，提醒一下）
     if (mine && p.mode !== 'auto') {
       const a = Math.atan2(p.headY, p.headX);

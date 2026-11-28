@@ -226,11 +226,11 @@ export function planAuto(self: AutoSelf, world: AutoWorld, mode: ControlMode, ne
   }
 
   // ── 技能二：位移或佈置 ──
-  if (need.dash) {
+  if (need.dash && kit.move.type !== 'passive') {
     const move = kit.move;
     if (move.type === 'mark') {
       plan.dash = world.shadows.filter((s) => dist(self, s) <= move.radius + s.r).length >= AUTO.markCount;
-    } else if (move.seek && world.inNeed && dist(self, world.inNeed) > 90) {
+    } else if (move.type === 'dash' && move.seek && world.inNeed && dist(self, world.inNeed) > 90) {
       // 尋回：有人需要幫助就衝過去（方向由模擬決定）
       plan.dash = true;
     } else if (!self.safe) {

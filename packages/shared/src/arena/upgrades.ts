@@ -38,7 +38,7 @@ export interface UpgradeDef {
 
 export const UPGRADES: Record<UpgradeId, UpgradeDef> = {
   light: { id: 'light', kind: 'role', name: '光更亮', levels: ['技能一的範圍 +12%', '技能一多 1 點', '技能一的冷卻 −12%', '技能一的範圍 +12%', '技能一多 1 點'] },
-  move: { id: 'move', kind: 'role', name: '腳步更輕', levels: ['技能二的冷卻 −12%', '技能二的冷卻 −12%', '技能二的冷卻 −12%', '技能二的冷卻 −12%'] },
+  move: { id: 'move', kind: 'role', name: '被動更強', levels: ['技能二（被動）的效果 +25%', '技能二（被動）的效果 +25%', '技能二（被動）的效果 +25%', '技能二（被動）的效果 +25%'] },
   burst: { id: 'burst', kind: 'role', name: '晨光來得快', levels: ['技能三集得快 20%', '技能三集得快 20%', '技能三集得快 20%', '技能三集得快 20%'] },
   orbit: { id: 'orbit', kind: 'skill', name: '環繞的光', levels: ['一顆光球繞著你轉，碰到的黑影受 1 點', '光球變成兩顆', '光球繞得更遠', '光球變成三顆', '光球變成四顆'] },
   echo: { id: 'echo', kind: 'skill', name: '回聲', levels: ['每隔 3.2 秒，一圈光從你身邊往外擴散', '擴散得更遠', '間隔縮短為 2.6 秒', '多 1 點', '間隔縮短為 2 秒'] },
@@ -123,6 +123,13 @@ export function kitWith(role: RoleId | null, l: Loadout): RoleKit {
     base.light.type === 'cone'
       ? { ...base.light, range: base.light.range * m.lightRange, damage: base.light.damage + m.lightDamage, cooldown: base.light.cooldown * m.lightCooldown }
       : { ...base.light, radius: base.light.radius * m.lightRange, damage: base.light.damage + m.lightDamage, cooldown: base.light.cooldown * m.lightCooldown };
+  if (base.move.type === 'passive') {
+    // 被動技能：每一級效果 +25%
+    const k = 1 + 0.25 * lv(l, 'move');
+    const p = base.move;
+    const scale = (v?: number) => (v === undefined ? undefined : v * k);
+    return { ...base, light, move: { ...p, speed: scale(p.speed), lowHpSpeed: scale(p.lowHpSpeed), regen: scale(p.regen), allyRegen: scale(p.allyRegen), guard: p.guard === undefined ? undefined : Math.min(0.6, p.guard * k) } };
+  }
   return { ...base, light, move: { ...base.move, cooldown: base.move.cooldown * m.moveCooldown } };
 }
 

@@ -376,11 +376,11 @@ export const DIFFICULTY: Record<Difficulty, { label: string; hint: string; spawn
  * 上限是全場同時存在的黑影；到上限時，離所有人最遠的黑影會被收回、在玩家附近重新出現，讓壓力留在身邊。
  */
 export const HORDE = {
-  spawnRate: 7,
-  maxShadows: 5,
-  cap: { easy: 180, hard: 300 } as Record<Difficulty, number>,
+  spawnRate: 14,
+  maxShadows: 10,
+  cap: { easy: 360, hard: 600 } as Record<Difficulty, number>,
   /** 多人時上限再放大，但不超過這個數 */
-  coopCap: 360,
+  coopCap: 720,
   /** 時間越久越密：每過 density 秒多 100%，最多兩倍 */
   density: 600,
   /** 離所有人超過這麼遠的黑影，到上限時會被收回 */
@@ -771,7 +771,7 @@ export class ArenaSim {
     if (p.hidden) p.run.hideSeconds += dt;
 
     // 第二顆按鈕
-    if (p.wantDash && p.dashCharges >= 1 && p.dashT <= 0) {
+    if (p.wantDash && kit.move.type !== 'passive' && p.dashCharges >= 1 && p.dashT <= 0) {
       p.dashCharges -= 1;
       p.run.dashes += 1;
       if (kit.move.type === 'mark') {
@@ -825,8 +825,9 @@ export class ArenaSim {
     } else {
       const slow = this.isSlowed(p) ? ARENA.mudSlow : 1;
       const haste = p.hasteT > 0 ? p.hasteMul : 1;
-      vx = mx * ARENA.moveSpeed * slow * haste * p.mods.moveSpeed;
-      vy = my * ARENA.moveSpeed * slow * haste * p.mods.moveSpeed;
+      const passive = this.passiveSpeed(p);
+      vx = mx * ARENA.moveSpeed * slow * haste * p.mods.moveSpeed * passive;
+      vy = my * ARENA.moveSpeed * slow * haste * p.mods.moveSpeed * passive;
     }
     const bx = p.x;
     const by = p.y;
@@ -890,6 +891,12 @@ export class ArenaSim {
     // 共用技能（升級拿到的）：環繞的光、回聲、尋路的光，都是自動的
     this.stepSharedSkills(p, dt);
     if (p.mods.regen > 0) p.hp = Math.min(ARENA.maxHp, p.hp + p.mods.regen * dt);
+    // 技能二（被動）：慢慢回血、身邊的同伴也一起
+    if (kit.move.type === 'passive') {
+      const mv = kit.move;
+      if (mv.regen) p.hp = Math.min(ARENA.maxHp, p.hp + mv.regen * dt);
+      if (mv.allyRegen) for (const o of this.players.values()) if (o !== p && !o.down && dist(o, p) < 200) o.hp = Math.min(ARENA.maxHp, o.hp + mv.allyRegen * dt);
+    }
 
     // 第三顆按鈕：集滿才能放
     if (p.wantBurst && p.charge >= 100) {
@@ -949,6 +956,13 @@ export class ArenaSim {
       }
     }
     p.wantBurst = false;
+  }
+
+  /** 技能二（被動）的移動速度加成 */
+  private passiveSpeed(p: Player): number {
+    const mv = p.kit.move;
+    if (mv.type !== 'passive') return 1;
+    return 1 + (mv.speed ?? 0) + (mv.lowHpSpeed && p.hp < ARENA.maxHp * 0.3 ? mv.lowHpSpeed : 0);
   }
 
   /** 共用技能：環繞的光、回聲、尋路的光 */
@@ -1075,7 +1089,7 @@ export class ArenaSim {
     const kit = p.kit;
     const need = {
       fire: p.fireCd <= 0,
-      dash: p.dashCharges >= 1 && p.dashT <= 0,
+      dash: kit.move.type !== 'passive' && p.dashCharges >= 1 && p.dashT <= 0,
       burst: p.charge >= 100,
     };
     if (!need.fire && !need.dash && !need.burst) return NO_PLAN;
@@ -1224,7 +1238,8 @@ export class ArenaSim {
 
   private hurt(p: Player, damage: number, fromX: number, fromY: number) {
     if (p.down || p.inv > 0) return;
-    p.hp -= Math.round(damage * DIFFICULTY[this.difficulty].damage * p.mods.damageTaken);
+    const guard = p.kit.move.type === 'passive' ? 1 - (p.kit.move.guard ?? 0) : 1;
+    p.hp -= Math.round(damage * DIFFICULTY[this.difficulty].damage * p.mods.damageTaken * guard);
     p.inv = ARENA.hurtInvincible;
     p.hurtT = 0.35;
     const d = len(p.x - fromX, p.y - fromY) || 1;
@@ -2000,6 +2015,7 @@ export class ArenaSim {
         offer: p.offers[0] ? { offerId: p.offers[0].offerId, choices: [...p.offers[0].choices] } : null,
         offers: p.offers.length,
         orbs: this.orbPositions(p).map((o) => ({ x: r(o.x), y: r(o.y) })),
+        speedMul: Math.round(p.mods.moveSpeed * this.passiveSpeed(p) * 1000) / 1000,
       })),
       run: { level: this.runLevel, light: this.runLight, nextAt: LIGHT.nextAt(this.runLevel), paused: this.paused },
       motes: this.motes.map((m) => ({ id: m.id, x: r(m.x), y: r(m.y), v: m.value })),

@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { BIND_ACTIONS, isBindable, keyLabel, resetBindings, setBinding, type BindAction } from '../game/input/bindings';
 import { resetTouchSettings } from '../game/input/touchSettings';
+import { resetTouchLayout } from '../game/input/touchLayout';
 import { useBindings } from '../game/input/useBindings';
 import { ScreenGuide } from './ScreenGuide';
 import { ModeSwitch } from './ModeSwitch';
@@ -17,7 +18,9 @@ const defaultTab = (): Tab => (typeof matchMedia === 'function' && matchMedia('(
  * - 電腦鍵盤：每個動作要用哪個按鍵。點一個動作，再按想用的鍵；那個鍵如果已經被別的動作用了，兩個動作互換。
  * - 手機・平板：圓盤的靈敏度、起步距離，圓盤與按鈕的大小，附測試區。
  */
-export function ControlsPanel({ onClose, doneLabel = '完成' }: { onClose: () => void; doneLabel?: string }) {
+export function ControlsPanel({ onClose, doneLabel = '完成', game, onExit }: { onClose: () => void; doneLabel?: string; game?: ReactNode; onExit?: () => void }) {
+  /** 遊戲中打開時分兩頁：第一頁「遊戲」（任務、須知、繼續、離開），第二頁「操作設定」 */
+  const [page, setPage] = useState<'game' | 'controls'>(game ? 'game' : 'controls');
   const bindings = useBindings();
   const [waiting, setWaiting] = useState<BindAction | null>(null);
   const [note, setNote] = useState('');
@@ -27,7 +30,7 @@ export function ControlsPanel({ onClose, doneLabel = '完成' }: { onClose: () =
     // 面板開著的時候，鍵盤不操作角色：在最前面把按鍵攔下來
     const onKey = (e: KeyboardEvent) => {
       // 手機設定頁、聲音頁：只處理 Esc，其他按鍵留給滑桿（方向鍵可以微調）
-      if (tab === 'touch' || tab === 'sound') {
+      if (page === 'game' || tab === 'touch' || tab === 'sound') {
         if (e.code === 'Escape') {
           e.preventDefault();
           onClose();
@@ -58,12 +61,37 @@ export function ControlsPanel({ onClose, doneLabel = '完成' }: { onClose: () =
     // 只攔「按下」；「放開」照常傳下去，鍵盤才知道原本按著的鍵已經放開
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [waiting, onClose, tab]);
+  }, [waiting, onClose, tab, page]);
 
   return (
     <div className="panel-backdrop">
       <div className="panel controls-panel" data-testid="controls">
-        <h2>操作說明與設定</h2>
+        {game ? (
+          <div className="menu-pages" role="tablist">
+            <button role="tab" aria-selected={page === 'game'} className={page === 'game' ? 'on' : ''} data-page="game" onClick={() => setPage('game')}>
+              ⏸ 遊戲
+            </button>
+            <button role="tab" aria-selected={page === 'controls'} className={page === 'controls' ? 'on' : ''} data-page="controls" onClick={() => setPage('controls')}>
+              ⚙ 操作設定
+            </button>
+          </div>
+        ) : (
+          <h2>操作說明與設定</h2>
+        )}
+        {page === 'game' && game}
+        {page === 'game' && (
+          <div className="bind-actions game-actions">
+            {onExit && (
+              <button className="btn-link" data-action="exit-game" onClick={onExit}>
+                ← 離開，回到選關
+              </button>
+            )}
+            <button className="panel-confirm" data-action="close-controls" onClick={onClose}>
+              {doneLabel}
+            </button>
+          </div>
+        )}
+        {page === 'controls' && (<>
         <ModeSwitch />
         <div className="controls-tabs" role="tablist">
           <button role="tab" aria-selected={tab === 'keys'} className={tab === 'keys' ? 'on' : ''} data-tab="keys" onClick={() => setTab('keys')}>
@@ -119,6 +147,7 @@ export function ControlsPanel({ onClose, doneLabel = '完成' }: { onClose: () =
             onClick={() => {
               if (tab === 'touch') {
                 resetTouchSettings();
+                resetTouchLayout();
                 return;
               }
               if (tab === 'sound') {
@@ -136,6 +165,7 @@ export function ControlsPanel({ onClose, doneLabel = '完成' }: { onClose: () =
             {doneLabel}
           </button>
         </div>
+        </>)}
       </div>
     </div>
   );

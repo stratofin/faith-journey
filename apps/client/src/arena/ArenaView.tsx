@@ -32,6 +32,8 @@ import { ISO } from './ArenaScene';
 import { LevelUpCard, LoadoutRow } from './LevelUpCard';
 import { ShareCard } from './ShareCard';
 import { useControlMode } from '../game/input/controlMode';
+import { isTouchDevice, useTouchLayout } from '../game/input/touchLayout';
+import { TouchLayer } from '../ui/TouchLayer';
 
 /** 舊的手繪畫面是斜俯視（前後壓扁）；點陣畫面是正俯視 */
 const VIEW_ISO = new URLSearchParams(location.search).get('render') === 'paper' ? ISO : 1;
@@ -159,6 +161,19 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
   // 一旦偵測到有人按鍵盤，就顯示按鍵提示（有滑鼠的裝置本來就會顯示）
   const [keyboard, setKeyboard] = useState(false);
   const [controlsOpen, setControlsOpen] = useState(false);
+  const layout = useTouchLayout();
+  const [touch] = useState(isTouchDevice);
+  /** 換到新的任務時，畫面上方短暫出現一行提示（完整說明在 ⚙ 的第一頁） */
+  const [newGoal, setNewGoal] = useState<{ key: number; text: string } | null>(null);
+  const goalIndex = useRef(-1);
+  useEffect(() => {
+    if (!hud || hud.objective.kind === 'done') return;
+    if (hud.objective.index === goalIndex.current) return;
+    goalIndex.current = hud.objective.index;
+    setNewGoal({ key: Date.now(), text: hud.objective.text });
+    const t = setTimeout(() => setNewGoal(null), 4500);
+    return () => clearTimeout(t);
+  }, [hud?.objective.index]); // eslint-disable-line react-hooks/exhaustive-deps
   const [shareOpen, setShareOpen] = useState(false);
   /** 每受傷一次加一：換 key 讓受傷的光重新播放 */
   const [hurtPulse, setHurtPulse] = useState(0);
@@ -263,29 +278,17 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
       {hurtPulse > 0 && <div key={hurtPulse} className="hurt-glow" data-testid="hurt-glow" aria-hidden />}
       <div ref={host} className="game-canvas" />
       <div className="overlay">
+        {/* 觸控層放第一個：畫在所有介面按鈕下面 */}
+        {!spectator && touch && (
+          <TouchLayer layout={layout} canBurst={mode === 'assist' && !!hud?.me && !hud.me.down} burstReady={!!hud?.me && hud.me.charge >= 100} />
+        )}
         {playing && (
           <div className="hud-left">
-          <div className="hud-objective arena-objective">
-            <p className="hud-chapter">
-              {src.stage.title} · {Math.min(hud.objective.index + 1, hud.objective.total)} / {hud.objective.total}
-              {` · ${DIFFICULTY[hud.difficulty].label}`}
-              {lobby && ` · 房間 ${lobby.code}`}
-            </p>
-            <p className="hud-text" data-testid="objective">
-              {hud.objective.text}
-            </p>
-            {(hud.objective.kind === 'hold' || hud.objective.kind === 'rescue') && (
-              <div className="bar" aria-label="目標進度">
-                <i style={{ width: `${hud.objective.progress * 100}%` }} />
-              </div>
-            )}
+          <div className="hud-mini" data-testid="hud-mini">
             {hud.escort && (
               <div className="escort-hud" data-testid="escort-hud">
                 <span className={`escort-time ${hud.escort.timeLeft <= 60 ? 'low' : ''}`} data-testid="escort-time">
                   ⏳ {fmtClock(hud.escort.timeLeft)}
-                </span>
-                <span className="bar escort-road" aria-label="路程">
-                  <i style={{ width: `${hud.escort.progress * 100}%` }} />
                 </span>
                 <span className={`escort-load ${hud.escort.stopped ? 'stopped' : ''}`} data-testid="escort-load">
                   重擔 {hud.escort.load} / {hud.escort.stopAt}
@@ -320,13 +323,15 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
         <div className="hud-top-right">
           {spectator && <span className="hud-chip">投影旁觀</span>}
           {!spectator && (
-            <button className="hud-exit hud-gear" data-action="controls" onClick={() => setControlsOpen(true)} aria-label="操作設定" title="操作設定">
+            <button className="hud-exit hud-gear" data-action="controls" onClick={() => setControlsOpen(true)} aria-label="暫停與設定" title="暫停與設定（任務說明、操作設定、離開）">
               ⚙
             </button>
           )}
-          <button className="hud-exit" onClick={exit} aria-label="離開">
-            ✕
-          </button>
+          {spectator && (
+            <button className="hud-exit" onClick={exit} aria-label="離開">
+              ✕
+            </button>
+          )}
         </div>
 
         {/* 目標不在畫面附近時，指出方向 */}
@@ -356,9 +361,9 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
             耶穌停下來了：到他身邊搬開石頭、照散小黑黑，重擔清到 {hud.escort.resumeAt} 以下就會繼續走
           </div>
         )}
-        {playing && hud.escort && !hud.escort.stopped && hud.objective.index === 0 && hud.escort.progress < 0.04 && (
-          <div className="toast escort-tip" data-testid="escort-tip">
-            陪在耶穌身邊：站在他身邊的圈裡會搬開壓在身上的石頭；站到石頭飛來的路上，可以替他擋下
+        {playing && newGoal && !controlsOpen && (
+          <div key={newGoal.key} className="toast goal-toast" data-testid="goal-toast" onPointerDown={() => setNewGoal(null)}>
+            {newGoal.text}
           </div>
         )}
         {playing && !spectator && hud.me?.down && (
@@ -369,7 +374,7 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
 
         {!spectator && (
           <>
-            <VirtualJoystick showKeys />
+            {(!touch || layout.stick === 'fixed' || mode === 'manual') && <VirtualJoystick showKeys />}
             {mode === 'manual' && <AimPad keyName={keyLabel(bindings.lantern)} label={skills?.light.short ?? '燈'} title={skills?.light.name ?? '提燈'} />}
             <div className={`arena-actions mode-${mode}`} data-mode={mode}>
               {src.online && (
@@ -390,7 +395,7 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
                 {(hud?.me?.dashCount ?? 0) > 1 && <i className="act-count">×{hud?.me?.dashCount}</i>}
                 <kbd>{keyLabel(bindings.shield)}</kbd>
               </button>}
-              {mode === 'auto' ? (
+              {touch && layout.burst === 'tap' && mode !== 'manual' ? null : mode === 'auto' ? (
                 <span className={`act act-burst act-auto ${hud?.me && hud.me.charge >= 100 ? 'ready' : ''}`} style={{ ['--charge' as string]: `${hud?.me?.charge ?? 0}%` }} data-testid="burst-auto" title="全自動：集滿會自己放">
                   {skills?.burst.short ?? '晨光'}
                   <small>自動</small>
@@ -420,7 +425,7 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
           </>
         )}
 
-        {playing && !spectator && hud.phase === 'playing' && hud.me?.offer && (
+        {playing && !spectator && !controlsOpen && hud.phase === 'playing' && hud.me?.offer && (
           <LevelUpCard level={hud.run.level - hud.me.offers + 1} offer={hud.me.offer} more={hud.me.offers} loadout={hud.me.loadout} role={hud.me.role} online={src.online} onPick={pickUpgrade} />
         )}
 
@@ -430,8 +435,12 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
 
         {controlsOpen && (
           <>
-            <ControlsPanel onClose={() => setControlsOpen(false)} />
-            {src.online && <div className="toast controls-toast">連線中不會暫停，隊友還在場上。</div>}
+            <ControlsPanel
+              onClose={() => setControlsOpen(false)}
+              doneLabel="繼續遊戲"
+              onExit={exit}
+              game={hud && <GamePage hud={hud} stage={src.stage} online={src.online} roomCode={lobby?.code ?? null} mode={mode} touch={touch} burstTap={layout.burst === 'tap'} />}
+            />
           </>
         )}
 
@@ -656,6 +665,51 @@ function TeamBibleToast({ name, onDone }: { name: string; onDone: () => void }) 
   return (
     <div className="toast team-bible-toast" data-testid="team-bible">
       {name} 撿到了聖經，無敵 10 秒
+    </div>
+  );
+}
+
+/**
+ * ⚙ 的第一頁「遊戲」：現在的任務（含經文）、這一關的操作須知、暫停狀態。
+ * 這些原本放在畫面左上與中間，現在收進來，讓遊戲畫面乾淨、寬一點。
+ */
+function GamePage({ hud, stage, online, roomCode, mode, touch, burstTap }: { hud: Hud; stage: StageDef; online: boolean; roomCode: string | null; mode: ControlMode; touch: boolean; burstTap: boolean }) {
+  const o = hud.objective;
+  const tips: string[] = [];
+  if (hud.escort) tips.push('陪在耶穌身邊：站在他身邊的圈裡會搬開壓在身上的石頭；站到石頭飛來的路上，可以替他擋下。');
+  if (hud.escort?.stopped) tips.push(`耶穌停下來了：到他身邊搬開石頭、照散小黑黑，重擔清到 ${hud.escort.resumeAt} 以下就會繼續走。`);
+  tips.push(touch ? '移動：手指按在畫面偏左的任何地方，會出現圓盤，拖著走。' : '移動：W A S D 或方向鍵。');
+  tips.push('技能一：遇到黑影自動施放。技能二：被動，一直有效（依角色：回血、跑得快或少受傷）。');
+  if (mode === 'auto') tips.push('技能三：全自動模式，集滿會自己放出來。');
+  else tips.push(touch && burstTap ? '技能三（大絕招）：角色頭上出現「!」時，點畫面任何地方就放出去。' : '技能三（大絕招）：角色頭上出現「!」時，按右下的按鈕放出去。');
+  tips.push('黑影散去會留下光點，集滿升一級，三選一強化這一趟的技能。');
+  return (
+    <div className="game-page" data-testid="game-page">
+      <p className="game-pause" data-testid="pause-state">{online ? '連線中不會暫停，隊友還在場上。' : '⏸ 遊戲已暫停'}</p>
+      <p className="hud-chapter">
+        {stage.title} · {Math.min(o.index + 1, o.total)} / {o.total} · {DIFFICULTY[hud.difficulty].label}
+        {roomCode && ` · 房間 ${roomCode}`}
+      </p>
+      <h3>現在的任務</h3>
+      <p className="game-objective" data-testid="objective">
+        {o.text}
+      </p>
+      {(o.kind === 'hold' || o.kind === 'rescue') && (
+        <div className="bar" aria-label="目標進度">
+          <i style={{ width: `${o.progress * 100}%` }} />
+        </div>
+      )}
+      {hud.escort && (
+        <p className="panel-note">
+          剩下 {fmtClock(hud.escort.timeLeft)}・路程 {Math.round(hud.escort.progress * 100)}%・重擔 {hud.escort.load} / {hud.escort.stopAt}
+        </p>
+      )}
+      <h3>操作須知</h3>
+      <ul className="game-tips" data-testid="game-tips">
+        {tips.map((t) => (
+          <li key={t}>{t}</li>
+        ))}
+      </ul>
     </div>
   );
 }
