@@ -1061,6 +1061,7 @@ export class ArenaSim {
   /** 全隊得到光點；升一級時，每個人各拿到一張三選一 */
   private gainLight(n: number) {
     this.runLight += n;
+    this.events.push({ type: 'light', n });
     while (this.runLight >= LIGHT.nextAt(this.runLevel)) {
       this.runLight -= LIGHT.nextAt(this.runLevel);
       this.runLevel += 1;

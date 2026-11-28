@@ -22,11 +22,14 @@ const SAMPLES: { id: SfxId; label: string }[] = [
   { id: 'objective', label: '完成目標' },
   { id: 'block', label: '擋下石頭' },
   { id: 'jesusStop', label: '耶穌停下' },
+  { id: 'light', label: '光點' },
+  { id: 'levelup', label: '升級' },
+  { id: 'upgrade', label: '選升級' },
   { id: 'complete', label: '走完這一趟' },
 ];
 
 const PREVIEW: { id: SongId; where: string }[] = [
-  { id: 'dawn', where: '標題、結算' },
+  { id: 'dawn', where: '標題、結算、破曉' },
   { id: 'field', where: '第一章' },
   { id: 'listen', where: '停下來聽人說話' },
   { id: 'road', where: '特別關卡' },
@@ -40,11 +43,13 @@ export function SoundPanel() {
   const s = useSoundSettings();
   const [trying, setTrying] = useState<SongId | null>(null);
   const [tension, setTension] = useState(false);
+  const [rain, setRain] = useState(false);
 
   useEffect(() => {
     const before = audio.song;
     return () => {
       audio.setIntensity(0);
+      audio.setRain(0);
       audio.setSong(before);
     };
   }, []);
@@ -102,6 +107,17 @@ export function SoundPanel() {
         >
           {tension ? '危險：開' : '危險：關'}
           <small>黑影很多、耶穌停下來時</small>
+        </button>
+        <button
+          className={`sound-try ${rain ? 'on' : ''}`}
+          data-action="try-rain"
+          onClick={() => {
+            audio.setRain(rain ? 0 : 1);
+            setRain(!rain);
+          }}
+        >
+          {rain ? '雨聲：開' : '雨聲：關'}
+          <small>第一章的雨夜，越接近天亮雨越小</small>
         </button>
       </div>
 

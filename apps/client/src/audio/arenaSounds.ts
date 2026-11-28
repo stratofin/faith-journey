@@ -1,7 +1,7 @@
 // 遊戲畫面的聲音：依照快照決定背景音樂與緊張程度，依照事件播放音效。
 // 只看「快照」與「事件」，所以單人、連線、投影旁觀都一樣。
 
-import { SHADOWS, type ArenaEvent, type ArenaSnapshot } from '@faith/shared';
+import { SHADOWS, type ArenaEvent, type ArenaSnapshot, type StageDef } from '@faith/shared';
 import { audio } from './engine';
 import type { SfxId } from './sfx';
 import type { SongId } from './songs';
@@ -18,7 +18,16 @@ export class ArenaSounds {
   private wasFlash = false;
   private wasDash = false;
 
-  constructor(private myId: string) {}
+  /** mood：關卡的氣氛（下不下雨、夜有多暗） */
+  constructor(
+    private myId: string,
+    private mood: StageDef['mood'] = undefined,
+  ) {}
+
+  /** 離開這一關：雨停 */
+  stop() {
+    audio.setRain(0);
+  }
 
   frame(snap: ArenaSnapshot) {
     audio.setSong(songFor(snap));
@@ -26,16 +35,21 @@ export class ArenaSounds {
     // 緊張：身邊的黑影越多越緊張；特別關卡再看耶穌身上的重擔
     let tension = 0;
     if (me && snap.phase === 'playing') {
+      // 點陣版黑影很多：身邊 6 隻開始緊張、30 隻以上最緊張
       const near = snap.shadows.filter((s) => !s.cling && Math.hypot(s.x - me.x, s.y - me.y) < 420).length;
-      tension = Math.min(1, near / 5);
+      tension = Math.min(1, Math.max(0, (near - 6) / 24));
     }
     if (snap.escort && snap.phase === 'playing') {
       const e = snap.escort;
       tension = Math.max(tension, e.stopped ? 1 : (e.load / e.stopAt) * 0.8);
     }
     audio.setIntensity(tension);
+    // 雨夜：每完成一個目標雨小一些，走完時雨停（和畫面的夜色同一個規則）
+    const m = this.mood;
+    audio.setRain(m?.rain && snap.phase !== 'complete' ? 1 - (0.55 * snap.objective.index) / Math.max(1, snap.objective.total) : 0);
     if (me) {
-      if (me.flash && !this.wasFlash) audio.play('lantern');
+      // 自動施放時光一直在放，提燈聲小一點，不要變成背景噪音
+      if (me.flash && !this.wasFlash) audio.play('lantern', { gain: me.mode === 'manual' ? 1 : 0.5 });
       if (me.dashing && !this.wasDash) audio.play('dash');
       this.wasFlash = me.flash;
       this.wasDash = me.dashing;
@@ -119,6 +133,15 @@ export class ArenaSounds {
         break;
       case 'signal':
         play('signal');
+        break;
+      case 'light':
+        play('light', { gain: 0.8 });
+        break;
+      case 'levelup':
+        play('levelup');
+        break;
+      case 'upgrade':
+        if (mine(e.id)) play('upgrade');
         break;
     }
   }

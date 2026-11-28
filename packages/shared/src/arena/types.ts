@@ -456,6 +456,8 @@ export type ArenaEvent =
   | { type: 'jesus-stop' }
   | { type: 'jesus-go' }
   | { type: 'signal'; id: string; kind: SignalId }
+  /** 撿到光點（全隊共用；音效用） */
+  | { type: 'light'; n: number }
   /** 全隊升了一級 */
   | { type: 'levelup'; level: number }
   /** 某人選了一個升級 */

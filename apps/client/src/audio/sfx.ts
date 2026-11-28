@@ -173,6 +173,22 @@ export const SFX = {
     pluck(ctx, out, t, 79, 0.15, 0.7 * v);
     pluck(ctx, out, t + 0.08, 84, 0.2, 0.6 * v);
   },
+  /** 撿到光點：很小的一聲亮晶晶（很多顆時會被節流） */
+  light: (ctx, out, t, v) => {
+    const m = PENTA[Math.floor(Math.random() * PENTA.length)]! + 12;
+    tone(ctx, out, t, 'sine', hz(m), hz(m) * 1.01, 0.09, 0.025 * v);
+  },
+  /** 光點集滿、升一級：往上爬的鐘聲 */
+  levelup: (ctx, out, t, v) => {
+    [69, 74, 78, 81, 86].forEach((m, i) => bell(ctx, out, t + i * 0.07, m, 0.9, 0.55 * v));
+    [57, 62, 66].forEach((m) => pad(ctx, out, t + 0.1, m, 1.4, 0.8 * v));
+  },
+  /** 選了一個升級 */
+  upgrade: (ctx, out, t, v) => {
+    pluck(ctx, out, t, 74, 0.3, 0.8 * v);
+    pluck(ctx, out, t + 0.06, 78, 0.3, 0.7 * v);
+    bell(ctx, out, t + 0.12, 86, 0.7, 0.45 * v);
+  },
   /** 介面按鈕 */
   click: (ctx, out, t, v) => {
     tone(ctx, out, t, 'sine', 900, 700, 0.05, 0.05 * v);

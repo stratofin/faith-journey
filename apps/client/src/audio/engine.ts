@@ -6,11 +6,12 @@
 
 import { SongPlayer } from './music';
 import { SFX, type SfxId } from './sfx';
+import { noise } from './instruments';
 import { SONGS, type SongId } from './songs';
 import { getSoundSettings, subscribeSound } from './soundSettings';
 
 /** 同一個音效在這段時間內只響一次（很多黑影同時散去時不會疊成一團） */
-const THROTTLE: Partial<Record<SfxId, number>> = { dispel: 0.06, lantern: 0.12, stoneHit: 0.08, block: 0.06, lift: 0.1, click: 0.04 };
+const THROTTLE: Partial<Record<SfxId, number>> = { light: 0.07, levelup: 0.4, dispel: 0.06, lantern: 0.12, stoneHit: 0.08, block: 0.06, lift: 0.1, click: 0.04 };
 
 class AudioEngine {
   ctx: AudioContext | null = null;
@@ -22,6 +23,9 @@ class AudioEngine {
   private intensity = 0;
   private last = new Map<SfxId, number>();
   private timer: ReturnType<typeof setInterval> | null = null;
+  /** 環境音：雨聲（0～1） */
+  private rain = 0;
+  private rainGain: GainNode | null = null;
   /** 測試用：播了哪些音效、排了多少音 */
   readonly log: { sfx: SfxId[]; notes: number } = { sfx: [], notes: 0 };
 
@@ -73,6 +77,7 @@ class AudioEngine {
       this.sfxBus.connect(this.master);
       this.applyVolumes();
       this.timer = setInterval(() => this.tick(), 50);
+      this.startRain();
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
     if (this.wanted && !this.player) this.startSong(this.wanted);
@@ -111,6 +116,44 @@ class AudioEngine {
       return;
     }
     this.startSong(id);
+  }
+
+  /** 雨聲：兩層濾過的噪音（細雨的沙沙聲＋低低的雨幕），音量跟著 rain 走，跟音效同一條音量 */
+  private startRain() {
+    const ctx = this.ctx;
+    if (!ctx || this.rainGain) return;
+    this.rainGain = ctx.createGain();
+    this.rainGain.gain.value = 0;
+    this.rainGain.connect(this.sfxBus);
+    const layer = (type: BiquadFilterType, freq: number, q: number, level: number) => {
+      const src = ctx.createBufferSource();
+      src.buffer = noise(ctx);
+      src.loop = true;
+      const f = ctx.createBiquadFilter();
+      f.type = type;
+      f.frequency.value = freq;
+      f.Q.value = q;
+      const g = ctx.createGain();
+      g.gain.value = level;
+      src.connect(f).connect(g).connect(this.rainGain!);
+      src.start(0, Math.random());
+    };
+    layer('highpass', 3200, 0.5, 0.05); // 沙沙聲
+    layer('lowpass', 700, 0.4, 0.09); // 雨幕
+    this.applyRain();
+  }
+
+  private applyRain() {
+    if (!this.ctx || !this.rainGain) return;
+    this.rainGain.gain.setTargetAtTime(this.rain, this.ctx.currentTime, 0.8);
+  }
+
+  /** 雨下多大（0 = 停）。第一章是雨夜，越接近天亮雨越小 */
+  setRain(v: number) {
+    const q = Math.round(Math.max(0, Math.min(1, v)) * 20) / 20;
+    if (q === this.rain) return;
+    this.rain = q;
+    this.applyRain();
   }
 
   /** 危險的程度 0～1（黑影很多、耶穌停下來）：音樂的緊張層跟著淡入 */

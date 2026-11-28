@@ -182,7 +182,7 @@ export class PixelArenaScene extends Phaser.Scene {
     this.top = this.add.graphics().setDepth(1e6);
 
     this.focus.set(this.stage.start.x, this.stage.start.y);
-    this.sounds = new ArenaSounds(this.src.myId);
+    this.sounds = new ArenaSounds(this.src.myId, this.stage.mood);
     this.offEvents = this.src.onEvents((events) => {
       const snap = this.src.snapshot();
       events.forEach((e) => {
@@ -190,7 +190,10 @@ export class PixelArenaScene extends Phaser.Scene {
         this.sounds.event(e, snap);
       });
     });
-    this.events.once('shutdown', () => this.offEvents());
+    this.events.once('shutdown', () => {
+      this.offEvents();
+      this.sounds.stop();
+    });
   }
 
   private makeAnims() {
