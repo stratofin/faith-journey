@@ -2649,8 +2649,8 @@ html[data-layout='portrait'] .controls-panel {
 }
 @keyframes goal-in {
   0% { opacity: 0; }
-  6% { opacity: 0.4; }
-  85% { opacity: 0.4; }
+  6% { opacity: 1; }
+  85% { opacity: 1; }
   100% { opacity: 0; }
 }
 
@@ -2887,11 +2887,30 @@ html[data-layout='portrait'] .goal-toast {
   display: none;
 }
 
-/* 新任務提示與目標方向：像浮水印一樣淡淡的（40%），不擋住角色，手指點下去會穿過去 */
+/* 新任務提示與目標方向：放在右上角（⚙ 下面），不擋住中間的角色；手指點下去會穿過去 */
 .overlay > .goal-toast,
 .overlay > .target-arrow {
   pointer-events: none;
 }
-.target-arrow {
-  opacity: 0.4;
+html .arena .target-arrow,
+html[data-layout] .arena .target-arrow {
+  left: auto;
+  right: var(--safe-r);
+  top: calc(var(--safe-t) + 60px);
+  bottom: auto;
+  transform: none;
+}
+html .arena .goal-toast,
+html[data-layout] .arena .goal-toast {
+  left: auto;
+  right: var(--safe-r);
+  top: calc(var(--safe-t) + 94px);
+  bottom: auto;
+  transform: none;
+  max-width: min(52vw, 320px);
+  padding: 6px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
 }
