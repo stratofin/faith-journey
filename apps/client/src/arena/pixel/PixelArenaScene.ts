@@ -288,10 +288,7 @@ export class PixelArenaScene extends Phaser.Scene {
         else if (m.key === 'temple') this.put('temple', m.x, m.y + 40);
         else this.put('hill', m.x, m.y + 120).setDepth(m.y - 200);
       }
-      this.stage.escort.far.forEach((p, i) => {
-        const img = this.put(i % 5 === 0 ? 'stick-b' : 'stick-a', p.x, p.y).setAlpha(0.65 + ((i * 13) % 10) / 40).setFlipX(i % 2 === 1);
-        this.tweens.add({ targets: img, y: img.y - TEXEL, duration: 700 + (i % 7) * 90, yoyo: true, repeat: -1, delay: (i % 11) * 80 });
-      });
+      this.bakeCrowd(this.stage.escort);
       return;
     }
     // 營火：出發與回來的地方（原本叫「聚集點」）。坐墊圍著火
@@ -301,6 +298,99 @@ export class PixelArenaScene extends Phaser.Scene {
     fire.play('campfire');
     this.campfire = { x: s.x, y: s.y - 50 };
     this.staticLabels.push(label(this, s.x, s.y - 130, '營火', 13).setDepth(1e6 - 1));
+  }
+
+  /**
+   * 特別關卡：路兩旁人山人海（路加福音 23:27「有許多百姓跟隨耶穌」）。
+   * 為了省資源，幾千個人一次畫進兩張底圖（路的北邊一張畫在所有東西後面，南邊一張畫在路上的人前面），
+   * 之後每一格畫面只要畫兩張圖。最靠近路的那一排，挑少數幾個做成會動的角色，看起來人群是活的。
+   * 路本身（耶穌走的路線兩側）完全空出來。
+   */
+  private bakeCrowd(def: EscortDef) {
+    const path = def.path;
+    const pathY = (x: number) => {
+      if (x <= path[0]!.x) return path[0]!.y;
+      for (let i = 1; i < path.length; i++) {
+        const a = path[i - 1]!;
+        const b = path[i]!;
+        if (x <= b.x) return a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x || 1);
+      }
+      return path[path.length - 1]!.y;
+    };
+    const W = this.stage.width;
+    const H = this.stage.height;
+    const endX = path[path.length - 1]!.x - 120; // 各各他的小山上不站人
+    const wall = this.stage.obstacles.filter((o) => o.kind === 'wall');
+    const cityRight = wall.length ? Math.max(...wall.map((o) => o.x + o.w)) : -1;
+    let seed = 20261129;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const blocked = (x: number, y: number) =>
+      this.stage.obstacles.some((o) => x > o.x - 28 && x < o.x + o.w + 28 && y > o.y - 20 && y < o.y + o.h + 46) ||
+      def.crowd.some((c) => Math.abs(c.x - x) < 60 && Math.abs(c.y - y) < 50) ||
+      def.landmarks.some((m) => m.key !== 'bridge' && Math.abs(m.x - x) < 260 && y < m.y + 160 && y > m.y - 260);
+    const townsfolk = ['onlooker-merchant', 'onlooker-mother', 'onlooker-shepherd', 'onlooker-youth', 'elder', 'mourner-b', 'p1', 'p2', 'p3', 'traveler', 'weary', 'welcome'] as const;
+    const mourners = ['mourner-a', 'mourner-b', 'onlooker-mother', 'welcome'] as const;
+    const rtW = Math.ceil(W / TEXEL);
+    const rtH = Math.ceil(H / TEXEL) + 40;
+    const back = this.add.renderTexture(0, -40, rtW, rtH).setOrigin(0, 0).setScale(TEXEL).setDepth(4);
+    const front = this.add.renderTexture(0, -40, rtW, rtH).setOrigin(0, 0).setScale(TEXEL).setDepth(2e5);
+    const live: { look: string; x: number; y: number; flip: boolean }[] = [];
+    const CLEAR_N = 150; // 路中心往北空出來的距離
+    const CLEAR_S = 190; // 往南（南邊的人畫在前面，多留一點）
+    const ROW = 26;
+    let nextSoldier = 260;
+    for (const side of [-1, 1] as const) {
+      const rt = side < 0 ? back : front;
+      // 北邊從遠到近畫、南邊從近到遠畫：後面的人先畫，前面的人蓋在上面
+      const rows: number[] = [];
+      for (let r = 0; r < 40; r++) rows.push(r);
+      if (side < 0) rows.reverse();
+      for (const r of rows) {
+        for (let x = 30 + (r % 2) * 11; x < Math.min(endX, W - 30); x += 22) {
+          const py = pathY(x);
+          const y = py + side * ((side < 0 ? CLEAR_N : CLEAR_S) + r * ROW) + (rnd() - 0.5) * 10;
+          const inCity = x < cityRight;
+          const top = inCity ? 175 : 70;
+          const bottom = inCity ? 1330 : H - 12;
+          if (y < top || y > bottom) continue;
+          // 靠近路的幾排最擠，越往後越稀
+          const keep = r < 3 ? 0.93 : r < 8 ? 0.8 : 0.62;
+          if (rnd() > keep) continue;
+          const px = x + (rnd() - 0.5) * 12;
+          if (blocked(px, y)) continue;
+          let look: string;
+          if (r === 0 && px > nextSoldier && px < cityRight + 900) {
+            look = 'soldier'; // 城裡到城門外，路邊每隔一段站著押解的士兵
+            nextSoldier = px + 380 + rnd() * 160;
+          } else if (px > cityRight && px < cityRight + 900 && rnd() < 0.45) {
+            look = mourners[Math.floor(rnd() * mourners.length)]!; // 城門外：跟著哭的婦女們（路加福音 23:27）
+          } else {
+            look = townsfolk[Math.floor(rnd() * townsfolk.length)]!;
+          }
+          // 人大多面向路（看著耶穌經過），身體朝左或朝右都有
+          const flip = rnd() < 0.5;
+          if (r === 0 && rnd() < 0.12 && live.length < 70) {
+            live.push({ look, x: px, y, flip });
+            continue;
+          }
+          const shade = r < 4 ? 0xffffff : r < 10 ? 0xe2d8cc : 0xc4b8aa;
+          rt.stamp(charKey(look), rnd() < 0.5 ? 0 : 1, px / TEXEL, y / TEXEL + 40 / TEXEL, {
+            originX: 0.5,
+            originY: FEET,
+            scaleX: flip ? -1 : 1,
+            tint: shade,
+          });
+        }
+      }
+    }
+    for (const rt of [back, front]) (rt as unknown as { render?: () => void }).render?.();
+    // 最前排少數幾個會動（待機的兩格動畫），人群看起來是活的
+    for (const p of live) {
+      const sp = this.add.sprite(p.x, p.y, charKey(p.look), 0).setOrigin(0.5, FEET).setScale(TEXEL).setFlipX(p.flip);
+      sp.setDepth(p.y < pathY(p.x) ? 4.5 : 2e5 + 1);
+      sp.play({ key: `${charKey(p.look)}-idle`, startFrame: Math.floor(rnd() * 2) });
+      sp.anims.msPerFrame = 380 + Math.floor(rnd() * 300);
+    }
   }
 
   private drawObstacle(o: Obstacle) {

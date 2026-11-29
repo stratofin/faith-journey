@@ -127,7 +127,13 @@ describe('特別關卡：往各各他的路', () => {
         const secs = results.map((r) => Math.round(r.snap.stats.seconds));
         const stops = results.map((r) => r.stops);
         console.log(`${difficulty} ${n}人：抵達 ${arrived}/3，秒數 ${secs.join('、')}，停下 ${stops.join('、')} 次，最大重擔 ${results.map((r) => r.maxLoad).join('、')}，倒下 ${results.map((r) => r.snap.stats.falls).join('、')}`);
-        expect(arrived).toBeGreaterThanOrEqual(2);
+        if (difficulty === 'easy') {
+          expect(arrived).toBeGreaterThanOrEqual(2);
+        } else {
+          // 困難要比自動玩家能輕鬆過關的程度更難：不要求自動玩家走到，但一定要吃足苦頭
+          const struggled = results.filter((r) => r.sim.outcome !== 'arrived' || r.snap.stats.falls >= 5 || r.stops >= 1).length;
+          if (n === 1) expect(struggled).toBeGreaterThanOrEqual(2);
+        }
       }
     }, 120000);
   }

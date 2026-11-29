@@ -369,7 +369,7 @@ function mulberry32(seed: number) {
  */
 export const DIFFICULTY: Record<Difficulty, { label: string; hint: string; spawnRate: number; maxShadows: number; damage: number }> = {
   easy: { label: '簡單', hint: '黑影比較少，受的傷比較輕', spawnRate: 0.75, maxShadows: 0.75, damage: 0.6 },
-  hard: { label: '困難', hint: '黑影又多又快出現，受的傷比較重', spawnRate: 1.35, maxShadows: 1.4, damage: 1.25 },
+  hard: { label: '困難', hint: '黑影又多又快出現，受的傷比較重', spawnRate: 1.6, maxShadows: 1.6, damage: 1.5 },
 };
 /**
  * Survivors 式的大量黑影：在每個目標原本的出現設定上，再乘上這些倍率。
@@ -396,9 +396,31 @@ export const isDifficulty = (v: unknown): v is Difficulty => v === 'easy' || v =
  * 把一個圓（角色）移動一小段，並從障礙物與地圖邊界推出去。
  * 模擬用它；連線時前端也用同一段程式預先移動自己的角色，兩邊結果才會一致。
  */
+/** 特別關卡：路兩旁擠滿了人，玩家只能在路上（耶穌走的路線上下這個範圍內）活動 */
+export const ESCORT_LANE = { north: 150, south: 160 } as const;
+
+/** 路線在 x 這個位置的 y（路線是一段一段的直線） */
+export function pathYAt(path: readonly Vec[], x: number): number {
+  if (x <= path[0]!.x) return path[0]!.y;
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1]!;
+    const b = path[i]!;
+    if (x <= b.x) return a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x || 1);
+  }
+  return path[path.length - 1]!.y;
+}
+
 export function moveCircleIn(stage: StageDef, p: Vec, dx: number, dy: number, r: number) {
   p.x = clamp(p.x + dx, r, stage.width - r);
   p.y = clamp(p.y + dy, r, stage.height - r);
+  if (stage.escort) {
+    const py = pathYAt(stage.escort.path, p.x);
+    // 過橋的地方路只有橋那麼寬，不然會被夾在路邊與溪水的角落裡
+    const onBridge = stage.obstacles.some((o) => o.kind === 'water' && p.x > o.x - 70 && p.x < o.x + o.w + 70);
+    const n = onBridge ? 70 : ESCORT_LANE.north;
+    const s = onBridge ? 70 : ESCORT_LANE.south;
+    p.y = clamp(p.y, py - n, py + s);
+  }
   for (const o of stage.obstacles) {
     const cx = clamp(p.x, o.x, o.x + o.w);
     const cy = clamp(p.y, o.y, o.y + o.h);
@@ -1314,7 +1336,9 @@ export class ArenaSim {
   /** 這一刻全場最多可以有幾隻黑影 */
   private shadowCap(spawn: { max: number }): number {
     const scale = 1 + 0.95 * (this.players.size - 1);
-    const want = Math.round(spawn.max * scale * DIFFICULTY[this.difficulty].maxShadows * HORDE.maxShadows * this.density);
+    // 特別關卡的路很窄（兩旁擠滿了人），黑影少一點，不然根本躲不開
+    const lane = this.stage.escort ? 0.7 : 1;
+    const want = Math.round(spawn.max * scale * DIFFICULTY[this.difficulty].maxShadows * HORDE.maxShadows * this.density * lane);
     const cap = Math.min(HORDE.coopCap, Math.round(HORDE.cap[this.difficulty] * (1 + 0.5 * (this.players.size - 1))));
     return Math.min(want, cap);
   }
@@ -1336,10 +1360,17 @@ export class ArenaSim {
     while (this.spawnT >= spawn.every) {
       this.spawnT -= spawn.every;
       const around = alive[Math.floor(this.rand() * alive.length)]!;
-      const angle = this.rand() * Math.PI * 2;
-      const d = 300 + this.rand() * 140;
-      const x = clamp(around.x + Math.cos(angle) * d, 20, this.stage.width - 20);
-      const y = clamp(around.y + Math.sin(angle) * d, 20, this.stage.height - 20);
+      let x: number;
+      let y: number;
+      if (this.stage.escort) {
+        // 特別關卡：從路兩旁的人群裡鑽出來
+        ({ x, y } = this.fromCrowd(around.x, 120, 380));
+      } else {
+        const angle = this.rand() * Math.PI * 2;
+        const d = 300 + this.rand() * 140;
+        x = clamp(around.x + Math.cos(angle) * d, 20, this.stage.width - 20);
+        y = clamp(around.y + Math.sin(angle) * d, 20, this.stage.height - 20);
+      }
       const kind = spawn.kinds[Math.floor(this.rand() * spawn.kinds.length)]!;
       if (this.shadows.length >= cap) {
         // 到上限了：把離所有人最遠的那隻收回來，放到這裡
@@ -1652,7 +1683,7 @@ export class ArenaSim {
 
   /** 人越多，石頭與小黑黑越多 */
   private get crowdScale(): number {
-    return 1 + 0.45 * (this.players.size - 1);
+    return 1 + 0.8 * (this.players.size - 1);
   }
 
   /** 小黑黑：往耶穌靠過去，碰到就攀在十字架上，跟著他走 */
@@ -1767,10 +1798,16 @@ export class ArenaSim {
     this.stones = keep;
 
     // ── 搬開壓在身上的石頭：站在耶穌身邊就會一顆一顆搬下來 ──
-    const near = alive.filter((p) => dist(p, this.jesus) < ESCORT.liftRange).length;
-    if (this.stuck > 0 && near > 0) {
+    // 也會把攀在十字架上的小黑黑一隻一隻拉下來（陪在他身邊，就是在分擔）
+    const nearBy = alive.filter((p) => dist(p, this.jesus) < ESCORT.liftRange);
+    const near = nearBy.length;
+    const clinging = this.shadows.find((s) => s.cling);
+    if ((this.stuck > 0 || clinging) && near > 0) {
       this.liftT += (dt / ESCORT.liftSeconds) * Math.sqrt(near);
-      if (this.liftT >= 1) {
+      if (this.liftT >= 1 && clinging && (this.stuck === 0 || this.rand() < 0.5)) {
+        this.liftT = 0;
+        this.damageShadow(clinging, clinging.hp, nearBy[0]!.id);
+      } else if (this.liftT >= 1) {
         this.liftT = 0;
         this.stuck -= 1;
         this.stats.lifted = (this.stats.lifted ?? 0) + 1;
@@ -1793,16 +1830,30 @@ export class ArenaSim {
     this.stones.push({ id: this.nextId++, x: from.x, y: from.y, vx, vy, tx: ahead.x, ty: ahead.y, life: d / ESCORT.stoneSpeed + 0.5 });
   }
 
-  /** 小黑黑從路旁冒出來，往耶穌靠過去 */
+  /**
+   * 特別關卡：在人群的前幾排找一個點（離 cx 左右 near～far 之間，路的北邊或南邊），
+   * 黑影從那裡鑽出來，往路上走。
+   */
+  private fromCrowd(cx: number, near: number, far: number): Vec {
+    const path = this.stage.escort!.path;
+    const dx = (near + this.rand() * (far - near)) * (this.rand() < 0.5 ? -1 : 1);
+    const x = clamp(cx + dx, 40, this.stage.width - 40);
+    const north = this.rand() < 0.5;
+    const depth = 40 + this.rand() * 60; // 從人群的前幾排鑽出來
+    const py = pathYAt(path, x);
+    const y = north ? py - ESCORT_LANE.north - depth : py + ESCORT_LANE.south + depth;
+    return { x, y: clamp(y, 20, this.stage.height - 20) };
+  }
+
+  /** 小黑黑從路旁的人群冒出來，往耶穌靠過去 */
   private spawnGrasp() {
     const j = this.jesus;
-    const a = this.rand() * Math.PI * 2;
-    const d = 360 + this.rand() * 160;
+    const at = this.fromCrowd(j.x, 340, 640);
     this.shadows.push({
       id: this.nextId++,
       kind: 'grasp',
-      x: clamp(j.x + Math.cos(a) * d, 20, this.stage.width - 20),
-      y: clamp(j.y + Math.sin(a) * d, 20, this.stage.height - 20),
+      x: at.x,
+      y: at.y,
       hp: this.difficulty === 'hard' ? 2 : SHADOWS.grasp.hp,
       hitT: 0,
       shotCd: 99,

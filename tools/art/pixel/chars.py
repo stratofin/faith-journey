@@ -31,6 +31,8 @@ LOOKS = {
     'onlooker-mother': dict(hair='hair', style='scarf', scarf='sage', robe='sand_d', robe_d='brown', long=True, pants='brown', acc=[]),
     'onlooker-shepherd': dict(hair='hair_d', style='hood', hood='brown', robe='sand', robe_d='sand_d', long=False, pants='brown_d', acc=['walkstaff']),
     'onlooker-youth': dict(hair='hair', style='short', robe='coral', robe_d='coral_d', long=False, pants='brown', acc=[]),
+    # 押著耶穌走的羅馬士兵（馬可福音 15:16-20、約翰福音 19:16）：只站在路邊的人群裡，不動手、不畫武器揮舞
+    'soldier': dict(hair='hair_d', style='helmet', robe='roof', robe_d='roof_d', long=False, pants='brown_d', acc=['spear']),
     'simon': dict(hair='hair_d', style='short', robe='sand', robe_d='sand_d', long=False, pants='brown', acc=['beard']),
     'jesus': dict(hair='hair', style='long', robe='cream', robe_d='cream_d', long=True, pants='brown', acc=['beard', 'sash_sky', 'crown']),
 }
@@ -99,6 +101,11 @@ def body(look: dict, front: int, back: int, bob: int, swing: int) -> Canvas:
         c.ellipse(16, 8 + up, 5, 3.6, L['scarf'])
         c.rect(11, 8 + up, 3, 9, L['scarf'])
         c.rect(19, 9 + up, 1, 5, L['scarf'])
+    if style == 'helmet':
+        c.ellipse(16, 7.5 + up, 5, 3.6, 'stone_d')
+        c.rect(11, 8 + up, 2, 4, 'stone_d')
+        c.rect(12, 9 + up, 9, 1, 'gold')
+        c.rect(14, 2 + up, 5, 2, 'roof')  # 頭盔上的羽飾
     if style == 'hood':
         c.ellipse(16, 8.5 + up, 5.2, 4, L['hood'])
         c.rect(11, 8 + up, 3, 8, L['hood'])
@@ -139,6 +146,10 @@ def body(look: dict, front: int, back: int, bob: int, swing: int) -> Canvas:
         c.rect(ax + 2, 9 + up, 1, 20, 'wood')
         c.rect(ax + 2, 8 + up, 3, 1, 'wood')
         c.set(ax + 4, 9 + up, 'wood')
+    if 'spear' in L['acc']:
+        c.rect(ax + 2, 6 + up, 1, 24, 'wood')
+        c.rect(ax + 1, 4 + up, 3, 2, 'stone_d')
+        c.set(ax + 2, 3 + up, 'stone_d')
     if 'walkstaff' in L['acc']:
         c.rect(ax + 2, 12 + up, 1, 18, 'wood')
     if 'lantern' in L['acc']:

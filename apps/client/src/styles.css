@@ -2914,3 +2914,18 @@ html[data-layout] .arena .goal-toast {
   line-height: 1.4;
   text-align: left;
 }
+/* 特別關卡的時間與重擔：不要斷成兩行 */
+.hud-mini .escort-hud span {
+  white-space: nowrap;
+}
+@media (max-width: 599px) {
+  .hud-mini {
+    width: auto;
+    min-width: 150px;
+    max-width: 58vw;
+  }
+  .hud-mini .escort-hud {
+    gap: 6px;
+    font-size: 11px;
+  }
+}
