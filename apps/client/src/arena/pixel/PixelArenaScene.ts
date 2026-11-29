@@ -8,7 +8,7 @@
 // - 鏡頭的縮放 = 整數倍 × PX，所以畫面上一個像素永遠是整數個螢幕像素，不會糊、不會一格寬一格窄。
 
 import Phaser from 'phaser';
-import { ARENA, ESCORT, PALETTE, SHADOWS, SIGNALS, kitOf, type ArenaEvent, type ArenaSnapshot, type CrowdDef, type EscortDef, type EscortSnap, type Obstacle, type PlayerSnap, type StageDef } from '@faith/shared';
+import { ARENA, ESCORT, PALETTE, SHADOWS, SIGNALS, kitOf, type ArenaEvent, type ArenaSnapshot, type CrowdDef, type EscortDef, type EscortSnap, type NpcSnap, type Obstacle, type PlayerSnap, type StageDef } from '@faith/shared';
 import { ArenaSounds } from '../../audio/arenaSounds';
 import { input } from '../../game/input/InputState';
 import { label } from '../../game/render/paper';
@@ -88,6 +88,10 @@ export class PixelArenaScene extends Phaser.Scene {
   private bolts!: Pool<Phaser.GameObjects.Image>;
   private shots!: Pool<Phaser.GameObjects.Image>;
   private pickups!: Pool<Phaser.GameObjects.Image>;
+  /** 收拾目標：地上的零碎 */
+  private crumbs!: Pool<Phaser.GameObjects.Image>;
+  /** 一幫一幫坐著的人：每一幫的幾個人 */
+  private groups = new Map<string, Phaser.GameObjects.Sprite[]>();
   private bibles!: Pool<Phaser.GameObjects.Image>;
   private lamps!: Pool<Phaser.GameObjects.Image>;
   private thorns = new Map<string, Phaser.GameObjects.Image>();
@@ -118,6 +122,8 @@ export class PixelArenaScene extends Phaser.Scene {
   private jesus: Actor | null = null;
   private cross: Phaser.GameObjects.Image | null = null;
   private simon: (Actor & { home: { x: number; y: number }; joined: boolean }) | null = null;
+  /** 走路的人的造型：耶穌，或浪子回家的兒子 */
+  private walkerLook = 'jesus';
   private crowd: (Actor & { def: CrowdDef; said: boolean })[] = [];
   private pebbles: Phaser.GameObjects.Image[] = [];
   private flying!: Pool<Phaser.GameObjects.Image>;
@@ -159,6 +165,8 @@ export class PixelArenaScene extends Phaser.Scene {
     this.bolts = new Pool(image('bolt'));
     this.shots = new Pool(image('dark-shot'));
     this.pickups = new Pool(image('bread'));
+    this.crumbs = new Pool(() => this.add.image(0, 0, 'bread').setScale(TEXEL * 0.6));
+    this.groups = new Map();
     this.bibles = new Pool(image('bible'));
     this.lamps = new Pool(image('lamp'));
     this.flying = new Pool(image('pebble'));
@@ -281,14 +289,20 @@ export class PixelArenaScene extends Phaser.Scene {
     }
     for (const o of this.stage.obstacles) this.drawObstacle(o);
     const hold = this.stage.objectives.find((o) => o.kind === 'hold');
-    if (hold?.kind === 'hold') this.beacon = this.put('beacon', hold.zone.x, hold.zone.y + 8);
+    if (hold?.kind === 'hold' && !this.stage.props) this.beacon = this.put('beacon', hold.zone.x, hold.zone.y + 8);
+    // 只是場景的人物（例如山坡上分餅的耶穌與帶著餅和魚的孩子）
+    for (const pr of this.stage.props ?? []) {
+      const a = this.newActor(pr.look, pr.x, pr.y, pr.name, pr.look === 'jesus' ? '#f5d58a' : '#e8d9c0');
+      a.sprite.setFlipX(pr.facing < 0).setDepth(pr.y).play(`${charKey(pr.look)}-idle`);
+      this.sizeLabel(a.name).setPosition(pr.x, pr.y - 30 * TEXEL - 6).setDepth(1e6 - 2);
+    }
     if (this.stage.escort) {
       for (const m of this.stage.escort.landmarks) {
         if (m.key === 'bridge') this.put('bridge', m.x, m.y, 0.5).setDepth(2);
         else if (m.key === 'temple') this.put('temple', m.x, m.y + 40);
         else this.put('hill', m.x, m.y + 120).setDepth(m.y - 200);
       }
-      this.bakeCrowd(this.stage.escort);
+      if (this.stage.escort.throng) this.bakeCrowd(this.stage.escort);
       return;
     }
     // 營火：出發與回來的地方（原本叫「聚集點」）。坐墊圍著火
@@ -697,6 +711,14 @@ export class PixelArenaScene extends Phaser.Scene {
     }
     if (p.haste) this.fx.lineStyle(3, PALETTE.sky, 0.8).strokeEllipse(p.x, p.y, 56, 28);
     if (p.fervent) this.fx.fillStyle(PALETTE.apricot, 0.35).fillEllipse(p.x, p.y, 50, 24);
+    // 送食物：手上拿著幾份餅和魚（頭上一排小麵包）
+    for (let i = 0; i < p.carry; i++) {
+      const bx = Math.round(p.x / 2) * 2 - p.carry * 6 + i * 12;
+      const by = Math.round((head + 16) / 2) * 2;
+      g.fillStyle(OUTLINE, 1).fillRect(bx - 1, by - 1, 10, 7);
+      g.fillStyle(0xe9b872, 1).fillRect(bx, by, 8, 5);
+      g.fillStyle(0xf6d8a4, 1).fillRect(bx + 1, by + 1, 4, 1);
+    }
     // 大絕招集滿：自己頭上跳出一格「!」（點畫面或按鍵就放）
     if (mine && p.charge >= 100) {
       const bob = Math.floor(now / 260) % 2 ? 2 : 0;
@@ -764,6 +786,10 @@ export class PixelArenaScene extends Phaser.Scene {
 
   private syncNpcs(snap: ArenaSnapshot) {
     for (const n of snap.npcs) {
+      if (n.group) {
+        this.syncGroup(n);
+        continue;
+      }
       let a = this.npcs.get(n.id);
       if (!a) {
         a = { ...this.newActor(n.look, n.x, n.y, n.name, '#c7b5de'), rescued: false };
@@ -780,6 +806,40 @@ export class PixelArenaScene extends Phaser.Scene {
         if (n.progress > 0) this.top.fillStyle(PALETTE.apricot, 1).fillRect(n.x - 20, n.y - 30 * TEXEL - 20, Math.round(40 * n.progress), 4);
       }
     }
+  }
+
+  /**
+   * 一幫坐在草地上的人（馬可福音 6:39）：幾個人圍成一圈。
+   * 還沒吃飽的顏色暗一些，頭上有幾格表示分到了多少；吃飽了亮起來，手上有餅。
+   */
+  private syncGroup(n: NpcSnap) {
+    let list = this.groups.get(n.id);
+    if (!list) {
+      const looks = ['onlooker-merchant', 'onlooker-mother', 'onlooker-shepherd', 'onlooker-youth', 'elder', 'mourner-b', 'p2', 'p3', 'traveler', 'welcome', 'weary', 'host'];
+      const count = Math.min(9, Math.max(4, Math.round((n.group ?? 6) * 0.7)));
+      list = [];
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2 + (n.id.length % 3) * 0.3;
+        const x = n.x + Math.cos(a) * 52;
+        const y = n.y + Math.sin(a) * 30;
+        const look = looks[(i + n.id.length) % looks.length]!;
+        const sp = this.add.sprite(x, y, charKey(look), 0).setOrigin(0.5, FEET).setScale(TEXEL).setDepth(y).setFlipX(Math.cos(a) > 0);
+        sp.play({ key: `${charKey(look)}-idle`, startFrame: i % 2 });
+        list.push(sp);
+      }
+      this.groups.set(n.id, list);
+      this.staticLabels.push(label(this, n.x, n.y - 30 * TEXEL - 14, n.name, 12).setDepth(1e6 - 2));
+    }
+    const fed = n.state === 'fed';
+    for (const sp of list) sp.setTint(fed ? 0xffffff : 0xb8b0c4);
+    if (fed) {
+      this.fx.fillStyle(PALETTE.apricot, 0.16).fillEllipse(n.x, n.y, 150, 90);
+      return;
+    }
+    // 頭上的進度
+    const w = 44;
+    this.top.fillStyle(OUTLINE, 0.9).fillRect(n.x - w / 2 - 2, n.y - 30 * TEXEL - 6, w + 4, 6);
+    this.top.fillStyle(PALETTE.apricot, 1).fillRect(n.x - w / 2, n.y - 30 * TEXEL - 4, Math.round((w * n.progress) / 2) * 2, 2);
   }
 
   private syncShadows(snap: ArenaSnapshot, now: number) {
@@ -829,6 +889,12 @@ export class PixelArenaScene extends Phaser.Scene {
   }
 
   private syncItems(snap: ArenaSnapshot, now: number) {
+    this.crumbs.begin();
+    snap.items.forEach((it, i) => {
+      this.crumbs.get(i).obj.setPosition(it.x, it.y - 2 - (Math.floor(now / 500 + i) % 2) * TEXEL).setDepth(it.y);
+      this.fx.lineStyle(2, PALETTE.apricot, 0.5).strokeCircle(it.x, it.y, 26);
+    });
+    this.crumbs.end();
     this.pickups.begin();
     for (const b of snap.pickups) this.pickups.get(b.id).obj.setPosition(b.x, b.y - 4 - (Math.floor(now / 400 + b.id) % 2) * TEXEL).setDepth(b.y);
     this.pickups.end();
@@ -866,6 +932,11 @@ export class PixelArenaScene extends Phaser.Scene {
       this.fx.fillStyle(PALETTE.apricot, 0.12 + (o.kind === 'hold' ? snap.objective.progress * 0.3 : 0)).fillCircle(z.x, z.y, z.r);
     } else if (o?.kind === 'event') {
       this.fx.lineStyle(3, PALETTE.apricot, pulse + 0.2).strokeCircle(o.npc.x, o.npc.y, 55);
+    } else if (o?.kind === 'deliver') {
+      // 拿餅和魚的地方：耶穌身邊一圈光
+      const z = o.source;
+      this.fx.lineStyle(3, PALETTE.apricot, pulse + 0.2).strokeCircle(z.x, z.y, z.r);
+      this.fx.fillStyle(PALETTE.apricot, 0.14).fillCircle(z.x, z.y, z.r);
     } else if (o?.kind === 'escort' && snap.escort) {
       const e = snap.escort;
       this.fx.lineStyle(2, PALETTE.apricot, e.stones > 0 ? pulse + 0.25 : 0.35).strokeCircle(e.x, e.y, ESCORT.liftRange);
@@ -901,8 +972,11 @@ export class PixelArenaScene extends Phaser.Scene {
 
   private createEscort(def: EscortDef) {
     const start = def.path[0]!;
-    this.jesus = this.newActor('jesus', start.x, start.y, '耶穌', '#f5d58a');
-    this.cross = this.add.image(start.x, start.y, 'cross').setOrigin(0.5, 1).setScale(TEXEL);
+    const w = def.walker;
+    this.walkerLook = w?.look ?? 'jesus';
+    this.jesus = this.newActor(this.walkerLook, start.x, start.y, w?.name ?? '耶穌', '#f5d58a');
+    // 背著十字架的只有耶穌；浪子回家不背東西
+    this.cross = w ? null : this.add.image(start.x, start.y, 'cross').setOrigin(0.5, 1).setScale(TEXEL);
     for (const c of def.crowd) {
       const color = c.line?.source === 'scripture' || c.label !== '路人' ? '#e8d9c0' : '#fff4df';
       if (c.id === 'simon') {
@@ -922,7 +996,7 @@ export class PixelArenaScene extends Phaser.Scene {
     j.x = e.x;
     j.y = e.y;
     j.sprite.setPosition(e.x, e.y).setDepth(e.y).setFlipX(e.facing < 0);
-    this.setWalk(j.sprite, 'jesus', e.moving, false);
+    this.setWalk(j.sprite, this.walkerLook, e.moving, false);
     const head = e.y - 30 * TEXEL;
     this.sizeLabel(j.name).setPosition(e.x, head - 22).setDepth(1e6 - 2);
     // 身上的重擔：一排格子
@@ -969,7 +1043,23 @@ export class PixelArenaScene extends Phaser.Scene {
     }
     // 路旁的人：耶穌走近時說一句話（創作內容）；經文由介面另外顯示
     for (const c of this.crowd) {
-      this.setWalk(c.sprite, c.def.look, false, false);
+      // 父親遠遠看見他，就跑去迎接（路加福音 15:20）
+      let running = false;
+      if (c.def.greet && Math.hypot(e.x - c.x, e.y - c.y) < 620) {
+        const tx = e.x + 46;
+        const ty = e.y;
+        const d = Math.hypot(tx - c.x, ty - c.y);
+        if (d > 6) {
+          const step = Math.min(d, 190 * (deltaMs / 1000));
+          c.x += ((tx - c.x) / d) * step;
+          c.y += ((ty - c.y) / d) * step;
+          running = true;
+          c.sprite.setFlipX(tx < c.x);
+        }
+        c.sprite.setPosition(c.x, c.y).setDepth(c.y);
+        this.sizeLabel(c.name).setPosition(c.x, c.y - 30 * TEXEL - 6);
+      }
+      this.setWalk(c.sprite, c.def.look, running, false);
       if (!c.said && c.def.line?.source === 'creative' && Math.abs(c.def.x - e.x) < 240) {
         c.said = true;
         c.bubble.setText(c.def.line.text);

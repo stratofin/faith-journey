@@ -26,6 +26,7 @@ export function difficultyHint(stageId: string, d: Difficulty): string {
   const escort = STAGES[stageId]?.escort;
   if (!escort) return DIFFICULTY[d].hint;
   const min = Math.round(escort.timeLimit[d] / 60);
+  if (escort.walker) return d === 'easy' ? `${min} 分鐘內陪他走到家` : `${min} 分鐘內陪他走到家；念頭更多、更快湧上來`;
   return d === 'easy' ? `${min} 分鐘內陪他走到` : `${min} 分鐘內陪他走到；十字架更重，石頭更多`;
 }
 
@@ -40,7 +41,7 @@ export function StagePicker({ value, onChange, disabled }: { value: string; onCh
             key={id}
             role="radio"
             aria-checked={value === id}
-            className={`stage-pick ${value === id ? 'on' : ''} ${st.escort ? 'special' : ''}`}
+            className={`stage-pick ${value === id ? 'on' : ''} ${st.escort?.throng ? 'special' : ''}`}
             data-stage={id}
             disabled={disabled}
             onClick={() => {

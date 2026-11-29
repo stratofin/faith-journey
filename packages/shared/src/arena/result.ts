@@ -17,11 +17,13 @@ export interface ArenaResult {
 export function computeArenaResult(stats: ArenaStats, playerCount: number, answeredEvents: number, outcome: 'arrived' | 'timeout' | null = null): ArenaResult {
   // 特別關卡（陪耶穌走往各各他的路）：沒有救人與事件，看的是一路陪在他身邊
   if (stats.blocked !== undefined || stats.lifted !== undefined) return escortResult(stats, playerCount, outcome);
-  const xp = Math.min(MAX_XP_PER_RUN, 60 + stats.rescued * 25 + stats.revives * 10 + answeredEvents * 15);
+  // 五餅二魚：每餵飽一幫人（約 10 人）算一次照顧
+  const cared = stats.rescued + Math.round((stats.fed ?? 0) / 10);
+  const xp = Math.min(MAX_XP_PER_RUN, 60 + cared * 25 + stats.revives * 10 + answeredEvents * 15 + Math.min(30, (stats.gathered ?? 0) * 2));
 
   let ekklesia = emptyEkklesia();
-  // 生命關懷：把被困住的人帶出來
-  ekklesia = growDimension(ekklesia, 'care', Math.min(2, stats.rescued));
+  // 生命關懷：把被困住的人帶出來、讓餓的人吃飽
+  ekklesia = growDimension(ekklesia, 'care', Math.min(2, cared));
   // 共同承擔：停下來聽弟兄說話，擔他的重擔
   if (answeredEvents > 0) ekklesia = growDimension(ekklesia, 'burden');
   // 差派服事：把使命走完，把消息帶回聚集點

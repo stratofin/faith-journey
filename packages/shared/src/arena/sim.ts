@@ -111,6 +111,9 @@ export const SHADOWS: Record<ShadowKind, ShadowSpec> = {
 };
 
 /** 特別關卡：陪耶穌走往各各他的路 */
+/** 送食物（五餅二魚）：一次最多拿幾份、要走多近才分得到、分一份要多久 */
+export const DELIVER = { carry: 4, range: 110, giveSeconds: 0.35, dropEvery: 3 } as const;
+
 export const ESCORT = {
   /** 出發前停一下，讓玩家看清楚狀況 */
   startDelay: 2.5,
@@ -211,6 +214,10 @@ interface Player {
   flashT: number;
   /** 撿到聖經後的無敵還剩多久 */
   blessT: number;
+  /** 送食物：手上拿著幾份、下一份還要等多久才能分出去 */
+  carry: number;
+  giveT: number;
+  dropT: number;
   connected: boolean;
 }
 
@@ -324,7 +331,7 @@ interface Rock {
 }
 
 interface Npc extends NpcDef {
-  state: 'trapped' | 'rescued' | 'waiting';
+  state: 'trapped' | 'rescued' | 'waiting' | 'hungry' | 'fed';
   progress: number;
 }
 
@@ -413,7 +420,7 @@ export function pathYAt(path: readonly Vec[], x: number): number {
 export function moveCircleIn(stage: StageDef, p: Vec, dx: number, dy: number, r: number) {
   p.x = clamp(p.x + dx, r, stage.width - r);
   p.y = clamp(p.y + dy, r, stage.height - r);
-  if (stage.escort) {
+  if (stage.escort?.throng) {
     const py = pathYAt(stage.escort.path, p.x);
     // 過橋的地方路只有橋那麼寬，不然會被夾在路邊與溪水的角落裡
     const onBridge = stage.obstacles.some((o) => o.kind === 'water' && p.x > o.x - 70 && p.x < o.x + o.w + 70);
@@ -471,6 +478,8 @@ export class ArenaSim {
   private zones: Zone[] = [];
   private rocks: Rock[] = [];
   private npcs: Npc[] = [];
+  /** 收拾目標：地上還沒撿起來的零碎 */
+  private items: Vec[] = [];
   private pickups: { id: number; x: number; y: number }[] = [];
   /** 掉在地上的聖經（verse：這一關經文裡的第幾句） */
   private bibles: { id: number; x: number; y: number; life: number; verse: number }[] = [];
@@ -596,6 +605,9 @@ export class ArenaSim {
       headY: 0,
       flashT: 0,
       blessT: 0,
+      carry: 0,
+      giveT: 0,
+      dropT: 0,
       connected: true,
     });
   }
@@ -1260,6 +1272,11 @@ export class ArenaSim {
 
   private hurt(p: Player, damage: number, fromX: number, fromY: number) {
     if (p.down || p.inv > 0) return;
+    // 送食物：被黑影碰到，手上的餅和魚掉了一份（掉過之後幾秒內不會再掉）
+    if (p.carry > 0 && p.dropT <= 0) {
+      p.carry -= 1;
+      p.dropT = DELIVER.dropEvery;
+    }
     const guard = p.kit.move.type === 'passive' ? 1 - (p.kit.move.guard ?? 0) : 1;
     p.hp -= Math.round(damage * DIFFICULTY[this.difficulty].damage * p.mods.damageTaken * guard);
     p.inv = ARENA.hurtInvincible;
@@ -1337,7 +1354,7 @@ export class ArenaSim {
   private shadowCap(spawn: { max: number }): number {
     const scale = 1 + 0.95 * (this.players.size - 1);
     // 特別關卡的路很窄（兩旁擠滿了人），黑影少一點，不然根本躲不開
-    const lane = this.stage.escort ? 0.7 : 1;
+    const lane = this.stage.escort?.throng ? 0.7 : 1;
     const want = Math.round(spawn.max * scale * DIFFICULTY[this.difficulty].maxShadows * HORDE.maxShadows * this.density * lane);
     const cap = Math.min(HORDE.coopCap, Math.round(HORDE.cap[this.difficulty] * (1 + 0.5 * (this.players.size - 1))));
     return Math.min(want, cap);
@@ -1362,7 +1379,7 @@ export class ArenaSim {
       const around = alive[Math.floor(this.rand() * alive.length)]!;
       let x: number;
       let y: number;
-      if (this.stage.escort) {
+      if (this.stage.escort?.throng) {
         // 特別關卡：從路兩旁的人群裡鑽出來
         ({ x, y } = this.fromCrowd(around.x, 120, 380));
       } else {
@@ -1704,7 +1721,9 @@ export class ArenaSim {
       s.oy = Math.sin(a) * 10 - 4;
       return;
     }
-    const speed = SHADOWS.grasp.speed * (this.markBonus(s) ? 0.4 : 1);
+    // 浪子回家：念頭湧上來得比較快
+    const rush = this.stage.escort?.walker ? 1.5 : 1;
+    const speed = SHADOWS.grasp.speed * rush * (this.markBonus(s) ? 0.4 : 1);
     s.x += ((j.x - s.x) / d) * speed * dt;
     s.y += ((j.y - s.y) / d) * speed * dt;
   }
@@ -1801,7 +1820,8 @@ export class ArenaSim {
     // 也會把攀在十字架上的小黑黑一隻一隻拉下來（陪在他身邊，就是在分擔）
     const nearBy = alive.filter((p) => dist(p, this.jesus) < ESCORT.liftRange);
     const near = nearBy.length;
-    const clinging = this.shadows.find((s) => s.cling);
+    // 浪子回家：攀在他身上的念頭要用光照散，站在旁邊拉不下來
+    const clinging = this.stage.escort?.walker ? undefined : this.shadows.find((s) => s.cling);
     if ((this.stuck > 0 || clinging) && near > 0) {
       this.liftT += (dt / ESCORT.liftSeconds) * Math.sqrt(near);
       if (this.liftT >= 1 && clinging && (this.stuck === 0 || this.rand() < 0.5)) {
@@ -1848,18 +1868,30 @@ export class ArenaSim {
   /** 小黑黑從路旁的人群冒出來，往耶穌靠過去 */
   private spawnGrasp() {
     const j = this.jesus;
-    const at = this.fromCrowd(j.x, 340, 640);
-    this.shadows.push({
-      id: this.nextId++,
-      kind: 'grasp',
-      x: at.x,
-      y: at.y,
-      hp: this.difficulty === 'hard' ? 2 : SHADOWS.grasp.hp,
-      hitT: 0,
-      shotCd: 99,
-      stunT: 0,
-      silenceT: 0,
-    });
+    let at: Vec;
+    if (this.stage.escort?.throng) {
+      at = this.fromCrowd(j.x, 340, 640);
+    } else {
+      const a = this.rand() * Math.PI * 2;
+      // 浪子回家：念頭從他身邊不遠的地方冒出來（比各各他的小黑黑近得多）
+      const d = this.stage.escort?.walker ? 170 + this.rand() * 120 : 360 + this.rand() * 160;
+      at = { x: clamp(j.x + Math.cos(a) * d, 20, this.stage.width - 20), y: clamp(j.y + Math.sin(a) * d, 20, this.stage.height - 20) };
+    }
+    // 浪子回家：念頭一次湧上來一小群（簡單 2 個、困難 3 個）
+    const pack = this.stage.escort?.walker ? (this.difficulty === 'hard' ? 3 : 2) : 1;
+    for (let i = 0; i < pack; i++) {
+      this.shadows.push({
+        id: this.nextId++,
+        kind: 'grasp',
+        x: clamp(at.x + (i - (pack - 1) / 2) * 34, 20, this.stage.width - 20),
+        y: clamp(at.y + (i % 2) * 26, 20, this.stage.height - 20),
+        hp: this.difficulty === 'hard' ? (this.stage.escort?.walker ? 3 : 2) : SHADOWS.grasp.hp,
+        hitT: 0,
+        shotCd: 99,
+        stunT: 0,
+        silenceT: 0,
+      });
+    }
   }
 
   /** 結束這一趟 */
@@ -1896,6 +1928,10 @@ export class ArenaSim {
     if (!o) return;
     if (o.kind === 'rescue') {
       for (const n of o.npcs) this.npcs.push({ ...n, state: 'trapped', progress: 0 });
+    } else if (o.kind === 'deliver') {
+      for (const g of o.groups) this.npcs.push({ id: g.id, look: 'p1', name: g.name, x: g.x, y: g.y, group: g.size, state: 'hungry', progress: 0 });
+    } else if (o.kind === 'gather') {
+      this.items = o.items.map((v) => ({ ...v }));
     } else if (o.kind === 'event') {
       this.npcs.push({ ...o.npc, state: 'waiting', progress: 0 });
     }
@@ -1929,6 +1965,7 @@ export class ArenaSim {
   private anchorOf(o: ObjectiveDef): Vec | null {
     if (o.kind === 'reach' || o.kind === 'hold') return o.zone;
     if (o.kind === 'event') return { x: o.npc.x - 60, y: o.npc.y };
+    if (o.kind === 'deliver') return o.source;
     return null; // 陪伴：安全點跟著耶穌走（見 stepEscort）
   }
 
@@ -1970,6 +2007,18 @@ export class ArenaSim {
         this.rocks = [];
         this.events.push({ type: 'event', eventId: o.eventId });
       }
+    } else if (o.kind === 'deliver') {
+      this.stepDeliver(o, dt);
+    } else if (o.kind === 'gather') {
+      const before = this.items.length;
+      this.items = this.items.filter((it) => {
+        const p = alive.find((q) => dist(q, it) < 52);
+        if (!p) return true;
+        this.events.push({ type: 'pickup', id: p.id });
+        return false;
+      });
+      this.stats.gathered = (this.stats.gathered ?? 0) + (before - this.items.length);
+      if (this.items.length === 0) this.advanceObjective();
     } else if (o.kind === 'escort') {
       const goal = this.pathAt[Math.min(o.until, this.pathAt.length - 1)] ?? this.pathLen;
       if (this.jesusS >= goal - 0.5) this.advanceObjective();
@@ -1989,6 +2038,41 @@ export class ArenaSim {
         this.events.push({ type: 'burst', x: o.zone.x, y: o.zone.y });
         this.advanceObjective();
       }
+    }
+  }
+
+  /**
+   * 送食物（約翰福音 6:11）：在耶穌那裡拿到餅和魚，分給一幫一幫坐著的人。
+   * 餅和魚拿不完——每次回去都能再拿滿。
+   */
+  private stepDeliver(o: Extract<ObjectiveDef, { kind: 'deliver' }>, dt: number) {
+    for (const p of this.alive) {
+      p.giveT = Math.max(0, p.giveT - dt);
+      p.dropT = Math.max(0, p.dropT - dt);
+      if (dist(p, o.source) < o.source.r && p.carry < DELIVER.carry) {
+        p.carry = DELIVER.carry;
+        this.events.push({ type: 'pickup', id: p.id });
+      }
+      if (p.carry <= 0 || p.giveT > 0) continue;
+      const g = this.npcs.find((n) => n.state === 'hungry' && dist(p, n) < DELIVER.range);
+      if (!g) continue;
+      p.carry -= 1;
+      p.giveT = DELIVER.giveSeconds;
+      // 困難：每一幫人要多分一份才吃飽
+      g.progress = Math.min(1, g.progress + 1 / (o.need + (this.difficulty === 'hard' ? 1 : 0)));
+      this.events.push({ type: 'lift', x: g.x, y: g.y });
+      if (g.progress >= 1 - 1e-6) {
+        g.state = 'fed';
+        g.progress = 1;
+        this.stats.fed = (this.stats.fed ?? 0) + (g.group ?? 1);
+        this.checkpoint = { x: g.x, y: g.y + 60 };
+        for (const q of this.players.values()) q.charge = Math.min(100, q.charge + ARENA.chargePerRescue);
+        this.events.push({ type: 'rescued', npcId: g.id });
+      }
+    }
+    if (this.npcs.every((n) => n.state !== 'hungry')) {
+      for (const p of this.players.values()) p.carry = 0;
+      this.advanceObjective();
     }
   }
 
@@ -2013,6 +2097,23 @@ export class ArenaSim {
       const to = this.pathAt[o.until] ?? this.pathLen;
       progress = clamp((this.jesusS - from) / (to - from || 1), 0, 1);
       target = { x: this.jesus.x, y: this.jesus.y };
+    } else if (o?.kind === 'deliver') {
+      const hungry = this.npcs.filter((n) => n.state === 'hungry');
+      const groups = o.groups.length || 1;
+      progress = 1 - hungry.reduce((s, n) => s + (1 - n.progress), 0) / groups;
+      // 手上有餅：指向最近一幫還沒吃飽的人；沒有：回到耶穌那裡拿
+      const holder = this.alive.find((p) => p.carry > 0);
+      if (holder && hungry.length) {
+        const near = hungry.reduce((a, b) => (dist(holder, a) <= dist(holder, b) ? a : b));
+        target = { x: near.x, y: near.y };
+      } else {
+        target = { x: o.source.x, y: o.source.y };
+      }
+    } else if (o?.kind === 'gather') {
+      progress = 1 - this.items.length / (o.items.length || 1);
+      const from = this.alive[0] ?? [...this.players.values()][0];
+      const near = from && this.items.length ? this.items.reduce((a, b) => (dist(from, a) <= dist(from, b) ? a : b)) : null;
+      target = near ? { x: near.x, y: near.y } : null;
     } else if (o?.kind === 'rescue') {
       const left = this.npcs.filter((n) => n.state === 'trapped');
       progress = 1 - left.length / o.npcs.length;
@@ -2066,6 +2167,7 @@ export class ArenaSim {
         offer: p.offers[0] ? { offerId: p.offers[0].offerId, choices: [...p.offers[0].choices] } : null,
         offers: p.offers.length,
         orbs: this.orbPositions(p).map((o) => ({ x: r(o.x), y: r(o.y) })),
+        carry: p.carry,
         speedMul: Math.round(p.mods.moveSpeed * this.passiveSpeed(p) * 1000) / 1000,
       })),
       run: { level: this.runLevel, light: this.runLight, nextAt: LIGHT.nextAt(this.runLevel), paused: this.paused },
@@ -2088,7 +2190,8 @@ export class ArenaSim {
         .filter((t) => t.kind === 'thorns')
         .map((t) => ({ id: t.id, ...(t.kind === 'thorns' ? this.thornState(t) : { active: false, warn: false }) })),
       rocks: this.rocks.map((k) => ({ id: k.id, x: r(k.x), y: r(k.y), t: Math.round(k.t * 100) / 100 })),
-      npcs: this.npcs.map((n) => ({ id: n.id, look: n.look, name: n.name ?? '村民', x: n.x, y: n.y, state: n.state, progress: Math.round(n.progress * 100) / 100 })),
+      npcs: this.npcs.map((n) => ({ id: n.id, look: n.look, name: n.name ?? '村民', x: n.x, y: n.y, state: n.state, progress: Math.round(n.progress * 100) / 100, ...(n.group ? { group: n.group } : {}) })),
+      items: this.items.map((it) => ({ x: r(it.x), y: r(it.y) })),
       pickups: this.pickups.map((b) => ({ id: b.id, x: r(b.x), y: r(b.y) })),
       bibles: this.bibles.map((b) => ({ id: b.id, x: r(b.x), y: r(b.y), left: Math.round((b.life / ARENA.bibleLife) * 100) / 100 })),
       stats: { ...this.stats, seconds: r(this.time) },

@@ -99,7 +99,7 @@ export const ARENA_S2C = {
 export interface ArenaSettlement {
   runId: string;
   stageId: string;
-  stats: { dispelled: number; rescued: number; falls: number; revives: number; seconds: number; blocked?: number; lifted?: number };
+  stats: { dispelled: number; rescued: number; falls: number; revives: number; seconds: number; blocked?: number; lifted?: number; fed?: number; gathered?: number };
   /** 特別關卡：走到了（arrived），或時間到了（timeout）；一般關卡為 null */
   outcome?: 'arrived' | 'timeout' | null;
   playerCount: number;

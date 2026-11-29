@@ -19,10 +19,12 @@ function pointsOf(o: ObjectiveDef, stage: StageDef): Vec[] {
   if (o.kind === 'rescue') return o.npcs;
   if (o.kind === 'event') return [o.npc];
   if (o.kind === 'escort') return [stage.escort?.path[o.until] ?? stage.start];
+  if (o.kind === 'deliver') return [o.source];
+  if (o.kind === 'gather') return [o.items[0] ?? stage.start];
   return [o.zone];
 }
 
-const KIND_LABEL: Record<ObjectiveDef['kind'], string> = { reach: '抵達', rescue: '救人', event: '回應', hold: '守住', escort: '陪伴' };
+const KIND_LABEL: Record<ObjectiveDef['kind'], string> = { reach: '抵達', rescue: '救人', event: '回應', hold: '守住', escort: '陪伴', deliver: '分餅', gather: '收拾' };
 
 /**
  * 左上角任務下面的小地圖。半透明，像浮水印一樣疊在畫面上，不擋操作。
@@ -43,6 +45,8 @@ export function MiniMap({ stage, data, myId }: { stage: StageDef; data: MiniMapD
           ? `守住 ${Math.round(data.progress * 100)}%`
           : current.kind === 'escort'
             ? `這一段 ${Math.round(data.progress * 100)}%`
+            : current.kind === 'deliver' || current.kind === 'gather'
+              ? `${KIND_LABEL[current.kind]} ${Math.round(data.progress * 100)}%`
             : KIND_LABEL[current.kind];
   const escort = stage.escort;
 
@@ -79,7 +83,12 @@ export function MiniMap({ stage, data, myId }: { stage: StageDef; data: MiniMapD
         {data.jesus && (
           <g className="mm-jesus" data-testid="minimap-jesus">
             <circle cx={data.jesus.x} cy={data.jesus.y} r={unit * 5} />
-            <path d={`M${data.jesus.x},${data.jesus.y - unit * 3.4} v${unit * 6.8} M${data.jesus.x - unit * 2.4},${data.jesus.y - unit * 1.4} h${unit * 4.8}`} strokeWidth={unit * 1.3} />
+            {/* 十字架只畫給耶穌；浪子回家畫一個小圓點 */}
+            {escort?.walker ? (
+              <circle cx={data.jesus.x} cy={data.jesus.y} r={unit * 1.8} strokeWidth={unit * 1.3} />
+            ) : (
+              <path d={`M${data.jesus.x},${data.jesus.y - unit * 3.4} v${unit * 6.8} M${data.jesus.x - unit * 2.4},${data.jesus.y - unit * 1.4} h${unit * 4.8}`} strokeWidth={unit * 1.3} />
+            )}
           </g>
         )}
         {data.players.map((p) => (

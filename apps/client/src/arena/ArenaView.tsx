@@ -358,7 +358,9 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
         )}
         {playing && hud.escort?.stopped && (
           <div className="toast stop-toast" data-testid="jesus-stopped">
-            耶穌停下來了：到他身邊搬開石頭、照散小黑黑，重擔清到 {hud.escort.resumeAt} 以下就會繼續走
+            {src.stage.escort?.walker
+              ? `${src.stage.escort.walker.name}停下來了：到他身邊照散攀在他身上的念頭，清到 ${hud.escort.resumeAt} 以下就會繼續走`
+              : `耶穌停下來了：到他身邊搬開石頭、照散小黑黑，重擔清到 ${hud.escort.resumeAt} 以下就會繼續走`}
           </div>
         )}
         {playing && newGoal && !controlsOpen && (
@@ -519,12 +521,14 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
         {status === 'connected' && settlement && (
           <div className="panel-backdrop">
             <div className="panel" data-testid="settlement" data-outcome={settlement.outcome ?? ''}>
-              {settlement.outcome ? <EscortEnding outcome={settlement.outcome} /> : <h2>走完這一趟</h2>}
+              {settlement.outcome ? <EscortEnding outcome={settlement.outcome} stage={src.stage} /> : <h2>走完這一趟</h2>}
               {settlement.outcome ? (
                 <div className="stats">
-                  <span>
-                    替他擋下石頭 <b>{settlement.stats.blocked ?? 0}</b>
-                  </span>
+                  {!src.stage.escort?.walker && (
+                    <span>
+                      替他擋下石頭 <b>{settlement.stats.blocked ?? 0}</b>
+                    </span>
+                  )}
                   <span>
                     清掉的重擔 <b>{settlement.stats.lifted ?? 0}</b>
                   </span>
@@ -535,9 +539,20 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
                 </div>
               ) : (
               <div className="stats">
-                <span>
-                  帶回 <b>{settlement.stats.rescued}</b> 人
-                </span>
+                {settlement.stats.fed ? (
+                  <>
+                    <span>
+                      分到餅和魚 <b>{settlement.stats.fed}</b> 人
+                    </span>
+                    <span>
+                      收拾零碎 <b>{settlement.stats.gathered ?? 0}</b> 份
+                    </span>
+                  </>
+                ) : (
+                  <span>
+                    帶回 <b>{settlement.stats.rescued}</b> 人
+                  </span>
+                )}
                 <span>
                   扶起隊友 <b>{settlement.stats.revives}</b> 次
                 </span>
@@ -614,7 +629,25 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
  * 特別關卡的結尾。完成這一關不是「救恩的進度」：不是玩家把耶穌送上這條路，也不是玩家替他走完——
  * 是他自己背起十字架走完的。時間到了也一樣：他仍然走完了這條路，只是這一次我們沒能陪到最後。
  */
-function EscortEnding({ outcome }: { outcome: 'arrived' | 'timeout' }) {
+function EscortEnding({ outcome, stage }: { outcome: 'arrived' | 'timeout'; stage: StageDef }) {
+  // 別的關卡（例如浪子回家）有自己的結尾
+  const own = stage.escort?.ending;
+  if (own) {
+    return outcome === 'arrived' ? (
+      <>
+        <h2 data-testid="ending-title">{own.arrived.title}</h2>
+        <p className="ending-scripture">
+          「{own.arrived.verse.text}」<cite>{own.arrived.verse.reference}</cite>
+        </p>
+        <p className="panel-note">{own.arrived.note}</p>
+      </>
+    ) : (
+      <>
+        <h2 data-testid="ending-title">{own.timeout.title}</h2>
+        <p className="panel-note">{own.timeout.note}</p>
+      </>
+    );
+  }
   return outcome === 'arrived' ? (
     <>
       <h2 data-testid="ending-title">走到了各各他</h2>
@@ -676,8 +709,16 @@ function TeamBibleToast({ name, onDone }: { name: string; onDone: () => void }) 
 function GamePage({ hud, stage, online, roomCode, mode, touch, burstTap }: { hud: Hud; stage: StageDef; online: boolean; roomCode: string | null; mode: ControlMode; touch: boolean; burstTap: boolean }) {
   const o = hud.objective;
   const tips: string[] = [];
-  if (hud.escort) tips.push('陪在耶穌身邊：站在他身邊的圈裡會搬開壓在身上的石頭；站到石頭飛來的路上，可以替他擋下。');
-  if (hud.escort?.stopped) tips.push(`耶穌停下來了：到他身邊搬開石頭、照散小黑黑，重擔清到 ${hud.escort.resumeAt} 以下就會繼續走。`);
+  const walker = stage.escort?.walker;
+  if (hud.escort && walker) {
+    tips.push(`陪在${walker.name}身邊：一路上的念頭（小黑黑）會攀到他身上，讓他越走越慢；攀太多他就會停下來，要用光照散。`);
+    if (hud.escort.stopped) tips.push(`${walker.name}停下來了：照散攀在他身上的念頭，清到 ${hud.escort.resumeAt} 以下就會繼續走。`);
+  } else if (hud.escort) {
+    tips.push('陪在耶穌身邊：站在他身邊的圈裡會搬開壓在身上的石頭、拉下攀著的小黑黑；站到石頭飛來的路上，可以替他擋下。');
+    if (hud.escort.stopped) tips.push(`耶穌停下來了：到他身邊搬開石頭、照散小黑黑，重擔清到 ${hud.escort.resumeAt} 以下就會繼續走。`);
+  }
+  if (o.kind === 'deliver') tips.push('分餅和魚：走進耶穌身邊的光圈拿餅和魚（最多 4 份，頭上會顯示），走到坐著的人旁邊就會分出去。被黑影碰到會掉一份。');
+  if (o.kind === 'gather') tips.push('收拾零碎：走過地上的零碎就會撿起來，全部撿完就完成。');
   tips.push(touch ? '移動：手指按在畫面偏左的任何地方，會出現圓盤，拖著走。' : '移動：W A S D 或方向鍵。');
   tips.push('技能一：遇到黑影自動施放。技能二：被動，一直有效（依角色：回血、跑得快或少受傷）。');
   if (mode === 'auto') tips.push('技能三：全自動模式，集滿會自己放出來。');

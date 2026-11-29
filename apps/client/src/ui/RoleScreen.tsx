@@ -16,7 +16,7 @@ export function RoleScreen({ difficulty, stageId, onStart, onBack }: { difficult
           </button>
           <h2>選一個角色</h2>
           <span className="role-screen-level">
-            {stageId && STAGES[stageId]?.escort ? `特別・${DIFFICULTY[difficulty].label}` : DIFFICULTY[difficulty].label}
+            {stageId && STAGES[stageId]?.escort?.throng ? `特別・${DIFFICULTY[difficulty].label}` : DIFFICULTY[difficulty].label}
           </span>
         </header>
         <p className="title-note role-screen-note">五種同行者，不分高低，都能選。</p>

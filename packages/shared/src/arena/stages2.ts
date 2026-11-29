@@ -1,0 +1,247 @@
+// 第四章「草地上的五餅二魚」與第五章「回家的路」。
+// 經文一律用和合本原文並附出處；其餘對白標為創作內容（見 docs/CONTENT-RULES.md）。
+
+import type { GroupDef, StageDef, Vec } from './types';
+
+const creative = (text: string) => ({ source: 'creative' as const, text });
+
+// ───────── 第四章：草地上的五餅二魚 ─────────
+
+/** 耶穌分餅的地方（山坡上），也是拿餅和魚的地方 */
+const SOURCE = { x: 2300, y: 1400, r: 120 };
+
+const firstGroups: GroupDef[] = [
+  { id: 'g-fishers', name: '一幫漁夫', size: 9, x: 1700, y: 920 },
+  { id: 'g-family', name: '帶著孩子的一家人', size: 7, x: 1580, y: 1560 },
+  { id: 'g-town', name: '從城裡來的人', size: 11, x: 1820, y: 2080 },
+  { id: 'g-elders', name: '一群老人家', size: 8, x: 2320, y: 720 },
+  { id: 'g-youth', name: '年輕人', size: 10, x: 2900, y: 960 },
+  { id: 'g-shepherds', name: '牧羊的人', size: 8, x: 2380, y: 2120 },
+];
+
+const secondGroups: GroupDef[] = [
+  { id: 'g-travelers', name: '遠路來的旅人', size: 10, x: 3380, y: 560 },
+  { id: 'g-women', name: '婦女們', size: 12, x: 3560, y: 1420 },
+  { id: 'g-workers', name: '做工的人', size: 11, x: 3320, y: 2260 },
+  { id: 'g-nets', name: '拿著網的人', size: 9, x: 4150, y: 900 },
+  { id: 'g-quiet', name: '坐在最後面不說話的人', size: 6, x: 4250, y: 1900 },
+  { id: 'g-late', name: '晚到的一家人', size: 7, x: 1050, y: 2320 },
+];
+
+/** 吃飽之後剩下的零碎：散在每一幫人旁邊（約翰福音 6:13 收拾了十二籃） */
+const crumbs: Vec[] = [...firstGroups, ...secondGroups].map((g, i) => ({ x: g.x + (i % 2 ? 90 : -90), y: g.y + (i % 3) * 40 - 30 }));
+
+export const stageLoaves: StageDef = {
+  id: 'loaves',
+  title: '第四章：草地上的五餅二魚',
+  blurb: '把餅和魚從耶穌那裡，分給一幫一幫坐在草地上的人。',
+  mood: { night: 0.32, rain: false },
+  width: 4800,
+  height: 2800,
+  start: { x: 420, y: 1400 },
+  props: [
+    { look: 'jesus', name: '耶穌', x: SOURCE.x - 30, y: SOURCE.y - 50, facing: 1 },
+    { look: 'boy', name: '帶著餅和魚的孩子', x: SOURCE.x + 60, y: SOURCE.y - 30, facing: -1 },
+  ],
+  obstacles: [
+    // 湖邊：上岸的地方
+    { kind: 'water', x: 0, y: 0, w: 170, h: 1150 },
+    { kind: 'water', x: 0, y: 1650, w: 170, h: 1150 },
+    { kind: 'rock', x: 560, y: 1160, w: 70, h: 50 },
+    { kind: 'rock', x: 600, y: 1640, w: 60, h: 46 },
+    // 山坡上的樹與石頭（避開一幫一幫的人）
+    { kind: 'tree', x: 980, y: 820, w: 46, h: 40 },
+    { kind: 'tree', x: 1040, y: 1900, w: 46, h: 40 },
+    { kind: 'cypress', x: 1300, y: 1300, w: 40, h: 40 },
+    { kind: 'rock', x: 2050, y: 1120, w: 80, h: 56 },
+    { kind: 'rock', x: 2600, y: 1700, w: 90, h: 60 },
+    { kind: 'tree', x: 2700, y: 420, w: 46, h: 40 },
+    { kind: 'tree', x: 2900, y: 1500, w: 46, h: 40 },
+    { kind: 'tree', x: 2050, y: 2500, w: 46, h: 40 },
+    { kind: 'cypress', x: 3800, y: 1150, w: 40, h: 40 },
+    { kind: 'rock', x: 3900, y: 2350, w: 90, h: 60 },
+    { kind: 'tree', x: 4500, y: 500, w: 46, h: 40 },
+    { kind: 'tree', x: 4560, y: 2400, w: 46, h: 40 },
+    { kind: 'rock', x: 4520, y: 1400, w: 80, h: 56 },
+  ],
+  traps: [
+    { id: 'mud-1', kind: 'mud', x: 260, y: 1180, w: 160, h: 120 },
+    { id: 'thorns-1', kind: 'thorns', x: 3000, y: 1900, w: 110, h: 90, period: 3.2, active: 1.2, offset: 0.5 },
+    { id: 'thorns-2', kind: 'thorns', x: 3900, y: 1500, w: 110, h: 90, period: 3.4, active: 1.3, offset: 1.6 },
+  ],
+  pickups: [
+    { x: 900, y: 1400 },
+    { x: 2300, y: 1900 },
+    { x: 3000, y: 1250 },
+    { x: 3900, y: 700 },
+    { x: 3800, y: 2000 },
+  ],
+  objectives: [
+    {
+      kind: 'reach',
+      jesus: { source: 'scripture', reference: '馬可福音 6:34', text: '耶穌出來，見有許多的人，就憐憫他們，因為他們如同羊沒有牧人一般，於是開口教訓他們許多道理。' },
+      text: '我們也走向人群：上到山坡，到耶穌身邊',
+      zone: SOURCE,
+      spawn: { kinds: ['anxiety', 'loneliness', 'loneliness'], every: 1.2, max: 14 },
+    },
+    {
+      kind: 'hold',
+      jesus: { source: 'scripture', reference: '馬可福音 6:39', text: '耶穌吩咐他們，叫眾人一幫一幫的坐在青草地上。' },
+      text: '我們也陪大家坐下：守在耶穌身邊，等一幫一幫的人在草地上坐好',
+      zone: SOURCE,
+      seconds: 45,
+      spawn: { kinds: ['anxiety', 'loneliness', 'apathy'], every: 0.7, max: 26 },
+    },
+    {
+      kind: 'deliver',
+      jesus: { source: 'scripture', reference: '約翰福音 6:9', text: '在這裡有一個孩童，帶著五個大麥餅、兩條魚，只是分給這許多人還算甚麼呢？' },
+      text: '我們也把手上僅有的拿出來：從耶穌那裡接過餅和魚，分給近處坐著的人',
+      source: SOURCE,
+      groups: firstGroups,
+      need: 2,
+      spawn: { kinds: ['apathy', 'apathy', 'loneliness', 'anxiety'], every: 0.8, max: 30 },
+    },
+    {
+      kind: 'deliver',
+      jesus: { source: 'scripture', reference: '約翰福音 6:11', text: '耶穌拿起餅來，祝謝了，就分給那坐著的人；分魚也是這樣，都隨著他們所要的。' },
+      text: '我們也分給每一個人：越走越遠，連坐在最後面的人也要分到',
+      source: SOURCE,
+      groups: secondGroups,
+      need: 3,
+      spawn: { kinds: ['apathy', 'apathy', 'rumor', 'loneliness', 'fear'], every: 0.6, max: 38 },
+    },
+    {
+      kind: 'gather',
+      jesus: { source: 'scripture', reference: '約翰福音 6:12', text: '他們吃飽了，耶穌對門徒說：把剩下的零碎收拾起來，免得有糟蹋的。' },
+      text: '我們也把剩下的收拾起來：一點都不浪費',
+      items: crumbs,
+      spawn: { kinds: ['apathy', 'rumor', 'fear', 'loneliness'], every: 0.7, max: 32 },
+    },
+  ],
+};
+
+// ───────── 第五章：回家的路（路加福音 15:11-32，耶穌說的比喻） ─────────
+
+const homePath: Vec[] = [
+  { x: 420, y: 880 }, // 0 遠方的豬圈旁
+  { x: 900, y: 840 },
+  { x: 1400, y: 960 },
+  { x: 1900, y: 820 }, // 3 走出荒地
+  { x: 2400, y: 760 },
+  { x: 2900, y: 880 },
+  { x: 3400, y: 960 },
+  { x: 3900, y: 820 }, // 7
+  { x: 4400, y: 700 },
+  { x: 4900, y: 760 },
+  { x: 5400, y: 840 },
+  { x: 5850, y: 780 },
+  { x: 6150, y: 760 }, // 12 家門口
+];
+
+export const stageProdigal: StageDef = {
+  id: 'prodigal',
+  title: '第五章：回家的路',
+  blurb: '陪那個想回家的兒子，走完回家的路。（耶穌說的比喻）',
+  mood: { night: 0.6, rain: false },
+  width: 6600,
+  height: 1700,
+  start: { x: 330, y: 960 },
+  obstacles: [
+    // 遠方：豬圈的籬笆、枯樹
+    { kind: 'fence', x: 240, y: 560, w: 320, h: 22 },
+    { kind: 'fence', x: 240, y: 560, w: 22, h: 200 },
+    { kind: 'fence', x: 540, y: 560, w: 22, h: 200 },
+    { kind: 'rock', x: 760, y: 1160, w: 90, h: 60 },
+    { kind: 'tree', x: 1150, y: 600, w: 46, h: 40 },
+    { kind: 'rock', x: 1500, y: 1250, w: 80, h: 56 },
+    // 一路上
+    { kind: 'cypress', x: 2150, y: 1100, w: 40, h: 40 },
+    { kind: 'rock', x: 2650, y: 520, w: 80, h: 56 },
+    { kind: 'tree', x: 3150, y: 1250, w: 46, h: 40 },
+    { kind: 'tree', x: 3650, y: 520, w: 46, h: 40 },
+    { kind: 'rock', x: 4150, y: 1100, w: 90, h: 60 },
+    { kind: 'cypress', x: 4650, y: 420, w: 40, h: 40 },
+    { kind: 'tree', x: 5150, y: 1150, w: 46, h: 40 },
+    // 家：村子裡的房子
+    { kind: 'house', x: 5600, y: 380, w: 190, h: 120 },
+    { kind: 'house', x: 6260, y: 460, w: 200, h: 120 },
+    { kind: 'house', x: 5700, y: 1120, w: 190, h: 120 },
+    { kind: 'palm', x: 6000, y: 1000, w: 40, h: 40 },
+  ],
+  traps: [
+    { id: 'mud-1', kind: 'mud', x: 1000, y: 980, w: 200, h: 140 },
+    { id: 'mud-2', kind: 'mud', x: 2600, y: 900, w: 180, h: 140 },
+    { id: 'thorns-1', kind: 'thorns', x: 3500, y: 1080, w: 110, h: 90, period: 3.2, active: 1.2, offset: 0.4 },
+    { id: 'thorns-2', kind: 'thorns', x: 4600, y: 820, w: 110, h: 90, period: 3.4, active: 1.3, offset: 1.8 },
+  ],
+  pickups: [
+    { x: 1700, y: 900 },
+    { x: 3000, y: 800 },
+    { x: 4200, y: 760 },
+    { x: 5300, y: 900 },
+  ],
+  objectives: [
+    {
+      kind: 'escort',
+      until: 3,
+      jesus: { source: 'scripture', reference: '路加福音 15:17', text: '他醒悟過來，就說：我父親有多少的雇工，口糧有餘，我倒在這裡餓死麼？' },
+      text: '我們也陪他起身：他醒悟了、想回家，陪他離開這片荒地',
+      stones: 9999,
+      grasp: 2.6,
+      spawn: { kinds: ['anxiety', 'rumination'], every: 3.2, max: 3 },
+    },
+    {
+      kind: 'escort',
+      until: 7,
+      jesus: { source: 'scripture', reference: '路加福音 15:18', text: '我要起來，到我父親那裡去，向他說：父親！我得罪了天，又得罪了你；' },
+      text: '我們也陪他面對：他一路反覆想著要說的話，照散攀在他身上的念頭',
+      stones: 9999,
+      grasp: 2,
+      spawn: { kinds: ['rumination', 'rumination', 'loneliness', 'anxiety'], every: 3, max: 3 },
+    },
+    {
+      kind: 'escort',
+      until: 12,
+      jesus: { source: 'scripture', reference: '路加福音 15:20', text: '於是起來，往他父親那裡去。相離還遠，他父親看見，就動了慈心，跑去抱著他的頸項，連連與他親嘴。' },
+      text: '我們也陪他走到最後：家就在前面了',
+      stones: 9999,
+      grasp: 1.6,
+      spawn: { kinds: ['rumination', 'fear', 'rumor', 'apathy'], every: 2.8, max: 4 },
+    },
+  ],
+  escort: {
+    walker: { look: 'prodigal', name: '回家的兒子' },
+    path: homePath,
+    walkSeconds: { easy: 200, hard: 320 },
+    timeLimit: { easy: 300, hard: 340 },
+    stopAt: { easy: 7, hard: 4 },
+    resumeAt: 2,
+    simonFrom: 99,
+    crowd: [
+      { id: 'c-owner', look: 'onlooker-merchant', label: '雇他放豬的人', x: 640, y: 700, facing: 1, line: creative('那個年輕人好幾天沒吃東西了。') },
+      { id: 'c-traveler', look: 'traveler', label: '路人', x: 2150, y: 960, facing: -1, line: creative('天快黑了，你要往哪裡去？') },
+      { id: 'c-elder', look: 'elder', label: '路人', x: 3750, y: 640, facing: 1, line: creative('前面那個村子，有個老人家天天站在門口往這邊看。') },
+      { id: 'c-neighbor', look: 'welcome', label: '村子裡的人', x: 5500, y: 980, facing: -1, line: creative('那不是……他家的小兒子嗎？') },
+      {
+        id: 'father',
+        look: 'father',
+        label: '父親',
+        x: 6250,
+        y: 680,
+        facing: -1,
+        greet: true,
+        line: { source: 'scripture', reference: '路加福音 15:20', text: '相離還遠，他父親看見，就動了慈心，跑去抱著他的頸項，連連與他親嘴。' },
+      },
+    ],
+    far: [],
+    landmarks: [],
+    ending: {
+      arrived: {
+        title: '回到家了',
+        verse: { source: 'scripture', reference: '路加福音 15:24', text: '因為我這個兒子是死而復活，失而又得的。他們就快樂起來。' },
+        note: '這是耶穌說的比喻（路加福音 15:11-32）。父親一直在等他回家。（陪他走的我們，是遊戲創作內容）',
+      },
+      timeout: { title: '時間到了', note: '他還在回家的路上，父親仍然在等。再陪他走一次吧。（遊戲創作內容）' },
+    },
+  },
+};

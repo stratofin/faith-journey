@@ -33,6 +33,11 @@ LOOKS = {
     'onlooker-youth': dict(hair='hair', style='short', robe='coral', robe_d='coral_d', long=False, pants='brown', acc=[]),
     # 押著耶穌走的羅馬士兵（馬可福音 15:16-20、約翰福音 19:16）：只站在路邊的人群裡，不動手、不畫武器揮舞
     'soldier': dict(hair='hair_d', style='helmet', robe='roof', robe_d='roof_d', long=False, pants='brown_d', acc=['spear']),
+    # 第四章：帶著五個大麥餅、兩條魚的孩子（約翰福音 6:9）
+    'boy': dict(hair='hair', style='messy', robe='sand', robe_d='sand_d', long=False, pants='brown', acc=['basket']),
+    # 第五章（耶穌說的比喻）：回家的兒子——衣服破舊；等他回家的父親
+    'prodigal': dict(hair='hair_d', style='messy', robe='stone_d', robe_d='brown_d', long=False, pants='brown_d', acc=['patch']),
+    'father': dict(hair='hair_w', style='wrap', wrap='cream_d', robe='blue', robe_d='blue_d', long=True, pants='brown', acc=['beard_w', 'sash_cream']),
     'simon': dict(hair='hair_d', style='short', robe='sand', robe_d='sand_d', long=False, pants='brown', acc=['beard']),
     'jesus': dict(hair='hair', style='long', robe='cream', robe_d='cream_d', long=True, pants='brown', acc=['beard', 'sash_sky', 'crown']),
 }
@@ -150,6 +155,15 @@ def body(look: dict, front: int, back: int, bob: int, swing: int) -> Canvas:
         c.rect(ax + 2, 6 + up, 1, 24, 'wood')
         c.rect(ax + 1, 4 + up, 3, 2, 'stone_d')
         c.set(ax + 2, 3 + up, 'stone_d')
+    if 'basket' in L['acc']:
+        # 小籃子：裡面有餅和魚
+        c.rect(ax, 21 + up, 5, 3, 'wood')
+        c.rect(ax + 1, 20 + up, 2, 1, 'apricot')
+        c.set(ax + 3, 20 + up, 'sky')
+    if 'patch' in L['acc']:
+        # 破舊的衣服：補丁
+        c.rect(13, 18 + up, 2, 2, 'sand_d')
+        c.rect(17, 22 + up, 2, 2, 'sand')
     if 'walkstaff' in L['acc']:
         c.rect(ax + 2, 12 + up, 1, 18, 'wood')
     if 'lantern' in L['acc']:

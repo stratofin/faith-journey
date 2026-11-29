@@ -1,5 +1,6 @@
 export * from './types';
 export * from './stages';
+export * from './stages2';
 export * from './sim';
 export * from './result';
 export * from './autoplayer';

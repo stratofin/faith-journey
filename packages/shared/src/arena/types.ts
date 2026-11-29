@@ -85,6 +85,23 @@ export interface NpcDef extends Vec {
   look: string;
   /** 畫面上的稱呼：名字或身分（例如「田裡的阿公」）。沒寫就顯示「村民」 */
   name?: string;
+  /** 一幫一幫坐著的人：這一群有幾個人（畫面畫成一圈坐著的人） */
+  group?: number;
+}
+
+/** 送食物的目標裡，一幫坐在草地上的人 */
+export interface GroupDef extends Vec {
+  id: string;
+  name: string;
+  /** 這一幫有幾個人（只影響畫面與結算） */
+  size: number;
+}
+
+/** 只是場景、不參與規則的人（例如站在山坡上分餅的耶穌與帶著餅和魚的孩子） */
+export interface PropDef extends Vec {
+  look: string;
+  name: string;
+  facing: 1 | -1;
 }
 
 export type ObjectiveDef =
@@ -96,7 +113,14 @@ export type ObjectiveDef =
    * 陪伴：陪耶穌沿著路走到第 until 個路點。
    * stones：每隔幾秒有石頭朝耶穌飛過來；grasp：每隔幾秒有一個小黑黑往耶穌靠過去（都會依人數與難度調整）。
    */
-  | ({ kind: 'escort'; until: number; stones: number; grasp: number } & ObjectiveText);
+  | ({ kind: 'escort'; until: number; stones: number; grasp: number } & ObjectiveText)
+  /**
+   * 送食物：走進 source（耶穌分餅的地方）拿到餅和魚（最多 4 份），走到一幫一幫坐著的人旁邊就分給他們。
+   * 每一幫要 need 份才吃飽。被黑影碰到會掉一份。
+   */
+  | ({ kind: 'deliver'; source: Circle; groups: GroupDef[]; need: number } & ObjectiveText)
+  /** 收拾：把散在地上的零碎一個一個撿起來 */
+  | ({ kind: 'gather'; items: Vec[] } & ObjectiveText);
 
 /** 路旁的人（只是場景，不參與規則）。說的話在耶穌經過時冒出來 */
 export interface CrowdDef extends Vec {
@@ -108,10 +132,21 @@ export interface CrowdDef extends Vec {
   facing: 1 | -1;
   /** 耶穌經過時說的話；聖經裡的人物附出處，其餘標為創作內容 */
   line?: SourcedText;
+  /** 走路的人靠近時，這個人跑過去迎接（浪子回家的父親） */
+  greet?: boolean;
 }
 
 /** 特別關卡「往各各他的路」：耶穌背著十字架沿著 path 走，玩家陪在他身邊 */
 export interface EscortDef {
+  /** 走這條路的人。沒寫就是背著十字架的耶穌；寫了就是別人（例如浪子），不背十字架 */
+  walker?: { look: string; name: string };
+  /** 路兩旁擠滿了人：玩家只能在路上，黑影從人群裡鑽出來 */
+  throng?: boolean;
+  /** 結尾的畫面。沒寫就用往各各他的結尾 */
+  ending?: {
+    arrived: { title: string; verse: SourcedText; note: string };
+    timeout: { title: string; note: string };
+  };
   path: Vec[];
   /** 沒有任何阻礙時，耶穌走完全程要幾秒 */
   walkSeconds: Record<Difficulty, number>;
@@ -159,6 +194,8 @@ export interface StageDef {
   escort?: EscortDef;
   /** 關卡選單上的說明 */
   blurb?: string;
+  /** 只是場景的人物（不參與規則） */
+  props?: PropDef[];
   /**
    * 氣氛（只影響畫面）：night 夜色有多暗（0～1）、rain 下不下雨。
    * 每完成一個目標，夜色淡一些；走完時破曉。
@@ -221,6 +258,8 @@ export interface PlayerSnap {
   offers: number;
   /** 環繞的光：每顆光球的位置 */
   orbs: Vec[];
+  /** 送食物：手上拿著幾份餅和魚 */
+  carry: number;
   /** 走路速度的倍率（升級的「輕裝」與技能二的被動加速）；連線預測用 */
   speedMul: number;
 }
@@ -361,8 +400,10 @@ export interface NpcSnap {
   name: string;
   x: number;
   y: number;
-  state: 'trapped' | 'rescued' | 'waiting';
+  state: 'trapped' | 'rescued' | 'waiting' | 'hungry' | 'fed';
   progress: number;
+  /** 一幫坐著的人：有幾個人 */
+  group?: number;
 }
 
 export interface PickupSnap {
@@ -394,6 +435,10 @@ export interface ArenaStats {
   blocked?: number;
   /** 特別關卡：從十字架上清掉的重擔（搬開的石頭＋照散的小黑黑） */
   lifted?: number;
+  /** 送食物：分到食物的人數 */
+  fed?: number;
+  /** 收拾：撿起來的零碎 */
+  gathered?: number;
 }
 
 export type ArenaPhase = 'playing' | 'event' | 'complete';
@@ -422,6 +467,8 @@ export interface ArenaSnapshot {
   traps: TrapSnap[];
   rocks: RockSnap[];
   npcs: NpcSnap[];
+  /** 收拾目標：地上還沒撿起來的零碎 */
+  items: Vec[];
   pickups: PickupSnap[];
   bibles: BibleSnap[];
   stats: ArenaStats;

@@ -101,6 +101,21 @@ export const PIXEL_ART = {
     "h": 32,
     "frames": 7
   },
+  "char-boy": {
+    "w": 32,
+    "h": 32,
+    "frames": 7
+  },
+  "char-prodigal": {
+    "w": 32,
+    "h": 32,
+    "frames": 7
+  },
+  "char-father": {
+    "w": 32,
+    "h": 32,
+    "frames": 7
+  },
   "char-simon": {
     "w": 32,
     "h": 32,
