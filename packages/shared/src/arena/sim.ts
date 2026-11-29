@@ -109,7 +109,7 @@ export const SHADOWS: Record<ShadowKind, ShadowSpec> = {
   /** 小黑黑（特別關卡）：不找玩家，一路往耶穌靠過去，攀在十字架上；困難時要照兩次 */
   grasp: { hp: 1, speed: 64, radius: 14, damage: 0 },
   /** 風浪（第二章）：又大又慢，要照好幾下才散；壓在船上讓船晃得特別厲害 */
-  billow: { hp: 6, speed: 40, radius: 26, damage: 10 },
+  billow: { hp: 3, speed: 40, radius: 26, damage: 10 },
 };
 
 /** 特別關卡：陪耶穌走往各各他的路 */

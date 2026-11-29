@@ -397,14 +397,14 @@ export const stageStorm: StageDef = {
       text: '我們也穩住船：照散爬上船的小黑黑，別讓它們把船壓得一直晃',
       seconds: 90,
       calmAt: 46,
-      spawn: { kinds: ['anxiety', 'anxiety', 'rumination', 'loneliness', 'rumination', 'billow'], every: 8, max: 6 },
+      spawn: { kinds: ['anxiety', 'anxiety', 'rumination', 'loneliness', 'rumination', 'billow'], every: 11, max: 4 },
     },
     {
       kind: 'reach',
       jesus: { source: 'scripture', reference: '馬可福音 4:38', text: '耶穌在船尾上，枕著枕頭睡覺。門徒叫醒了他，說：夫子！我們喪命，你不顧麼？' },
       text: '我們也去找耶穌：穿過搖晃的船，到船尾叫醒他',
       zone: { x: STERN.x - 60, y: STERN.y, r: 80 },
-      spawn: { kinds: ['fear', 'billow', 'rumor', 'anxiety'], every: 6, max: 6 },
+      spawn: { kinds: ['fear', 'billow', 'rumor', 'anxiety'], every: 8, max: 4 },
     },
   ],
   ending: {
