@@ -2649,8 +2649,8 @@ html[data-layout='portrait'] .controls-panel {
 }
 @keyframes goal-in {
   0% { opacity: 0; }
-  6% { opacity: 1; }
-  85% { opacity: 1; }
+  6% { opacity: 0.4; }
+  85% { opacity: 0.4; }
   100% { opacity: 0; }
 }
 
@@ -2885,4 +2885,13 @@ html[data-layout='portrait'] .goal-toast {
 /* 方格裡只放圖與名字（說明在下面）；隨機那格保留一行小字 */
 .role-card:not(.role-random) small {
   display: none;
+}
+
+/* 新任務提示與目標方向：像浮水印一樣淡淡的（40%），不擋住角色，手指點下去會穿過去 */
+.overlay > .goal-toast,
+.overlay > .target-arrow {
+  pointer-events: none;
+}
+.target-arrow {
+  opacity: 0.4;
 }
