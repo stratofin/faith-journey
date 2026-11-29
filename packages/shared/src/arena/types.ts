@@ -120,7 +120,11 @@ export type ObjectiveDef =
    */
   | ({ kind: 'deliver'; source: Circle; groups: GroupDef[]; need: number } & ObjectiveText)
   /** 收拾：把散在地上的零碎一個一個撿起來 */
-  | ({ kind: 'gather'; items: Vec[] } & ObjectiveText);
+  | ({ kind: 'gather'; items: Vec[] } & ObjectiveText)
+  /**
+   * 照散：黑影從 npc 身上一直湧出來，照散 count 個（困難 ×1.5）。完成之後他換成 healed 的造型。
+   */
+  | ({ kind: 'purge'; npc: NpcDef; count: number; healed: string } & ObjectiveText);
 
 /** 路旁的人（只是場景，不參與規則）。說的話在耶穌經過時冒出來 */
 export interface CrowdDef extends Vec {
@@ -196,6 +200,11 @@ export interface StageDef {
   blurb?: string;
   /** 只是場景的人物（不參與規則） */
   props?: PropDef[];
+  /**
+   * 山坡上的豬群（只是畫面，馬可福音 5:11-13）：進行到第 runAt 個目標時，自己衝下山坡、跑出畫面，
+   * 同時在畫面上顯示 verse。
+   */
+  herd?: { x: number; y: number; count: number; runAt: number; runTo: Vec; verse: SourcedText };
   /**
    * 氣氛（只影響畫面）：night 夜色有多暗（0～1）、rain 下不下雨。
    * 每完成一個目標，夜色淡一些；走完時破曉。

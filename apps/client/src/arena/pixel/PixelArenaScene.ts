@@ -120,6 +120,8 @@ export class PixelArenaScene extends Phaser.Scene {
   private staticLabels: Phaser.GameObjects.Text[] = [];
   // ── 特別關卡 ──
   private jesus: Actor | null = null;
+  /** 山坡上的豬群（馬可福音 5:11-13）：只是畫面 */
+  private pigs: { sp: Phaser.GameObjects.Sprite; x: number; y: number; delay: number }[] = [];
   private cross: Phaser.GameObjects.Image | null = null;
   private simon: (Actor & { home: { x: number; y: number }; joined: boolean }) | null = null;
   /** 走路的人的造型：耶穌，或浪子回家的兒子 */
@@ -166,6 +168,20 @@ export class PixelArenaScene extends Phaser.Scene {
     this.shots = new Pool(image('dark-shot'));
     this.pickups = new Pool(image('bread'));
     this.crumbs = new Pool(() => this.add.image(0, 0, 'bread').setScale(TEXEL * 0.6));
+    this.pigs = [];
+    const herd = this.stage.herd;
+    if (herd) {
+      let seed = 51;
+      const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < herd.count; i++) {
+        const x = herd.x + (rnd() - 0.5) * 520;
+        const y = herd.y + (rnd() - 0.5) * 300;
+        const sp = this.add.sprite(x, y, 'pig', 0).setOrigin(0.5, 0.9).setScale(TEXEL).setDepth(y).setFlipX(rnd() < 0.5);
+        sp.play({ key: 'pig-eat', startFrame: i % 2 });
+        sp.anims.msPerFrame = 500 + Math.floor(rnd() * 400);
+        this.pigs.push({ sp, x, y, delay: rnd() * 0.8 });
+      }
+    }
     this.groups = new Map();
     this.bibles = new Pool(image('bible'));
     this.lamps = new Pool(image('lamp'));
@@ -217,6 +233,8 @@ export class PixelArenaScene extends Phaser.Scene {
     for (const k of ['mote-0', 'mote-1', 'mote-2']) add(k, k, [0, 1], 4);
     add('dispel', 'dispel', [0, 1, 2, 3], 16, 0);
     add('campfire', 'campfire', [0, 1], 5);
+    add('pig-eat', 'pig', [0, 1], 2);
+    add('pig-run', 'pig', [2, 3], 12);
   }
 
   // ───────── 不會動的東西 ─────────
@@ -468,6 +486,7 @@ export class PixelArenaScene extends Phaser.Scene {
     this.drawZones(snap, now);
     this.syncPlayers(snap, now);
     this.syncNpcs(snap);
+    this.syncHerd(snap, deltaMs);
     this.syncShadows(snap, now);
     this.syncMotes(snap);
     this.syncItems(snap, now);
@@ -840,6 +859,31 @@ export class PixelArenaScene extends Phaser.Scene {
     const w = 44;
     this.top.fillStyle(OUTLINE, 0.9).fillRect(n.x - w / 2 - 2, n.y - 30 * TEXEL - 6, w + 4, 6);
     this.top.fillStyle(PALETTE.apricot, 1).fillRect(n.x - w / 2, n.y - 30 * TEXEL - 4, Math.round((w * n.progress) / 2) * 2, 2);
+  }
+
+  /** 豬群：進行到 runAt 那個目標時，自己衝下山坡、跑出畫面（馬可福音 5:13） */
+  private syncHerd(snap: ArenaSnapshot, deltaMs: number) {
+    const herd = this.stage.herd;
+    if (!herd || !this.pigs.length) return;
+    if (snap.objective.index < herd.runAt) return;
+    const dt = deltaMs / 1000;
+    for (const p of this.pigs) {
+      if (!p.sp.visible) continue;
+      if (p.delay > 0) {
+        p.delay -= dt;
+        continue;
+      }
+      if (p.sp.anims.currentAnim?.key !== 'pig-run') p.sp.play('pig-run');
+      const tx = herd.runTo.x + (p.x - herd.x) * 0.4;
+      const ty = herd.runTo.y;
+      const d = Math.hypot(tx - p.sp.x, ty - p.sp.y);
+      if (d < 20 || p.sp.y < -120) {
+        p.sp.setVisible(false);
+        continue;
+      }
+      const step = Math.min(d, 420 * dt);
+      p.sp.setPosition(p.sp.x + ((tx - p.sp.x) / d) * step, p.sp.y + ((ty - p.sp.y) / d) * step).setFlipX(tx < p.sp.x).setDepth(p.sp.y);
+    }
   }
 
   private syncShadows(snap: ArenaSnapshot, now: number) {

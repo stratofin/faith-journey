@@ -1,4 +1,4 @@
-// 第四章「草地上的五餅二魚」與第五章「回家的路」。
+// 第三章「格拉森的墳場」、第四章「草地上的五餅二魚」與第五章「回家的路」。
 // 經文一律用和合本原文並附出處；其餘對白標為創作內容（見 docs/CONTENT-RULES.md）。
 
 import type { GroupDef, StageDef, Vec } from './types';
@@ -244,4 +244,107 @@ export const stageProdigal: StageDef = {
       timeout: { title: '時間到了', note: '他還在回家的路上，父親仍然在等。再陪他走一次吧。（遊戲創作內容）' },
     },
   },
+};
+
+// ───────── 第三章：格拉森的墳場（馬可福音 5:1-20） ─────────
+
+/** 住在墳塋裡的人：小黑黑從他身上湧出來（黑影不是他，是困住他的東西） */
+const MAN = { id: 'gerasa-man', look: 'possessed', name: '住在墳塋裡的人', x: 2700, y: 1400 };
+
+export const stageGerasa: StageDef = {
+  id: 'gerasa',
+  title: '第三章：格拉森的墳場',
+  blurb: '小黑黑從被困住的人身上不停湧出來。陪在他身邊，一隻一隻照散。',
+  mood: { night: 0.55, rain: false },
+  width: 5200,
+  height: 2800,
+  start: { x: 380, y: 1400 },
+  props: [{ look: 'jesus', name: '耶穌', x: 640, y: 1320, facing: 1 }],
+  herd: {
+    x: 3750,
+    y: 520,
+    count: 22,
+    runAt: 2,
+    runTo: { x: 4300, y: -260 },
+    verse: { source: 'scripture', reference: '馬可福音 5:13', text: '耶穌准了他們，污鬼就出來，進入豬裡去。於是那群豬闖下山崖，投在海裡，淹死了。豬的數目約有二千。' },
+  },
+  obstacles: [
+    // 湖：上岸的地方
+    { kind: 'water', x: 0, y: 0, w: 200, h: 1250 },
+    { kind: 'water', x: 0, y: 1550, w: 200, h: 1250 },
+    { kind: 'rock', x: 460, y: 1120, w: 70, h: 50 },
+    { kind: 'rock', x: 480, y: 1650, w: 60, h: 46 },
+    // 往墳場的路
+    { kind: 'tree', x: 1100, y: 900, w: 46, h: 40 },
+    { kind: 'cypress', x: 1300, y: 1900, w: 40, h: 40 },
+    { kind: 'rock', x: 1700, y: 1150, w: 80, h: 56 },
+    { kind: 'tree', x: 1850, y: 1750, w: 46, h: 40 },
+    // 墳場：一圈石頭（墳塋）
+    { kind: 'rock', x: 2500, y: 1180, w: 90, h: 60 },
+    { kind: 'rock', x: 2820, y: 1170, w: 80, h: 56 },
+    { kind: 'rock', x: 2480, y: 1580, w: 80, h: 56 },
+    { kind: 'rock', x: 2840, y: 1590, w: 90, h: 60 },
+    { kind: 'cypress', x: 2660, y: 1040, w: 40, h: 40 },
+    { kind: 'cypress', x: 2980, y: 1380, w: 40, h: 40 },
+    // 山坡（豬群在上面吃東西）
+    { kind: 'tree', x: 3300, y: 800, w: 46, h: 40 },
+    { kind: 'rock', x: 4200, y: 820, w: 90, h: 60 },
+    { kind: 'tree', x: 3500, y: 1900, w: 46, h: 40 },
+    // 他的家鄉：村子
+    { kind: 'house', x: 4500, y: 2000, w: 190, h: 120 },
+    { kind: 'house', x: 4850, y: 2250, w: 200, h: 120 },
+    { kind: 'house', x: 4420, y: 2480, w: 180, h: 120 },
+    { kind: 'palm', x: 4100, y: 2100, w: 40, h: 40 },
+  ],
+  traps: [
+    { id: 'thorns-1', kind: 'thorns', x: 2100, y: 1300, w: 110, h: 90, period: 3.2, active: 1.2, offset: 0.3 },
+    { id: 'thorns-2', kind: 'thorns', x: 3300, y: 1500, w: 110, h: 90, period: 3.4, active: 1.3, offset: 1.7 },
+    { id: 'rockfall-1', kind: 'rockfall', x: 3600, y: 1100, w: 340, h: 380, every: 1.3 },
+  ],
+  pickups: [
+    { x: 1200, y: 1400 },
+    { x: 2300, y: 1800 },
+    { x: 3100, y: 1000 },
+    { x: 3700, y: 2100 },
+  ],
+  objectives: [
+    {
+      kind: 'reach',
+      jesus: { source: 'scripture', reference: '馬可福音 5:2', text: '耶穌一下船，就有一個被污鬼附著的人從墳塋裡出來迎著他。' },
+      text: '我們也走向墳場：去見那個從墳塋裡出來的人',
+      zone: { x: 2300, y: 1400, r: 110 },
+      spawn: { kinds: ['anxiety', 'loneliness', 'loneliness'], every: 1.2, max: 14 },
+    },
+    {
+      kind: 'purge',
+      jesus: { source: 'scripture', reference: '馬可福音 5:8', text: '是因耶穌曾吩咐他說：污鬼阿，從這人身上出來罷！' },
+      text: '我們也站在他身邊：從他身上湧出來的小黑黑，一隻一隻照散',
+      npc: MAN,
+      count: 320,
+      healed: 'healed',
+      spawn: { kinds: ['anxiety', 'anxiety', 'rumination', 'loneliness', 'fear'], every: 2.6, max: 40 },
+    },
+    {
+      kind: 'hold',
+      jesus: { source: 'scripture', reference: '馬可福音 5:13', text: '耶穌准了他們，污鬼就出來，進入豬裡去。於是那群豬闖下山崖，投在海裡，淹死了。豬的數目約有二千。' },
+      text: '我們也守在他身邊：豬群衝下山坡跑走了，等最後的小黑黑散去',
+      zone: { x: MAN.x - 90, y: MAN.y, r: 130 },
+      seconds: 50,
+      spawn: { kinds: ['rumination', 'fear', 'rumor', 'loneliness'], every: 0.6, max: 28 },
+    },
+    {
+      kind: 'reach',
+      jesus: { source: 'scripture', reference: '馬可福音 5:15', text: '他們來到耶穌那裡，看見那被鬼附著的人，就是從前被群鬼所附的，坐著，穿上衣服，心裡明白過來，他們就害怕。' },
+      text: '我們也回到耶穌那裡：那個人已經穿上衣服、心裡明白過來了',
+      zone: { x: 760, y: 1400, r: 120 },
+      spawn: { kinds: ['fear', 'rumor', 'apathy', 'loneliness'], every: 0.8, max: 30 },
+    },
+    {
+      kind: 'reach',
+      jesus: { source: 'scripture', reference: '馬可福音 5:19', text: '耶穌不許，卻對他說：你回家去，到你的親屬那裡，將主為你所做的是何等大的事，是怎樣憐憫你，都告訴他們。' },
+      text: '我們也把好消息帶到他的家鄉：走進村子，告訴他的親屬',
+      zone: { x: 4300, y: 2300, r: 110 },
+      spawn: { kinds: ['fear', 'rumor', 'apathy', 'rumination'], every: 0.7, max: 34 },
+    },
+  ],
 };

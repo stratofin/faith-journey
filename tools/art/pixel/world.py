@@ -515,3 +515,30 @@ def loneliness(k: int) -> Canvas:
     c.rect(16, 21 + sag, 2, 1, 'eye')
     c.outline('sh')
     return c
+
+
+# ───────── 第三章：山坡上的豬（馬可福音 5:11） ─────────
+
+def pig(k: int) -> Canvas:
+    """豬：側面、朝右。0、1 低頭吃東西，2、3 跑（腳前後交替）"""
+    c = Canvas(24, 18)
+    run = k >= 2
+    head_y = 10 if not run else 8
+    # 身體
+    c.ellipse(11, 10, 7.5, 4.8, 'coral')
+    c.ellipse(10, 9, 5.5, 2.4, 'sh_l' if False else 'cream')
+    c.ellipse(11, 12, 7, 2.2, 'roof')
+    # 頭與鼻子
+    c.ellipse(18, head_y + (1 if k == 1 else 0), 3.6, 3.2, 'coral')
+    c.rect(21, head_y + (1 if k == 1 else 0), 2, 2, 'roof')
+    c.set(18, head_y - 1 + (1 if k == 1 else 0), 'ink')
+    c.set(17, head_y - 3, 'roof')  # 耳朵
+    # 尾巴
+    c.set(3, 8, 'roof')
+    c.set(2, 7, 'roof')
+    # 腳
+    legs = [(6, 0), (9, 0), (13, 0), (16, 0)] if not run else ([(5, 1), (9, -1), (13, 1), (17, -1)] if k == 2 else [(7, -1), (8, 1), (14, -1), (15, 1)])
+    for x, d in legs:
+        c.rect(x + d, 14, 2, 3, 'roof')
+    c.outline()
+    return c

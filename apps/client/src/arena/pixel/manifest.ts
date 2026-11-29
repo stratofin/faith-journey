@@ -116,6 +116,16 @@ export const PIXEL_ART = {
     "h": 32,
     "frames": 7
   },
+  "char-possessed": {
+    "w": 32,
+    "h": 32,
+    "frames": 7
+  },
+  "char-healed": {
+    "w": 32,
+    "h": 32,
+    "frames": 7
+  },
   "char-simon": {
     "w": 32,
     "h": 32,
@@ -130,6 +140,11 @@ export const PIXEL_ART = {
     "w": 32,
     "h": 40,
     "frames": 1
+  },
+  "pig": {
+    "w": 24,
+    "h": 18,
+    "frames": 4
   },
   "stick-a": {
     "w": 8,

@@ -478,6 +478,8 @@ export class ArenaSim {
   private zones: Zone[] = [];
   private rocks: Rock[] = [];
   private npcs: Npc[] = [];
+  /** 照散目標：已經照散了幾個 */
+  private purged = 0;
   /** 收拾目標：地上還沒撿起來的零碎 */
   private items: Vec[] = [];
   private pickups: { id: number; x: number; y: number }[] = [];
@@ -1379,9 +1381,15 @@ export class ArenaSim {
       const around = alive[Math.floor(this.rand() * alive.length)]!;
       let x: number;
       let y: number;
+      const o = this.objective;
       if (this.stage.escort?.throng) {
         // 特別關卡：從路兩旁的人群裡鑽出來
         ({ x, y } = this.fromCrowd(around.x, 120, 380));
+      } else if (o?.kind === 'purge') {
+        // 照散：黑影從他身上湧出來（黑影不是他，是困住他的東西）
+        const a = this.rand() * Math.PI * 2;
+        x = clamp(o.npc.x + Math.cos(a) * 30, 20, this.stage.width - 20);
+        y = clamp(o.npc.y + Math.sin(a) * 20, 20, this.stage.height - 20);
       } else {
         const angle = this.rand() * Math.PI * 2;
         const d = 300 + this.rand() * 140;
@@ -1442,6 +1450,7 @@ export class ArenaSim {
     s.hitT = 0.15;
     if (s.hp > 0) return;
     this.stats.dispelled += 1;
+    if (this.objective?.kind === 'purge') this.purged += 1;
     const owner = this.players.get(ownerId);
     if (owner) owner.run.dispelled += 1;
     if (s.cling) this.stats.lifted = (this.stats.lifted ?? 0) + 1;
@@ -1932,6 +1941,9 @@ export class ArenaSim {
       for (const g of o.groups) this.npcs.push({ id: g.id, look: 'p1', name: g.name, x: g.x, y: g.y, group: g.size, state: 'hungry', progress: 0 });
     } else if (o.kind === 'gather') {
       this.items = o.items.map((v) => ({ ...v }));
+    } else if (o.kind === 'purge') {
+      this.purged = 0;
+      if (!this.npcs.some((n) => n.id === o.npc.id)) this.npcs.push({ ...o.npc, state: 'trapped', progress: 0 });
     } else if (o.kind === 'event') {
       this.npcs.push({ ...o.npc, state: 'waiting', progress: 0 });
     }
@@ -1966,6 +1978,7 @@ export class ArenaSim {
     if (o.kind === 'reach' || o.kind === 'hold') return o.zone;
     if (o.kind === 'event') return { x: o.npc.x - 60, y: o.npc.y };
     if (o.kind === 'deliver') return o.source;
+    if (o.kind === 'purge') return { x: o.npc.x - 80, y: o.npc.y };
     return null; // 陪伴：安全點跟著耶穌走（見 stepEscort）
   }
 
@@ -2009,6 +2022,23 @@ export class ArenaSim {
       }
     } else if (o.kind === 'deliver') {
       this.stepDeliver(o, dt);
+    } else if (o.kind === 'purge') {
+      const n = this.npcs.find((x) => x.id === o.npc.id);
+      const need = this.purgeTarget(o);
+      if (n) n.progress = Math.min(1, this.purged / need);
+      if (this.purged >= need) {
+        if (n) {
+          n.state = 'rescued';
+          n.look = o.healed;
+          n.progress = 1;
+        }
+        this.stats.rescued += 1;
+        this.events.push({ type: 'rescued', npcId: o.npc.id });
+        for (const s of this.shadows) this.events.push({ type: 'dispel', x: s.x, y: s.y, kind: s.kind });
+        this.shadows = [];
+        this.events.push({ type: 'burst', x: o.npc.x, y: o.npc.y });
+        this.advanceObjective();
+      }
     } else if (o.kind === 'gather') {
       const before = this.items.length;
       this.items = this.items.filter((it) => {
@@ -2076,6 +2106,11 @@ export class ArenaSim {
     }
   }
 
+  /** 照散目標要照散幾個（困難多一半） */
+  private purgeTarget(o: Extract<ObjectiveDef, { kind: 'purge' }>): number {
+    return Math.round(o.count * (this.difficulty === 'hard' ? 1.5 : 1));
+  }
+
   // ───────── 快照 ─────────
 
   snapshot(): ArenaSnapshot {
@@ -2109,6 +2144,9 @@ export class ArenaSim {
       } else {
         target = { x: o.source.x, y: o.source.y };
       }
+    } else if (o?.kind === 'purge') {
+      progress = clamp(this.purged / this.purgeTarget(o), 0, 1);
+      target = { x: o.npc.x, y: o.npc.y };
     } else if (o?.kind === 'gather') {
       progress = 1 - this.items.length / (o.items.length || 1);
       const from = this.alive[0] ?? [...this.players.values()][0];

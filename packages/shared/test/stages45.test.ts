@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ArenaSim, DELIVER, stageLoaves, stageProdigal, STAGES, STAGE_ORDER, autoPick, autoPlay, newAutoPlayerState, EMPTY_INPUT, type Difficulty, type StageDef } from '../src/arena';
+import { ArenaSim, DELIVER, stageGerasa, stageLoaves, stageProdigal, STAGES, STAGE_ORDER, autoPick, autoPlay, newAutoPlayerState, EMPTY_INPUT, type Difficulty, type StageDef } from '../src/arena';
 
 /** 自動玩家單人玩一趟 */
 function play(stage: StageDef, difficulty: Difficulty, role: 'villager' | 'pastor' | 'apostle', seed = 5) {
@@ -25,7 +25,7 @@ function play(stage: StageDef, difficulty: Difficulty, role: 'villager' | 'pasto
 
 describe('第四章、第五章：經文與任務文字', () => {
   it('每個目標都有和合本經文（附出處）與「我們也」開頭的任務；關卡都在選單上', () => {
-    for (const stage of [stageLoaves, stageProdigal]) {
+    for (const stage of [stageGerasa, stageLoaves, stageProdigal]) {
       expect(STAGES[stage.id]).toBe(stage);
       expect(STAGE_ORDER).toContain(stage.id);
       for (const o of stage.objectives) {
@@ -80,4 +80,27 @@ describe('第五章：回家的路', () => {
     const hard = (['villager', 'pastor', 'apostle'] as const).map((role) => play(stageProdigal, 'hard', role));
     expect(hard.some((r) => r.sim.outcome === 'timeout' || r.falls >= 5)).toBe(true);
   }, 150000);
+});
+
+describe('第三章：格拉森的墳場', () => {
+  it('小黑黑從他身上湧出來；照散夠多之後，他換上穿好衣服的樣子', () => {
+    const r = play(stageGerasa, 'easy', 'apostle');
+    expect(r.sim.phase).toBe('complete');
+    const man = r.snap.npcs.find((n) => n.id === 'gerasa-man')!;
+    expect(man.look).toBe('healed');
+    expect(man.state).toBe('rescued');
+    // 豬群的經文：馬可福音 5:13
+    expect(stageGerasa.herd!.verse.reference).toBe('馬可福音 5:13');
+  }, 60000);
+
+  it('照散的時候，黑影是從他身邊冒出來的', () => {
+    const stage: StageDef = { ...stageGerasa, objectives: [stageGerasa.objectives[1]!] };
+    const sim = new ArenaSim(stage, [{ id: 'a', name: 'a', look: 'p1' }], 3, 'easy');
+    for (let i = 0; i < 40; i++) sim.step(1 / 20);
+    const o = stage.objectives[0]!;
+    if (o.kind !== 'purge') throw new Error('應該是照散');
+    const sh = sim.snapshot().shadows;
+    expect(sh.length).toBeGreaterThan(0);
+    for (const s of sh) expect(Math.hypot(s.x - o.npc.x, s.y - o.npc.y)).toBeLessThan(400);
+  });
 });

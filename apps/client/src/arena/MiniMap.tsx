@@ -20,11 +20,12 @@ function pointsOf(o: ObjectiveDef, stage: StageDef): Vec[] {
   if (o.kind === 'event') return [o.npc];
   if (o.kind === 'escort') return [stage.escort?.path[o.until] ?? stage.start];
   if (o.kind === 'deliver') return [o.source];
+  if (o.kind === 'purge') return [o.npc];
   if (o.kind === 'gather') return [o.items[0] ?? stage.start];
   return [o.zone];
 }
 
-const KIND_LABEL: Record<ObjectiveDef['kind'], string> = { reach: '抵達', rescue: '救人', event: '回應', hold: '守住', escort: '陪伴', deliver: '分餅', gather: '收拾' };
+const KIND_LABEL: Record<ObjectiveDef['kind'], string> = { reach: '抵達', rescue: '救人', event: '回應', hold: '守住', escort: '陪伴', deliver: '分餅', gather: '收拾', purge: '照散' };
 
 /**
  * 左上角任務下面的小地圖。半透明，像浮水印一樣疊在畫面上，不擋操作。
@@ -45,7 +46,7 @@ export function MiniMap({ stage, data, myId }: { stage: StageDef; data: MiniMapD
           ? `守住 ${Math.round(data.progress * 100)}%`
           : current.kind === 'escort'
             ? `這一段 ${Math.round(data.progress * 100)}%`
-            : current.kind === 'deliver' || current.kind === 'gather'
+            : current.kind === 'deliver' || current.kind === 'gather' || current.kind === 'purge'
               ? `${KIND_LABEL[current.kind]} ${Math.round(data.progress * 100)}%`
             : KIND_LABEL[current.kind];
   const escort = stage.escort;

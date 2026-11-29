@@ -32,6 +32,7 @@ def save(key: str, frames: list[Canvas]):
 for name in chars.LOOKS:
     save(f'char-{name}', chars.frames(name))
 save('cross', [chars.cross()])
+save('pig', [W.pig(k) for k in range(4)])
 save('stick-a', [chars.stick(False)])
 save('stick-b', [chars.stick(True)])
 # 黑影

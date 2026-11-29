@@ -139,7 +139,8 @@ function toHud(s: ArenaSnapshot, myId: string, stage: StageDef): Hud {
       stones: s.escort.stones,
       simon: s.escort.simon,
     },
-    caption: s.escort ? captionAt(stage, s.escort.x) : null,
+    // 豬群衝下山坡時（馬可福音 5:13），經文用文字顯示在畫面下方
+    caption: s.escort ? captionAt(stage, s.escort.x) : stage.herd && s.objective.index === stage.herd.runAt ? stage.herd.verse : null,
   };
 }
 
@@ -719,6 +720,7 @@ function GamePage({ hud, stage, online, roomCode, mode, touch, burstTap }: { hud
   }
   if (o.kind === 'deliver') tips.push('分餅和魚：走進耶穌身邊的光圈拿餅和魚（最多 4 份，頭上會顯示），走到坐著的人旁邊就會分出去。被黑影碰到會掉一份。');
   if (o.kind === 'gather') tips.push('收拾零碎：走過地上的零碎就會撿起來，全部撿完就完成。');
+  if (o.kind === 'purge') tips.push('照散：小黑黑會從他身上一直湧出來，站在他身邊把它們照散，數量到了就完成。小黑黑不是他，是困住他的東西。');
   tips.push(touch ? '移動：手指按在畫面偏左的任何地方，會出現圓盤，拖著走。' : '移動：W A S D 或方向鍵。');
   tips.push('技能一：遇到黑影自動施放。技能二：被動，一直有效（依角色：回血、跑得快或少受傷）。');
   if (mode === 'auto') tips.push('技能三：全自動模式，集滿會自己放出來。');
