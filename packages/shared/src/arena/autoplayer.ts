@@ -19,7 +19,9 @@ export function autoPlay(snap: ArenaSnapshot, id: string, state: AutoPlayerState
   const input: ArenaInput = { ...EMPTY_INPUT, fire: true };
   if (!p) return input;
   const fallen = snap.players.find((q) => q.down && q.id !== id);
-  const t = fallen ?? snap.objective.target;
+  // 穩住船：去追船上最近的黑影（站在中間打不到在旁邊繞圈的）
+  const hunt = snap.objective.kind === 'steady' && snap.shadows.length ? snap.shadows.reduce((a, b) => (Math.hypot(a.x - p.x, a.y - p.y) <= Math.hypot(b.x - p.x, b.y - p.y) ? a : b)) : null;
+  const t = fallen ?? hunt ?? snap.objective.target;
   if (t) {
     const dx = t.x - p.x;
     const dy = t.y - p.y;

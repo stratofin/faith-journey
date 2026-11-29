@@ -33,6 +33,7 @@ for name in chars.LOOKS:
     save(f'char-{name}', chars.frames(name))
 save('cross', [chars.cross()])
 save('pig', [W.pig(k) for k in range(4)])
+save('tile-deck', [W.deck()])
 save('stick-a', [chars.stick(False)])
 save('stick-b', [chars.stick(True)])
 # 黑影
@@ -43,6 +44,7 @@ save('shadow-grasp', [W.grasp(k) for k in range(3)])
 save('shadow-anxiety', [W.anxiety(k) for k in range(3)])
 save('shadow-rumination', [W.rumination(k) for k in range(3)])
 save('shadow-loneliness', [W.loneliness(k) for k in range(3)])
+save('shadow-billow', [W.billow(k) for k in range(3)])
 save('dispel', [W.dispel(k) for k in range(4)])
 # 地面
 save('tile-grass', [W.grass(v) for v in range(4)])

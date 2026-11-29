@@ -4,8 +4,8 @@
 
 import type { ArenaSnapshot, ShadowKind } from './types';
 
-const KINDS: ShadowKind[] = ['fear', 'rumor', 'apathy', 'grasp', 'anxiety', 'rumination', 'loneliness'];
-const KIND_INDEX: Record<ShadowKind, number> = { fear: 0, rumor: 1, apathy: 2, grasp: 3, anxiety: 4, rumination: 5, loneliness: 6 };
+const KINDS: ShadowKind[] = ['fear', 'rumor', 'apathy', 'grasp', 'anxiety', 'rumination', 'loneliness', 'billow'];
+const KIND_INDEX: Record<ShadowKind, number> = { fear: 0, rumor: 1, apathy: 2, grasp: 3, anxiety: 4, rumination: 5, loneliness: 6, billow: 7 };
 
 export interface PackedSnapshot extends Omit<ArenaSnapshot, 'shadows' | 'motes' | 'bolts' | 'shots'> {
   /** 版本：之後改格式時用來分辨 */

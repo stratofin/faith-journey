@@ -542,3 +542,35 @@ def pig(k: int) -> Canvas:
         c.rect(x + d, 14, 2, 3, 'roof')
     c.outline()
     return c
+
+
+# ───────── 第二章：船 ─────────
+
+def deck() -> Canvas:
+    """甲板：一條一條的木板"""
+    c = Canvas(32, 32)
+    c.rect(0, 0, 32, 32, 'wood')
+    for y in range(0, 32, 8):
+        c.rect(0, y, 32, 1, 'brown')
+        off = 0 if (y // 8) % 2 == 0 else 16
+        c.rect((off + 10) % 32, y + 1, 1, 7, 'brown')
+        c.rect((off + 26) % 32, y + 1, 1, 7, 'brown')
+        c.set((off + 4) % 32, y + 4, 'brown_d')
+    return c
+
+
+def billow(k: int) -> Canvas:
+    """風浪（第二章）：一團捲起來的暗色浪頭，上面一道白色浪花，兩隻眼睛"""
+    c = Canvas(32, 32)
+    rise = [0, -1, 0][k]
+    c.ellipse(16, 22 + rise, 13, 8, 'sh')
+    c.ellipse(20, 15 + rise, 8, 7, 'sh')
+    c.ellipse(24, 11 + rise, 4, 3, 'sh_m')
+    # 浪花
+    for x, y in ((18, 8), (21, 7), (24, 7), (27, 9), (15, 11)):
+        c.set(x, y + rise, 'cream')
+    c.rect(20, 8 + rise, 6, 1, 'cream')
+    c.rect(12, 21 + rise, 2, 1, 'eye')
+    c.rect(18, 21 + rise, 2, 1, 'eye')
+    c.outline('sh')
+    return c

@@ -44,7 +44,7 @@ import { arena, type ArenaSource } from './source';
 /** 鏡頭每秒靠近角色多少。越大跟得越緊；14 大約是落後角色十幾個單位，看得出在動又不會暈 */
 const CAMERA_FOLLOW = 14;
 /** 舊的手繪畫面沒有新的三種黑影：借用外型相近的 */
-const PAPER_SHADOW: Record<string, string> = { fear: 'fear', rumor: 'rumor', apathy: 'apathy', grasp: 'grasp', anxiety: 'fear', rumination: 'rumor', loneliness: 'apathy' };
+const PAPER_SHADOW: Record<string, string> = { fear: 'fear', rumor: 'rumor', apathy: 'apathy', grasp: 'grasp', anxiety: 'fear', rumination: 'rumor', loneliness: 'apathy', billow: 'apathy' };
 
 /** 斜俯視：地面的前後方向在畫面上被壓扁 */
 export const ISO = 0.72;

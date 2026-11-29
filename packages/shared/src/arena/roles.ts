@@ -110,7 +110,7 @@ export const ROLES: Record<RoleId, RoleDef> = {
     },
     traits: ['熟門熟路：走泥地不會變慢', '躲藏：貼著樹、石頭或房屋站著不動 1 秒，黑影就找不到你（最多 4 秒，一動就破功）', '分著吃：撿到麵包時，附近的同伴也一起恢復體力'],
     kit: {
-      light: { type: 'refuse', radius: 75, push: 110, damage: 1, cooldown: 1.3 },
+      light: { type: 'refuse', radius: 75, push: 110, damage: 1, cooldown: 0.8 },
       move: { type: 'passive', speed: 0.12, lowHpSpeed: 0.3, regen: 1, cooldown: 1 },
       burst: { type: 'gong', seconds: 3, haste: 1.35 },
       traits: { sureFooted: true, canHide: true, sharesBread: true },

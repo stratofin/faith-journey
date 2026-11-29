@@ -8,7 +8,7 @@
 // - 鏡頭的縮放 = 整數倍 × PX，所以畫面上一個像素永遠是整數個螢幕像素，不會糊、不會一格寬一格窄。
 
 import Phaser from 'phaser';
-import { ARENA, ESCORT, PALETTE, SHADOWS, SIGNALS, kitOf, type ArenaEvent, type ArenaSnapshot, type CrowdDef, type EscortDef, type EscortSnap, type NpcSnap, type Obstacle, type PlayerSnap, type StageDef } from '@faith/shared';
+import { ARENA, BOAT, ESCORT, PALETTE, SHADOWS, SIGNALS, kitOf, type ArenaEvent, type ArenaSnapshot, type CrowdDef, type EscortDef, type EscortSnap, type NpcSnap, type Obstacle, type PlayerSnap, type StageDef } from '@faith/shared';
 import { ArenaSounds } from '../../audio/arenaSounds';
 import { input } from '../../game/input/InputState';
 import { label } from '../../game/render/paper';
@@ -120,6 +120,10 @@ export class PixelArenaScene extends Phaser.Scene {
   private staticLabels: Phaser.GameObjects.Text[] = [];
   // ── 特別關卡 ──
   private jesus: Actor | null = null;
+  /** 第二章：桅桿與帆（船晃起來會傾斜；只是畫面，不晃鏡頭） */
+  private mastG: Phaser.GameObjects.Graphics | null = null;
+  /** 睡著的人（船尾的耶穌）：走完時起來 */
+  private sleepers: { sp: Phaser.GameObjects.Sprite; look: string; awake: boolean }[] = [];
   /** 山坡上的豬群（馬可福音 5:11-13）：只是畫面 */
   private pigs: { sp: Phaser.GameObjects.Sprite; x: number; y: number; delay: number }[] = [];
   private cross: Phaser.GameObjects.Image | null = null;
@@ -169,6 +173,8 @@ export class PixelArenaScene extends Phaser.Scene {
     this.pickups = new Pool(image('bread'));
     this.crumbs = new Pool(() => this.add.image(0, 0, 'bread').setScale(TEXEL * 0.6));
     this.pigs = [];
+    this.mastG = null;
+    this.sleepers = [];
     const herd = this.stage.herd;
     if (herd) {
       let seed = 51;
@@ -229,7 +235,7 @@ export class PixelArenaScene extends Phaser.Scene {
       add(`char-${look}-idle`, `char-${look}`, [0, 1], 2);
       add(`char-${look}-walk`, `char-${look}`, [2, 3, 4, 5], 9);
     }
-    for (const k of ['fear', 'rumor', 'apathy', 'grasp', 'anxiety', 'rumination', 'loneliness']) add(`shadow-${k}`, `shadow-${k}`, [0, 1, 2], 6, -1, true);
+    for (const k of ['fear', 'rumor', 'apathy', 'grasp', 'anxiety', 'rumination', 'loneliness', 'billow']) add(`shadow-${k}`, `shadow-${k}`, [0, 1, 2], 6, -1, true);
     for (const k of ['mote-0', 'mote-1', 'mote-2']) add(k, k, [0, 1], 4);
     add('dispel', 'dispel', [0, 1, 2, 3], 16, 0);
     add('campfire', 'campfire', [0, 1], 5);
@@ -286,6 +292,20 @@ export class PixelArenaScene extends Phaser.Scene {
       this.add.tileSprite(o.x - 8, o.y, (o.w + 16) * PX, o.h * PX, 'tile-water').setOrigin(0, 0).setScale(TEXEL).setDepth(1);
     }
     (rt as unknown as { render?: () => void }).render?.();
+    // 第二章：船。甲板是木板，四周一圈船身；岸邊到船之間一條跳板
+    const boat = this.stage.boat;
+    if (boat) {
+      const d = boat.deck;
+      this.add.tileSprite(500, 950, (d.x - 500) * PX, 100 * PX, 'tile-deck').setOrigin(0, 0).setScale(TEXEL).setDepth(1.1);
+      this.add.tileSprite(d.x, d.y, d.w * PX, d.h * PX, 'tile-deck').setOrigin(0, 0).setScale(TEXEL).setDepth(1.2);
+      const hull = this.add.graphics().setDepth(1.3);
+      hull.lineStyle(14, 0x5e3f2a, 1).strokeRect(d.x - 7, d.y - 7, d.w + 14, d.h + 14);
+      hull.lineStyle(4, 0x8a6446, 1).strokeRect(d.x - 2, d.y - 2, d.w + 4, d.h + 4);
+      // 船頭（左）與船尾（右）
+      hull.fillStyle(0x5e3f2a, 1).fillTriangle(d.x - 7, d.y - 7, d.x - 7, d.y + d.h + 7, d.x - 150, d.y + d.h / 2);
+      hull.fillStyle(0x6e4a32, 1).fillRect(d.x + d.w - 6, d.y - 7, 60, d.h + 14);
+      this.mastG = this.add.graphics().setDepth(d.y + d.h / 2);
+    }
     // 地圖邊界：一圈深一點的邊，讓人知道走不出去
     this.add.graphics().setDepth(2).lineStyle(8, OUTLINE, 0.25).strokeRect(0, 0, this.stage.width, this.stage.height);
   }
@@ -311,7 +331,15 @@ export class PixelArenaScene extends Phaser.Scene {
     // 只是場景的人物（例如山坡上分餅的耶穌與帶著餅和魚的孩子）
     for (const pr of this.stage.props ?? []) {
       const a = this.newActor(pr.look, pr.x, pr.y, pr.name, pr.look === 'jesus' ? '#f5d58a' : '#e8d9c0');
-      a.sprite.setFlipX(pr.facing < 0).setDepth(pr.y).play(`${charKey(pr.look)}-idle`);
+      a.sprite.setFlipX(pr.facing < 0).setDepth(pr.y);
+      if (pr.pose === 'sleep') {
+        // 枕著枕頭睡覺（馬可福音 4:38）：躺著的那一格，頭下一個小枕頭
+        a.sprite.setFrame(6);
+        this.add.graphics().setDepth(pr.y - 1).fillStyle(OUTLINE, 1).fillRect(pr.x + 14, pr.y - 14, 26, 14).fillStyle(PALETTE.cream, 1).fillRect(pr.x + 16, pr.y - 12, 22, 10);
+        this.sleepers.push({ sp: a.sprite, look: pr.look, awake: false });
+      } else {
+        a.sprite.play(`${charKey(pr.look)}-idle`);
+      }
       this.sizeLabel(a.name).setPosition(pr.x, pr.y - 30 * TEXEL - 6).setDepth(1e6 - 2);
     }
     if (this.stage.escort) {
@@ -976,6 +1004,11 @@ export class PixelArenaScene extends Phaser.Scene {
       this.fx.fillStyle(PALETTE.apricot, 0.12 + (o.kind === 'hold' ? snap.objective.progress * 0.3 : 0)).fillCircle(z.x, z.y, z.r);
     } else if (o?.kind === 'event') {
       this.fx.lineStyle(3, PALETTE.apricot, pulse + 0.2).strokeCircle(o.npc.x, o.npc.y, 55);
+    } else if (o?.kind === 'steady' && this.stage.boat) {
+      // 穩住船：甲板的外框；晃起來時變成珊瑚紅
+      const d = this.stage.boat.deck;
+      const rocking = snap.sway >= BOAT.calmSway;
+      this.fx.lineStyle(4, rocking ? PALETTE.coral : PALETTE.apricot, rocking ? pulse + 0.3 : 0.5).strokeRect(d.x - 16, d.y - 16, d.w + 32, d.h + 32);
     } else if (o?.kind === 'deliver') {
       // 拿餅和魚的地方：耶穌身邊一圈光
       const z = o.source;
@@ -986,10 +1019,49 @@ export class PixelArenaScene extends Phaser.Scene {
       this.fx.lineStyle(2, PALETTE.apricot, e.stones > 0 ? pulse + 0.25 : 0.35).strokeCircle(e.x, e.y, ESCORT.liftRange);
       this.fx.fillStyle(PALETTE.apricot, e.stones > 0 ? 0.14 : 0.05).fillCircle(e.x, e.y, ESCORT.liftRange);
     }
+    this.drawBoat(snap, now);
     if (this.beacon) {
       const holdIndex = this.stage.objectives.findIndex((x) => x.kind === 'hold');
       const lit = snap.objective.index > holdIndex || (snap.objective.index === holdIndex && snap.objective.progress > 0.02);
       this.beacon.setFrame(lit ? 1 : 0);
+    }
+  }
+
+  /** 船：桅桿與帆跟著船身傾斜；晃得厲害時，船邊打上浪花。走完時耶穌起來 */
+  private drawBoat(snap: ArenaSnapshot, now: number) {
+    const boat = this.stage.boat;
+    if (!boat || !this.mastG) return;
+    const d = boat.deck;
+    const sway = Math.min(1.2, snap.sway);
+    const tilt = Math.sin(now / 380) * sway * 0.22;
+    const g = this.mastG.clear();
+    const bx = d.x + d.w * 0.42;
+    const by = d.y + d.h / 2;
+    const tx = bx + Math.sin(tilt) * 300;
+    const ty = by - Math.cos(tilt) * 300;
+    g.lineStyle(12, 0x5e3f2a, 1).lineBetween(bx, by, tx, ty);
+    // 帆：從桅桿頂端往船尾方向張開
+    const sx = bx + Math.sin(tilt) * 120;
+    const sy = by - Math.cos(tilt) * 120;
+    g.fillStyle(PALETTE.cream, 0.95).fillTriangle(tx, ty, sx, sy, sx + 170 * Math.cos(tilt), sy + 170 * Math.sin(tilt) - 30);
+    g.lineStyle(3, OUTLINE, 0.8).strokeTriangle(tx, ty, sx, sy, sx + 170 * Math.cos(tilt), sy + 170 * Math.sin(tilt) - 30);
+    // 浪花：船晃得越厲害越多
+    if (snap.sway >= BOAT.calmSway) {
+      const n = Math.round(10 + 30 * Math.min(1, snap.sway));
+      for (let i = 0; i < n; i++) {
+        const t = ((i * 0.618 + now / 1700) % 1);
+        const top = i % 2 === 0;
+        const x = d.x + t * d.w;
+        const y = top ? d.y - 14 - ((i * 7 + Math.floor(now / 90)) % 18) : d.y + d.h + 14 + ((i * 11 + Math.floor(now / 90)) % 18);
+        this.fx.fillStyle(0xeaf6fb, 0.85).fillRect(Math.round(x / TEXEL) * TEXEL, Math.round(y / TEXEL) * TEXEL, TEXEL * 2, TEXEL * 2);
+      }
+    }
+    if (snap.phase === 'complete') {
+      for (const s of this.sleepers) {
+        if (s.awake) continue;
+        s.awake = true;
+        s.sp.play(`${charKey(s.look)}-idle`);
+      }
     }
   }
 

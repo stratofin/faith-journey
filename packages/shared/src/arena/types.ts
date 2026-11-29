@@ -37,7 +37,8 @@ export const EMPTY_INPUT: ArenaInput = { moveX: 0, moveY: 0, fire: false, dash: 
  * 被光照到會「散去」，不是被殺死。
  * grasp（小黑黑）只出現在特別關卡：不找玩家，一路往耶穌靠過去，攀在十字架上，讓他越走越重。
  */
-export type ShadowKind = 'fear' | 'rumor' | 'apathy' | 'grasp' | 'anxiety' | 'rumination' | 'loneliness';
+/** billow（風浪）只出現在第二章：又大又重，要照好幾下；一隻壓在船上，船晃得像兩隻一樣 */
+export type ShadowKind = 'fear' | 'rumor' | 'apathy' | 'grasp' | 'anxiety' | 'rumination' | 'loneliness' | 'billow';
 
 /** 黑影在畫面與文件上的名字 */
 export const SHADOW_LABELS: Record<ShadowKind, string> = {
@@ -48,6 +49,7 @@ export const SHADOW_LABELS: Record<ShadowKind, string> = {
   rumor: '謠言',
   apathy: '冷漠',
   grasp: '小黑黑',
+  billow: '風浪',
 };
 
 export interface Circle extends Vec {
@@ -102,6 +104,8 @@ export interface PropDef extends Vec {
   look: string;
   name: string;
   facing: 1 | -1;
+  /** sleep：躺著睡覺（風浪中在船尾睡著的耶穌）；走完時起來 */
+  pose?: 'sleep';
 }
 
 export type ObjectiveDef =
@@ -124,7 +128,12 @@ export type ObjectiveDef =
   /**
    * 照散：黑影從 npc 身上一直湧出來，照散 count 個（困難 ×1.5）。完成之後他換成 healed 的造型。
    */
-  | ({ kind: 'purge'; npc: NpcDef; count: number; healed: string } & ObjectiveText);
+  | ({ kind: 'purge'; npc: NpcDef; count: number; healed: string } & ObjectiveText)
+  /**
+   * 穩住船：船上的黑影超過 calmAt 個，船就會一直搖晃、把人推來推去。
+   * 船不晃的時間累積到 seconds（困難 ×1.25）就完成；晃起來時會慢慢退回去。
+   */
+  | ({ kind: 'steady'; seconds: number; calmAt: number } & ObjectiveText);
 
 /** 路旁的人（只是場景，不參與規則）。說的話在耶穌經過時冒出來 */
 export interface CrowdDef extends Vec {
@@ -205,6 +214,10 @@ export interface StageDef {
    * 同時在畫面上顯示 verse。
    */
   herd?: { x: number; y: number; count: number; runAt: number; runTo: Vec; verse: SourcedText };
+  /** 船（第二章）：甲板的範圍與船尾。船上的黑影太多，船會搖晃 */
+  boat?: { deck: Rect; stern: Vec };
+  /** 一般關卡的結尾畫面（特別關卡用 escort.ending） */
+  ending?: { title: string; verse: SourcedText; note: string };
   /**
    * 氣氛（只影響畫面）：night 夜色有多暗（0～1）、rain 下不下雨。
    * 每完成一個目標，夜色淡一些；走完時破曉。
@@ -476,6 +489,8 @@ export interface ArenaSnapshot {
   traps: TrapSnap[];
   rocks: RockSnap[];
   npcs: NpcSnap[];
+  /** 船搖晃的程度（0 不晃，1 以上晃得很厲害）；沒有船的關卡為 0 */
+  sway: number;
   /** 收拾目標：地上還沒撿起來的零碎 */
   items: Vec[];
   pickups: PickupSnap[];

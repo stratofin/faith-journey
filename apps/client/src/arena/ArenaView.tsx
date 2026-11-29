@@ -73,6 +73,8 @@ interface Hud {
   map: MiniMapData;
   /** 特別關卡：耶穌、時間、重擔 */
   escort: { timeLeft: number; progress: number; load: number; stopAt: number; resumeAt: number; stopped: boolean; stones: number; simon: boolean } | null;
+  /** 船搖晃的程度（第二章） */
+  sway: number;
   /** 特別關卡：耶穌經過有經文依據的人物時，在畫面上方顯示經文 */
   caption: SourcedText | null;
 }
@@ -140,6 +142,7 @@ function toHud(s: ArenaSnapshot, myId: string, stage: StageDef): Hud {
       simon: s.escort.simon,
     },
     // 豬群衝下山坡時（馬可福音 5:13），經文用文字顯示在畫面下方
+    sway: Math.round(s.sway * 10) / 10,
     caption: s.escort ? captionAt(stage, s.escort.x) : stage.herd && s.objective.index === stage.herd.runAt ? stage.herd.verse : null,
   };
 }
@@ -293,6 +296,14 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
                 </span>
                 <span className={`escort-load ${hud.escort.stopped ? 'stopped' : ''}`} data-testid="escort-load">
                   重擔 {hud.escort.load} / {hud.escort.stopAt}
+                </span>
+              </div>
+            )}
+            {src.stage.boat && (
+              <div className={`sway-hud ${hud.sway >= 0.5 ? 'rocking' : ''}`} data-testid="sway">
+                <span>{hud.sway >= 0.5 ? '船在搖晃' : '船很穩'}</span>
+                <span className="bar sway-bar">
+                  <i style={{ width: `${Math.min(100, (hud.sway / 1.5) * 100)}%` }} />
                 </span>
               </div>
             )}
@@ -522,7 +533,19 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
         {status === 'connected' && settlement && (
           <div className="panel-backdrop">
             <div className="panel" data-testid="settlement" data-outcome={settlement.outcome ?? ''}>
-              {settlement.outcome ? <EscortEnding outcome={settlement.outcome} stage={src.stage} /> : <h2>走完這一趟</h2>}
+              {settlement.outcome ? (
+                <EscortEnding outcome={settlement.outcome} stage={src.stage} />
+              ) : src.stage.ending ? (
+                <>
+                  <h2 data-testid="ending-title">{src.stage.ending.title}</h2>
+                  <p className="ending-scripture">
+                    「{src.stage.ending.verse.text}」<cite>{src.stage.ending.verse.reference}</cite>
+                  </p>
+                  <p className="panel-note">{src.stage.ending.note}</p>
+                </>
+              ) : (
+                <h2>走完這一趟</h2>
+              )}
               {settlement.outcome ? (
                 <div className="stats">
                   {!src.stage.escort?.walker && (
@@ -720,6 +743,7 @@ function GamePage({ hud, stage, online, roomCode, mode, touch, burstTap }: { hud
   }
   if (o.kind === 'deliver') tips.push('分餅和魚：走進耶穌身邊的光圈拿餅和魚（最多 4 份，頭上會顯示），走到坐著的人旁邊就會分出去。被黑影碰到會掉一份。');
   if (o.kind === 'gather') tips.push('收拾零碎：走過地上的零碎就會撿起來，全部撿完就完成。');
+  if (o.kind === 'steady') tips.push('穩住船：小黑黑從海裡爬上船，船上太多船就會一直搖晃，把人推來推去（衝刺時站得住）。照散船上的小黑黑，船不晃的時間累積夠了就完成。');
   if (o.kind === 'purge') tips.push('照散：小黑黑會從他身上一直湧出來，站在他身邊把它們照散，數量到了就完成。小黑黑不是他，是困住他的東西。');
   tips.push(touch ? '移動：手指按在畫面偏左的任何地方，會出現圓盤，拖著走。' : '移動：W A S D 或方向鍵。');
   tips.push('技能一：遇到黑影自動施放。技能二：被動，一直有效（依角色：回血、跑得快或少受傷）。');

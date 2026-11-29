@@ -2929,3 +2929,26 @@ html[data-layout] .arena .goal-toast {
     font-size: 11px;
   }
 }
+
+/* 第二章：船搖晃的程度 */
+.sway-hud {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 3px;
+  white-space: nowrap;
+}
+.sway-hud .sway-bar {
+  flex: 1;
+  min-width: 50px;
+}
+.sway-hud .sway-bar i {
+  background: #88af7e;
+}
+.sway-hud.rocking {
+  color: #b5513e;
+  font-weight: 700;
+}
+.sway-hud.rocking .sway-bar i {
+  background: #efa89b;
+}

@@ -108,9 +108,19 @@ export const SHADOWS: Record<ShadowKind, ShadowSpec> = {
   loneliness: { hp: 4, speed: 52, radius: 22, damage: 5 },
   /** 小黑黑（特別關卡）：不找玩家，一路往耶穌靠過去，攀在十字架上；困難時要照兩次 */
   grasp: { hp: 1, speed: 64, radius: 14, damage: 0 },
+  /** 風浪（第二章）：又大又慢，要照好幾下才散；壓在船上讓船晃得特別厲害 */
+  billow: { hp: 6, speed: 40, radius: 26, damage: 10 },
 };
 
 /** 特別關卡：陪耶穌走往各各他的路 */
+/**
+ * 船（第二章）：calmAt 預設多少個黑影開始晃；sway 低於 calmSway 算「穩住」；
+ * 晃起來時推人的速度（rockPush × 超出的程度）與來回的快慢（rockSpeed）。
+ */
+export const BOAT = { calmAt: 12, calmSway: 0.5, rockPush: 260, rockSpeed: 2.4, billowWeight: 2 } as const;
+
+const deckCenter = (d: Rect): Vec => ({ x: d.x + d.w / 2, y: d.y + d.h / 2 });
+
 /** 送食物（五餅二魚）：一次最多拿幾份、要走多近才分得到、分一份要多久 */
 export const DELIVER = { carry: 4, range: 110, giveSeconds: 0.35, dropEvery: 3 } as const;
 
@@ -480,6 +490,9 @@ export class ArenaSim {
   private npcs: Npc[] = [];
   /** 照散目標：已經照散了幾個 */
   private purged = 0;
+  /** 船搖晃的程度、穩住船累積的時間 */
+  private sway = 0;
+  private steadyT = 0;
   /** 收拾目標：地上還沒撿起來的零碎 */
   private items: Vec[] = [];
   private pickups: { id: number; x: number; y: number }[] = [];
@@ -736,6 +749,7 @@ export class ArenaSim {
     this.stepPickups();
     this.stepMotes(dt);
     this.stepBibles(dt);
+    this.stepBoat(dt);
     if (this.stage.escort) this.stepEscort(dt, this.stage.escort);
     if (this.phase !== 'playing') return; // 時間到了
     this.stepObjective(dt);
@@ -864,6 +878,11 @@ export class ArenaSim {
       const passive = this.passiveSpeed(p);
       vx = mx * ARENA.moveSpeed * slow * haste * p.mods.moveSpeed * passive;
       vy = my * ARENA.moveSpeed * slow * haste * p.mods.moveSpeed * passive;
+    }
+    // 船晃起來：被一下推向船的這一邊、一下推向那一邊（衝刺時站得住）
+    const deck = this.stage.boat?.deck;
+    if (deck && p.dashT <= 0 && this.sway > BOAT.calmSway && p.x > deck.x && p.x < deck.x + deck.w) {
+      vy += Math.sin(this.time * BOAT.rockSpeed) * (this.sway - BOAT.calmSway) * BOAT.rockPush;
     }
     const bx = p.x;
     const by = p.y;
@@ -1385,6 +1404,9 @@ export class ArenaSim {
       if (this.stage.escort?.throng) {
         // 特別關卡：從路兩旁的人群裡鑽出來
         ({ x, y } = this.fromCrowd(around.x, 120, 380));
+      } else if (this.stage.boat) {
+        // 船：黑影從船邊的海裡爬上來
+        ({ x, y } = this.fromSea(this.stage.boat.deck));
       } else if (o?.kind === 'purge') {
         // 照散：黑影從他身上湧出來（黑影不是他，是困住他的東西）
         const a = this.rand() * Math.PI * 2;
@@ -1941,6 +1963,8 @@ export class ArenaSim {
       for (const g of o.groups) this.npcs.push({ id: g.id, look: 'p1', name: g.name, x: g.x, y: g.y, group: g.size, state: 'hungry', progress: 0 });
     } else if (o.kind === 'gather') {
       this.items = o.items.map((v) => ({ ...v }));
+    } else if (o.kind === 'steady') {
+      this.steadyT = 0;
     } else if (o.kind === 'purge') {
       this.purged = 0;
       if (!this.npcs.some((n) => n.id === o.npc.id)) this.npcs.push({ ...o.npc, state: 'trapped', progress: 0 });
@@ -1963,6 +1987,9 @@ export class ArenaSim {
       this.phase = 'complete';
       if (this.stage.escort) this.outcome = 'arrived'; // 只有特別關卡有「結束的方式」
       this.stones = [];
+      // 第二章：耶穌醒了，斥責風浪（馬可福音 4:39）——風浪和剩下的小黑黑一起散去，光從船尾出來
+      if (this.stage.boat) this.events.push({ type: 'burst', x: this.stage.boat.stern.x, y: this.stage.boat.stern.y });
+      for (const sh of this.shadows) this.events.push({ type: 'dispel', x: sh.x, y: sh.y, kind: sh.kind });
       this.shadows = [];
       this.shots = [];
       this.waves = [];
@@ -1979,6 +2006,7 @@ export class ArenaSim {
     if (o.kind === 'event') return { x: o.npc.x - 60, y: o.npc.y };
     if (o.kind === 'deliver') return o.source;
     if (o.kind === 'purge') return { x: o.npc.x - 80, y: o.npc.y };
+    if (o.kind === 'steady' && this.stage.boat) return deckCenter(this.stage.boat.deck);
     return null; // 陪伴：安全點跟著耶穌走（見 stepEscort）
   }
 
@@ -2022,6 +2050,11 @@ export class ArenaSim {
       }
     } else if (o.kind === 'deliver') {
       this.stepDeliver(o, dt);
+    } else if (o.kind === 'steady') {
+      // 船不晃的時候累積；晃起來時慢慢退回去
+      if (this.sway < BOAT.calmSway) this.steadyT += dt;
+      else this.steadyT = Math.max(0, this.steadyT - dt * 0.5);
+      if (this.steadyT >= this.steadyTarget(o)) this.advanceObjective();
     } else if (o.kind === 'purge') {
       const n = this.npcs.find((x) => x.id === o.npc.id);
       const need = this.purgeTarget(o);
@@ -2106,6 +2139,41 @@ export class ArenaSim {
     }
   }
 
+  /** 穩住船要穩多久（困難多四分之一） */
+  private steadyTarget(o: Extract<ObjectiveDef, { kind: 'steady' }>): number {
+    return o.seconds * (this.difficulty === 'hard' ? 1.25 : 1);
+  }
+
+  /**
+   * 船：甲板上的黑影越多，船晃得越厲害（第二章，馬可福音 4:37）。
+   * 晃起來時，船上的人被一下推向這邊、一下推向那邊。
+   */
+  private stepBoat(dt: number) {
+    const boat = this.stage.boat;
+    if (!boat) return;
+    const d = boat.deck;
+    // 風浪一隻抵兩隻
+    const onDeck = this.shadows.filter((s) => s.x > d.x - 10 && s.x < d.x + d.w + 10 && s.y > d.y - 10 && s.y < d.y + d.h + 10).reduce((n, s) => n + (s.kind === 'billow' ? BOAT.billowWeight : 1), 0);
+    const o = this.objective;
+    // 困難：黑影爬上來得快很多，能承受的數量也放大一些（但比例上還是比較難穩住）
+    const calmAt = (o?.kind === 'steady' ? o.calmAt : BOAT.calmAt) * (this.difficulty === 'hard' ? 1.5 : 1);
+    const target = clamp(onDeck / calmAt, 0, 1.5);
+    this.sway += (target - this.sway) * (1 - Math.exp(-dt * 2));
+  }
+
+  /** 船邊的海上一點：黑影從那裡爬上船 */
+  private fromSea(d: Rect): Vec {
+    const side = Math.floor(this.rand() * 4);
+    const off = 60 + this.rand() * 140;
+    const t = this.rand();
+    const p =
+      side === 0 ? { x: d.x + t * d.w, y: d.y - off }
+      : side === 1 ? { x: d.x + t * d.w, y: d.y + d.h + off }
+      : side === 2 ? { x: d.x - off, y: d.y + t * d.h }
+      : { x: d.x + d.w + off, y: d.y + t * d.h };
+    return { x: clamp(p.x, 20, this.stage.width - 20), y: clamp(p.y, 20, this.stage.height - 20) };
+  }
+
   /** 照散目標要照散幾個（困難多一半） */
   private purgeTarget(o: Extract<ObjectiveDef, { kind: 'purge' }>): number {
     return Math.round(o.count * (this.difficulty === 'hard' ? 1.5 : 1));
@@ -2144,6 +2212,9 @@ export class ArenaSim {
       } else {
         target = { x: o.source.x, y: o.source.y };
       }
+    } else if (o?.kind === 'steady') {
+      progress = clamp(this.steadyT / this.steadyTarget(o), 0, 1);
+      target = this.stage.boat ? deckCenter(this.stage.boat.deck) : null;
     } else if (o?.kind === 'purge') {
       progress = clamp(this.purged / this.purgeTarget(o), 0, 1);
       target = { x: o.npc.x, y: o.npc.y };
@@ -2230,6 +2301,7 @@ export class ArenaSim {
       rocks: this.rocks.map((k) => ({ id: k.id, x: r(k.x), y: r(k.y), t: Math.round(k.t * 100) / 100 })),
       npcs: this.npcs.map((n) => ({ id: n.id, look: n.look, name: n.name ?? '村民', x: n.x, y: n.y, state: n.state, progress: Math.round(n.progress * 100) / 100, ...(n.group ? { group: n.group } : {}) })),
       items: this.items.map((it) => ({ x: r(it.x), y: r(it.y) })),
+      sway: this.phase === 'complete' ? 0 : Math.round(this.sway * 100) / 100,
       pickups: this.pickups.map((b) => ({ id: b.id, x: r(b.x), y: r(b.y) })),
       bibles: this.bibles.map((b) => ({ id: b.id, x: r(b.x), y: r(b.y), left: Math.round((b.life / ARENA.bibleLife) * 100) / 100 })),
       stats: { ...this.stats, seconds: r(this.time) },

@@ -146,6 +146,11 @@ export const PIXEL_ART = {
     "h": 18,
     "frames": 4
   },
+  "tile-deck": {
+    "w": 32,
+    "h": 32,
+    "frames": 1
+  },
   "stick-a": {
     "w": 8,
     "h": 16,
@@ -187,6 +192,11 @@ export const PIXEL_ART = {
     "frames": 3
   },
   "shadow-loneliness": {
+    "w": 32,
+    "h": 32,
+    "frames": 3
+  },
+  "shadow-billow": {
     "w": 32,
     "h": 32,
     "frames": 3

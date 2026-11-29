@@ -1,4 +1,4 @@
-// 第三章「格拉森的墳場」、第四章「草地上的五餅二魚」與第五章「回家的路」。
+// 第二章「風浪中的船」、第三章「格拉森的墳場」、第四章「草地上的五餅二魚」與第五章「回家的路」。
 // 經文一律用和合本原文並附出處；其餘對白標為創作內容（見 docs/CONTENT-RULES.md）。
 
 import type { GroupDef, StageDef, Vec } from './types';
@@ -347,4 +347,69 @@ export const stageGerasa: StageDef = {
       spawn: { kinds: ['fear', 'rumor', 'apathy', 'rumination'], every: 0.7, max: 34 },
     },
   ],
+};
+
+// ───────── 第二章：風浪中的船（馬可福音 4:35-41） ─────────
+
+/** 船的甲板：玩家在上面；四周是湖 */
+const DECK = { x: 900, y: 720, w: 2400, h: 560 };
+const STERN = { x: 3180, y: 1000 };
+
+export const stageStorm: StageDef = {
+  id: 'storm',
+  title: '第二章：風浪中的船',
+  blurb: '暴風來了，小黑黑一直爬上船。穩住船，再到船尾去找耶穌。',
+  mood: { night: 0.75, rain: true },
+  width: 4000,
+  height: 2000,
+  start: { x: 300, y: 1000 },
+  boat: { deck: DECK, stern: STERN },
+  props: [{ look: 'jesus', name: '耶穌（在船尾睡覺）', x: STERN.x, y: STERN.y, facing: -1, pose: 'sleep' }],
+  obstacles: [
+    // 湖：船的四周都是水；岸邊到船之間只有一條窄窄的跳板
+    { kind: 'water', x: 500, y: 0, w: 3500, h: DECK.y },
+    { kind: 'water', x: 500, y: DECK.y + DECK.h, w: 3500, h: 2000 - DECK.y - DECK.h },
+    { kind: 'water', x: DECK.x + DECK.w, y: DECK.y, w: 4000 - DECK.x - DECK.w, h: DECK.h },
+    { kind: 'water', x: 500, y: DECK.y, w: DECK.x - 500, h: 950 - DECK.y },
+    { kind: 'water', x: 500, y: 1050, w: DECK.x - 500, h: DECK.y + DECK.h - 1050 },
+    // 岸邊
+    { kind: 'tree', x: 120, y: 520, w: 46, h: 40 },
+    { kind: 'rock', x: 200, y: 1400, w: 80, h: 56 },
+    { kind: 'palm', x: 360, y: 700, w: 40, h: 40 },
+  ],
+  traps: [],
+  pickups: [
+    { x: 1500, y: 860 },
+    { x: 2300, y: 1140 },
+    { x: 2900, y: 860 },
+  ],
+  objectives: [
+    {
+      kind: 'reach',
+      jesus: { source: 'scripture', reference: '馬可福音 4:35', text: '當那天晚上，耶穌對門徒說：我們渡到那邊去罷。' },
+      text: '我們也上船：跟著耶穌渡到湖的那一邊',
+      zone: { x: 1250, y: 1000, r: 110 },
+      spawn: { kinds: ['anxiety', 'loneliness'], every: 10, max: 3 },
+    },
+    {
+      kind: 'steady',
+      jesus: { source: 'scripture', reference: '馬可福音 4:37', text: '忽然起了暴風，波浪打入船內，甚至船要滿了水。' },
+      text: '我們也穩住船：照散爬上船的小黑黑，別讓它們把船壓得一直晃',
+      seconds: 90,
+      calmAt: 46,
+      spawn: { kinds: ['anxiety', 'anxiety', 'rumination', 'loneliness', 'rumination', 'billow'], every: 8, max: 6 },
+    },
+    {
+      kind: 'reach',
+      jesus: { source: 'scripture', reference: '馬可福音 4:38', text: '耶穌在船尾上，枕著枕頭睡覺。門徒叫醒了他，說：夫子！我們喪命，你不顧麼？' },
+      text: '我們也去找耶穌：穿過搖晃的船，到船尾叫醒他',
+      zone: { x: STERN.x - 60, y: STERN.y, r: 80 },
+      spawn: { kinds: ['fear', 'billow', 'rumor', 'anxiety'], every: 6, max: 6 },
+    },
+  ],
+  ending: {
+    title: '大大的平靜了',
+    verse: { source: 'scripture', reference: '馬可福音 4:39', text: '耶穌醒了，斥責風，向海說：住了罷！靜了罷！風就止住，大大的平靜了。' },
+    note: '耶穌對他們說：為甚麼膽怯？你們還沒有信心麼？（馬可福音 4:40）',
+  },
 };

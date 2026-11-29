@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { ArenaSim, DELIVER, stageGerasa, stageLoaves, stageProdigal, STAGES, STAGE_ORDER, autoPick, autoPlay, newAutoPlayerState, EMPTY_INPUT, type Difficulty, type StageDef } from '../src/arena';
+import { ArenaSim, DELIVER, stageGerasa, stageLoaves, stageProdigal, stageStorm, STAGES, STAGE_ORDER, autoPick, autoPlay, newAutoPlayerState, EMPTY_INPUT, type Difficulty, type StageDef } from '../src/arena';
 
 /** 自動玩家單人玩一趟 */
-function play(stage: StageDef, difficulty: Difficulty, role: 'villager' | 'pastor' | 'apostle', seed = 5) {
+function play(stage: StageDef, difficulty: Difficulty, role: 'villager' | 'pastor' | 'apostle' | 'teacher', seed = 5, minutes = 15) {
   const sim = new ArenaSim(stage, [{ id: 'a', name: 'a', look: 'p1', role, mode: 'assist' }], seed, difficulty);
   const st = newAutoPlayerState();
   let falls = 0;
   let was = false;
-  for (let t = 0; t < 20 * 60 * 15 && sim.phase !== 'complete'; t++) {
+  for (let t = 0; t < 20 * 60 * minutes && sim.phase !== 'complete'; t++) {
     const s = sim.snapshot();
     if (s.phase === 'event') sim.resolveEvent('listen');
     const k = autoPick(s, 'a');
@@ -25,7 +25,7 @@ function play(stage: StageDef, difficulty: Difficulty, role: 'villager' | 'pasto
 
 describe('第四章、第五章：經文與任務文字', () => {
   it('每個目標都有和合本經文（附出處）與「我們也」開頭的任務；關卡都在選單上', () => {
-    for (const stage of [stageGerasa, stageLoaves, stageProdigal]) {
+    for (const stage of [stageStorm, stageGerasa, stageLoaves, stageProdigal]) {
       expect(STAGES[stage.id]).toBe(stage);
       expect(STAGE_ORDER).toContain(stage.id);
       for (const o of stage.objectives) {
@@ -103,4 +103,33 @@ describe('第三章：格拉森的墳場', () => {
     expect(sh.length).toBeGreaterThan(0);
     for (const s of sh) expect(Math.hypot(s.x - o.npc.x, s.y - o.npc.y)).toBeLessThan(400);
   });
+});
+
+describe('第二章：風浪中的船', () => {
+  it('船上的黑影越多，船晃得越厲害；晃起來時站在甲板上的人會被推動', () => {
+    const stage: StageDef = { ...stageStorm, objectives: [{ ...stageStorm.objectives[1]!, spawn: undefined }] };
+    const sim = new ArenaSim(stage, [{ id: 'a', name: 'a', look: 'p1' }], 1, 'easy');
+    const d = stage.boat!.deck;
+    const me = () => (sim as unknown as { players: Map<string, { x: number; y: number }> }).players.get('a')!;
+    Object.assign(me(), { x: d.x + 200, y: d.y + d.h / 2 });
+    for (let i = 0; i < 60; i++) sim.spawnShadow('billow', d.x + 1200 + (i % 10) * 60, d.y + 60 + Math.floor(i / 10) * 70);
+    const ys: number[] = [];
+    for (let i = 0; i < 60; i++) {
+      sim.step(1 / 20);
+      ys.push(me().y);
+    }
+    expect(sim.snapshot().sway).toBeGreaterThan(1);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(30);
+    expect(sim.snapshot().objective.progress).toBe(0);
+  });
+
+  it('自動玩家單人：簡單穩得住船、叫醒耶穌；過關時剩下的風浪和小黑黑一起散去', () => {
+    for (const role of ['teacher', 'pastor', 'apostle'] as const) {
+      const r = play(stageStorm, 'easy', role, 5, 6);
+      expect(r.sim.phase).toBe('complete');
+      expect(r.snap.shadows).toHaveLength(0);
+      expect(r.snap.sway).toBe(0);
+    }
+    expect(stageStorm.ending!.verse.reference).toBe('馬可福音 4:39');
+  }, 120000);
 });
