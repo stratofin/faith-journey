@@ -20,7 +20,7 @@
 | 大量黑影 | `sim.ts` 的 `HORDE`（上限簡單 180、困難 300，多人最多 360；時間越久越密；到上限時收回最遠的）、`separateShadows`；`grid.ts` 空間網格 | 300 隻黑影、3 人時每一步約 0.9 ms |
 | 精簡快照 | `shared/arena/snapshotCodec.ts`（黑影、光點、暗球、尋路的光改成整數陣列） | `test/codec.test.ts`：來回一致；300 隻黑影時 22 KB → 6.5 KB |
 | 伺服器 | `ArenaRoom`：送精簡快照、`mode`、`upgrade` 訊息（都先驗證） | `npm run smoke:arena` 全部通過（含操作模式、升級） |
-| 點陣畫面 | `client/arena/pixel/PixelArenaScene.ts`；`createGame` 預設用它，網址加 `?render=paper` 切回舊畫面 | 瀏覽器實測：第一章（電腦 1280×720、1440×900）、特別關卡（手機橫拿 844×390）都畫得出來、沒有錯誤；升級卡出現、按 1 選擇後繼續 |
+| 點陣畫面 | `client/arena/pixel/PixelArenaScene.ts`；`createGame` 用它（舊的手繪畫面已移除） | 瀏覽器實測：第一章（電腦 1280×720、1440×900）、特別關卡（手機橫拿 844×390）都畫得出來、沒有錯誤；升級卡出現、按 1 選擇後繼續 |
 | 像素美術 | `tools/art/pixel/`（`palette.py`、`canvas.py`、`chars.py`、`world.py`、`build.py`）→ `public/pixel/*.png`、`arena/pixel/manifest.ts`；總覽圖 `tools/art/pixel/preview/overview.png` | 60 張圖 |
 | 介面 | `ModeSwitch`（設定面板最上面）、`LevelUpCard`（單人置中、連線放下方；電腦按 1 2 3）、`LoadoutRow`、畫面最上緣的光點條；輔助模式只剩晨光按鈕，全自動只顯示集氣 | 型別檢查、建置通過 |
 
@@ -202,3 +202,14 @@
 - 結算：沒有「帶回」任務的關卡（第二章）不再顯示「帶回 0 人」。
 - 旅人圖卡：第四章分出去的餅和魚也算進個人紀錄（新類型「把餅和魚一份一份送到」）。
 - 往各各他的路：人群不再站到房子、樹的上面；在人群裡散去的黑影，光點與麵包落回路上；聖經不會掉進人群裡。
+
+## 2026-12-01（之二）：困難的失敗條件與其他調整
+
+- **困難：全隊倒下第 3 次就失敗**（`HARD_FALL_LIMIT`，所有關卡）。左上顯示三顆菱形「機會」；結算顯示「這一趟沒能走完」，
+  單人可以「再試一次」（同樣的關卡、難度、角色）。失敗時不破曉、經驗較少（扶起的隊友仍然算數）。`ArenaOutcome` 多了 `failed`。
+- 第二章：村民的「拒絕」把黑影推出船外，黑影就掉進海裡散去。
+- 第四章：黑影數量大約減半（這一關定位是比較輕快的中場）。
+- 新玩法第一次遇到時（每台裝置一次），畫面下方跳出「怎麼玩」說明：穩住船、照散、分餅、收拾、陪浪子回家。
+- 第二章：風浪平靜後，名牌從「耶穌（在船尾睡覺）」改回「耶穌」。
+- 移除舊的手繪畫面（`?render=paper`、`arena/ArenaScene.ts`）；畫面只剩點陣版。
+- 新增 `apps/server/scripts/smoke-stages.ts`（`npm run smoke:stages -w @faith/server`）：第二～五章與特別關卡逐一在連線狀態從開房玩到結算。

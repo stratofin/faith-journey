@@ -1,7 +1,7 @@
 // 生存關卡的模擬（純邏輯，不含任何畫面）。
 // 單人時在手機上直接跑；連線時在伺服器跑，結果以快照送給每個人。兩邊是同一份程式。
 
-import type {
+import type { ArenaOutcome,
   Difficulty,
   ArenaEvent,
   ArenaInput,
@@ -407,6 +407,8 @@ export const HORDE = {
 } as const;
 
 export const DEFAULT_DIFFICULTY: Difficulty = 'easy';
+/** 困難模式：全隊倒下第幾次就失敗、要重來 */
+export const HARD_FALL_LIMIT = 3;
 export const isDifficulty = (v: unknown): v is Difficulty => v === 'easy' || v === 'hard';
 
 /**
@@ -521,7 +523,7 @@ export class ArenaSim {
   readonly choices: Record<string, string> = {};
   readonly stats: ArenaStats = { dispelled: 0, rescued: 0, falls: 0, revives: 0, seconds: 0 };
   /** 結束的方式（特別關卡：走到了，或時間到了） */
-  outcome: 'arrived' | 'timeout' | null = null;
+  outcome: ArenaOutcome = null;
 
   // ───── 特別關卡：耶穌走的路 ─────
   /** 路上每個路點距起點多遠 */
@@ -919,8 +921,12 @@ export class ArenaSim {
           this.damageShadow(s, light.damage + this.markBonus(s), p.id);
           const ux = d > 1 ? (s.x - p.x) / d : 1;
           const uy = d > 1 ? (s.y - p.y) / d : 0;
+          const deck = this.stage.boat?.deck;
+          const onDeck = deck && inRect(s, deck, 0);
           s.x = clamp(s.x + ux * light.push, 10, this.stage.width - 10);
           s.y = clamp(s.y + uy * light.push, 10, this.stage.height - 10);
+          // 第二章：從船上被推出船外，就掉進海裡散去
+          if (onDeck && s.hp > 0 && !inRect(s, deck, 0)) this.damageShadow(s, s.hp, p.id);
         }
         this.shots = this.shots.filter((shot) => dist(shot, p) > light.radius);
         this.blockStones((st) => dist(st, p) <= light.radius, p.id);
@@ -1350,6 +1356,12 @@ export class ArenaSim {
       if (this.allDownT >= ARENA.respawnSeconds) {
         this.allDownT = 0;
         this.stats.falls += 1;
+        // 困難：全隊倒下到上限，這一趟就失敗（要重來）
+        const limit = this.fallLimit;
+        if (limit !== null && this.stats.falls >= limit) {
+          this.finish('failed');
+          return;
+        }
         all.forEach((p, i) => {
           p.down = false;
           p.hp = ARENA.respawnHp;
@@ -1932,7 +1944,12 @@ export class ArenaSim {
   }
 
   /** 結束這一趟 */
-  private finish(outcome: 'arrived' | 'timeout') {
+  /** 困難模式最多能全隊倒下幾次（第幾次就失敗）；簡單沒有上限 */
+  get fallLimit(): number | null {
+    return this.difficulty === 'hard' ? HARD_FALL_LIMIT : null;
+  }
+
+  private finish(outcome: 'arrived' | 'timeout' | 'failed') {
     this.phase = 'complete';
     this.outcome = outcome;
     this.shadows = [];
@@ -2322,6 +2339,7 @@ export class ArenaSim {
       stats: { ...this.stats, seconds: r(this.time) },
       escort: this.escortSnap(),
       outcome: this.outcome,
+      fallsLeft: this.fallLimit === null ? null : Math.max(0, this.fallLimit - this.stats.falls),
     };
   }
 

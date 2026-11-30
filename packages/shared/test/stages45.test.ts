@@ -78,7 +78,7 @@ describe('第五章：回家的路', () => {
       expect(r.sim.outcome).toBe('arrived');
     }
     const hard = (['villager', 'pastor', 'apostle'] as const).map((role) => play(stageProdigal, 'hard', role));
-    expect(hard.some((r) => r.sim.outcome === 'timeout' || r.falls >= 5)).toBe(true);
+    expect(hard.some((r) => r.sim.outcome !== 'arrived' || r.falls >= 3)).toBe(true);
   }, 150000);
 });
 

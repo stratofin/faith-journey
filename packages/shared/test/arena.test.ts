@@ -101,12 +101,23 @@ const run = (sim: ArenaSim, seconds: number, each?: () => void) => {
 
 describe('生存關卡：規則', () => {
   it('黑影碰到人會扣體力；體力歸零就倒下', () => {
-    const sim = new ArenaSim(yard({ objectives: [{ kind: 'reach', text: '', jesus: J, zone: { x: 950, y: 950, r: 20 }, spawn: { kinds: ['fear'], every: 0.4, max: 12 } }] }), [me], 1, 'hard');
+    const sim = new ArenaSim(yard({ objectives: [{ kind: 'reach', text: '', jesus: J, zone: { x: 950, y: 950, r: 20 }, spawn: { kinds: ['fear'], every: 0.4, max: 12 } }] }), [me], 1, 'easy');
     run(sim, 60);
     const p = sim.snapshot().players[0]!;
-    // 單人倒下後會回到安全點重來
+    // 單人倒下後會回到安全點重來（簡單沒有次數上限）
     expect(sim.stats.falls).toBeGreaterThan(0);
     expect(p.hp).toBeGreaterThan(0);
+    expect(sim.snapshot().fallsLeft).toBeNull();
+  });
+
+  it('困難：全隊倒下第 3 次就失敗，這一趟結束（要重來）', () => {
+    const sim = new ArenaSim(yard({ objectives: [{ kind: 'reach', text: '', jesus: J, zone: { x: 950, y: 950, r: 20 }, spawn: { kinds: ['fear'], every: 0.4, max: 12 } }] }), [me], 1, 'hard');
+    expect(sim.snapshot().fallsLeft).toBe(3);
+    run(sim, 240);
+    expect(sim.stats.falls).toBe(3);
+    expect(sim.phase).toBe('complete');
+    expect(sim.outcome).toBe('failed');
+    expect(sim.snapshot().fallsLeft).toBe(0);
   });
 
   it('提燈照向背後一片寬三角形：範圍內的黑影都被照到，前方的、太遠的照不到', () => {

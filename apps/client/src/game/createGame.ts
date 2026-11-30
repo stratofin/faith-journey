@@ -1,13 +1,11 @@
 import Phaser from 'phaser';
 import { PALETTE } from '@faith/shared';
-import { ArenaScene } from '../arena/ArenaScene';
 import { PixelArenaScene } from '../arena/pixel/PixelArenaScene';
 import { OnlineScene } from './scenes/OnlineScene';
 import { TutorialScene } from './scenes/TutorialScene';
 
-/** 生存關卡預設用點陣畫面；網址加 ?render=paper 可以切回舊的手繪畫面比對（過渡期用） */
-const usePaper = () => new URLSearchParams(location.search).get('render') === 'paper';
-const SCENES = { arena: ArenaScene, tutorial: TutorialScene, online: OnlineScene };
+/** 生存關卡用點陣畫面（舊的手繪畫面 2026-12-01 移除） */
+const SCENES = { arena: PixelArenaScene, tutorial: TutorialScene, online: OnlineScene };
 
 /** 畫布的實際像素倍率。手機螢幕多半是 2–3 倍，超過 2 倍對這種畫風差異不大，但會明顯變慢。 */
 const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 2);
@@ -30,7 +28,7 @@ export function createGame(parent: HTMLElement, scene: keyof typeof SCENES): Pha
     },
     // 觸控操作由 React 介面層處理，Phaser 只需要鍵盤
     input: { keyboard: true, mouse: false, touch: false },
-    scene: [scene === 'arena' && !usePaper() ? PixelArenaScene : SCENES[scene]],
+    scene: [SCENES[scene]],
   });
 
   const resize = () => game.scale.resize(Math.round(parent.clientWidth * ratio), Math.round(parent.clientHeight * ratio));

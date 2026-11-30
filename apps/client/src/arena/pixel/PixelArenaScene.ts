@@ -125,7 +125,7 @@ export class PixelArenaScene extends Phaser.Scene {
   /** 第二章：桅桿與帆（船晃起來會傾斜；只是畫面，不晃鏡頭） */
   private mastG: Phaser.GameObjects.Graphics | null = null;
   /** 睡著的人（船尾的耶穌）：走完時起來 */
-  private sleepers: { sp: Phaser.GameObjects.Sprite; look: string; awake: boolean }[] = [];
+  private sleepers: { sp: Phaser.GameObjects.Sprite; name: Phaser.GameObjects.Text; label: string; look: string; awake: boolean }[] = [];
   /** 山坡上的豬群（馬可福音 5:11-13）：只是畫面 */
   private pigs: { sp: Phaser.GameObjects.Sprite; x: number; y: number; delay: number }[] = [];
   private cross: Phaser.GameObjects.Image | null = null;
@@ -338,7 +338,8 @@ export class PixelArenaScene extends Phaser.Scene {
         // 枕著枕頭睡覺（馬可福音 4:38）：躺著的那一格，頭下一個小枕頭
         a.sprite.setFrame(6);
         this.add.graphics().setDepth(pr.y - 1).fillStyle(OUTLINE, 1).fillRect(pr.x + 14, pr.y - 14, 26, 14).fillStyle(PALETTE.cream, 1).fillRect(pr.x + 16, pr.y - 12, 22, 10);
-        this.sleepers.push({ sp: a.sprite, look: pr.look, awake: false });
+        // 醒來之後名牌去掉括號裡的「在船尾睡覺」
+        this.sleepers.push({ sp: a.sprite, name: a.name, label: pr.name.replace(/（.*）/, ''), look: pr.look, awake: false });
       } else {
         a.sprite.play(`${charKey(pr.look)}-idle`);
       }
@@ -558,7 +559,8 @@ export class PixelArenaScene extends Phaser.Scene {
     const mood = this.stage.mood;
     if (!mood) return;
     const dt = deltaMs / 1000;
-    const done = snap.phase === 'complete';
+    // 走完才破曉；困難失敗（倒下太多次）時維持原本的夜色
+    const done = snap.phase === 'complete' && snap.outcome !== 'failed';
     // 每完成一個目標，夜色淡一些；走完時破曉（幾秒內亮起來）
     const target = done ? 0 : mood.night * (1 - (0.55 * snap.objective.index) / Math.max(1, snap.objective.total));
     this.night += (target - this.night) * (1 - Math.exp(-dt * (done ? 0.8 : 1.2)));
@@ -1064,6 +1066,7 @@ export class PixelArenaScene extends Phaser.Scene {
         if (s.awake) continue;
         s.awake = true;
         s.sp.play(`${charKey(s.look)}-idle`);
+        this.sizeLabel(s.name.setText(s.label));
       }
     }
   }

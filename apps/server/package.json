@@ -8,7 +8,8 @@
     "start": "tsx src/index.ts",
     "smoke": "tsx scripts/smoke.ts",
     "typecheck": "tsc -p tsconfig.json",
-    "smoke:arena": "tsx scripts/smoke-arena.ts"
+    "smoke:arena": "tsx scripts/smoke-arena.ts",
+    "smoke:stages": "tsx scripts/smoke-stages.ts"
   },
   "dependencies": {
     "@colyseus/schema": "^5.0.48",

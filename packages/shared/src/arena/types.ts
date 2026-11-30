@@ -13,6 +13,12 @@ export interface Vec {
   y: number;
 }
 
+/**
+ * 一趟怎麼結束：arrived 特別關卡走到了；timeout 特別關卡時間到；
+ * failed 困難模式全隊倒下太多次（要重來）；null 一般關卡走完。
+ */
+export type ArenaOutcome = 'arrived' | 'timeout' | 'failed' | null;
+
 /** 難度：簡單、困難 */
 export type Difficulty = 'easy' | 'hard';
 
@@ -499,7 +505,9 @@ export interface ArenaSnapshot {
   /** 特別關卡才有 */
   escort: EscortSnap | null;
   /** 結束的方式：arrived 走到了；timeout 時間到了（只有限時的關卡會有） */
-  outcome: 'arrived' | 'timeout' | null;
+  outcome: ArenaOutcome;
+  /** 困難模式：還有幾次全隊倒下的機會（用完就失敗、要重來）；簡單為 null */
+  fallsLeft: number | null;
 }
 
 /** 一次性的事件（音效、特效、介面提示用） */

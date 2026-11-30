@@ -3,7 +3,7 @@
 
 import { emptyEkklesia, growDimension, type EkklesiaProgress } from '../ekklesia';
 import { MAX_XP_PER_RUN } from '../growth';
-import type { ArenaStats } from './types';
+import type { ArenaOutcome, ArenaStats } from './types';
 
 export interface ArenaResult {
   xp: number;
@@ -14,7 +14,15 @@ export interface ArenaResult {
  * 經驗來自「完成使命、救了人、扶起隊友」，不來自驅散了多少黑影——
  * 這個遊戲獎勵的是把人帶回來，不是打倒了多少東西。
  */
-export function computeArenaResult(stats: ArenaStats, playerCount: number, answeredEvents: number, outcome: 'arrived' | 'timeout' | null = null): ArenaResult {
+export function computeArenaResult(stats: ArenaStats, playerCount: number, answeredEvents: number, outcome: ArenaOutcome = null): ArenaResult {
+  // 困難模式倒下太多次：這一趟沒走完。經驗少一些，但陪過、扶過的仍然算數
+  if (outcome === 'failed') {
+    const xp = Math.min(MAX_XP_PER_RUN, 20 + stats.rescued * 10 + stats.revives * 10 + (stats.lifted ?? 0) + (stats.blocked ?? 0));
+    let ekklesia = emptyEkklesia();
+    if (playerCount > 1) ekklesia = growDimension(ekklesia, 'teamwork', stats.revives > 0 ? 2 : 1);
+    if (stats.rescued > 0) ekklesia = growDimension(ekklesia, 'care');
+    return { xp, ekklesia };
+  }
   // 特別關卡（陪耶穌走往各各他的路）：沒有救人與事件，看的是一路陪在他身邊
   if (stats.blocked !== undefined || stats.lifted !== undefined) return escortResult(stats, playerCount, outcome);
   // 五餅二魚：每餵飽一幫人（約 10 人）算一次照顧
@@ -37,7 +45,7 @@ export function computeArenaResult(stats: ArenaStats, playerCount: number, answe
  * 特別關卡的結算。經驗來自「陪伴」：替他擋下的石頭、從十字架上清掉的重擔、扶起隊友。
  * 時間到了沒有走到終點，經驗少一些，但不是零——陪著走過的路仍然算數。
  */
-function escortResult(stats: ArenaStats, playerCount: number, outcome: 'arrived' | 'timeout' | null): ArenaResult {
+function escortResult(stats: ArenaStats, playerCount: number, outcome: ArenaOutcome): ArenaResult {
   const arrived = outcome !== 'timeout';
   const base = arrived ? 60 : 30;
   const xp = Math.min(MAX_XP_PER_RUN, base + (stats.blocked ?? 0) * 2 + (stats.lifted ?? 0) * 2 + stats.revives * 10);

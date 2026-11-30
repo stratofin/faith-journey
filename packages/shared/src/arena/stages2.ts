@@ -82,7 +82,7 @@ export const stageLoaves: StageDef = {
       jesus: { source: 'scripture', reference: '馬可福音 6:34', text: '耶穌出來，見有許多的人，就憐憫他們，因為他們如同羊沒有牧人一般，於是開口教訓他們許多道理。' },
       text: '我們也走向人群：上到山坡，到耶穌身邊',
       zone: SOURCE,
-      spawn: { kinds: ['anxiety', 'loneliness', 'loneliness'], every: 1.2, max: 14 },
+      spawn: { kinds: ['anxiety', 'loneliness', 'loneliness'], every: 1.6, max: 7 },
     },
     {
       kind: 'hold',
@@ -90,7 +90,7 @@ export const stageLoaves: StageDef = {
       text: '我們也陪大家坐下：守在耶穌身邊，等一幫一幫的人在草地上坐好',
       zone: SOURCE,
       seconds: 45,
-      spawn: { kinds: ['anxiety', 'loneliness', 'apathy'], every: 0.7, max: 26 },
+      spawn: { kinds: ['anxiety', 'loneliness', 'apathy'], every: 1, max: 13 },
     },
     {
       kind: 'deliver',
@@ -99,7 +99,7 @@ export const stageLoaves: StageDef = {
       source: SOURCE,
       groups: firstGroups,
       need: 2,
-      spawn: { kinds: ['apathy', 'apathy', 'loneliness', 'anxiety'], every: 0.8, max: 30 },
+      spawn: { kinds: ['apathy', 'apathy', 'loneliness', 'anxiety'], every: 1.1, max: 15 },
     },
     {
       kind: 'deliver',
@@ -108,14 +108,14 @@ export const stageLoaves: StageDef = {
       source: SOURCE,
       groups: secondGroups,
       need: 3,
-      spawn: { kinds: ['apathy', 'apathy', 'rumor', 'loneliness', 'fear'], every: 0.6, max: 38 },
+      spawn: { kinds: ['apathy', 'apathy', 'rumor', 'loneliness', 'fear'], every: 0.9, max: 19 },
     },
     {
       kind: 'gather',
       jesus: { source: 'scripture', reference: '約翰福音 6:12', text: '他們吃飽了，耶穌對門徒說：把剩下的零碎收拾起來，免得有糟蹋的。' },
       text: '我們也把剩下的收拾起來：一點都不浪費',
       items: crumbs,
-      spawn: { kinds: ['apathy', 'rumor', 'fear', 'loneliness'], every: 0.7, max: 32 },
+      spawn: { kinds: ['apathy', 'rumor', 'fear', 'loneliness'], every: 1, max: 16 },
     },
   ],
 };

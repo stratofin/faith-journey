@@ -101,7 +101,9 @@ export interface ArenaSettlement {
   stageId: string;
   stats: { dispelled: number; rescued: number; falls: number; revives: number; seconds: number; blocked?: number; lifted?: number; fed?: number; gathered?: number };
   /** 特別關卡：走到了（arrived），或時間到了（timeout）；一般關卡為 null */
-  outcome?: 'arrived' | 'timeout' | null;
+  outcome?: 'arrived' | 'timeout' | 'failed' | null;
+  /** 困難模式最多能全隊倒下幾次（超過就失敗） */
+  fallLimit?: number | null;
   playerCount: number;
   difficulty: 'easy' | 'hard';
   /** 這一局 Ekklesia 六個面向的成長（只存在這一局） */

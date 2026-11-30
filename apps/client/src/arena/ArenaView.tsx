@@ -20,6 +20,7 @@ import {
   type Loadout,
   type RunSnap,
   type UpgradeId,
+  HARD_FALL_LIMIT,
 } from '@faith/shared';
 import { createGame } from '../game/createGame';
 import { input } from '../game/input/InputState';
@@ -28,15 +29,12 @@ import { attachKeyboard } from '../game/input/keyboard';
 import { useBindings } from '../game/input/useBindings';
 import { VirtualJoystick } from '../ui/VirtualJoystick';
 import { AimPad } from './AimPad';
-import { ISO } from './ArenaScene';
 import { LevelUpCard, LoadoutRow } from './LevelUpCard';
 import { ShareCard } from './ShareCard';
 import { useControlMode } from '../game/input/controlMode';
 import { isTouchDevice, useTouchLayout } from '../game/input/touchLayout';
 import { TouchLayer } from '../ui/TouchLayer';
 
-/** 舊的手繪畫面是斜俯視（前後壓扁）；點陣畫面是正俯視 */
-const VIEW_ISO = new URLSearchParams(location.search).get('render') === 'paper' ? ISO : 1;
 import { ControlsPanel } from './ControlsPanel';
 import { EventOverlay } from './EventOverlay';
 import { MiniMap, type MiniMapData } from './MiniMap';
@@ -75,6 +73,8 @@ interface Hud {
   escort: { timeLeft: number; progress: number; load: number; stopAt: number; resumeAt: number; stopped: boolean; stones: number; simon: boolean } | null;
   /** 船搖晃的程度（第二章） */
   sway: number;
+  /** 困難：還有幾次全隊倒下的機會 */
+  fallsLeft: number | null;
   /** 特別關卡：耶穌經過有經文依據的人物時，在畫面上方顯示經文 */
   caption: SourcedText | null;
 }
@@ -95,7 +95,7 @@ function toHud(s: ArenaSnapshot, myId: string, stage: StageDef): Hud {
   const from = me ?? s.players[0];
   if (from && s.objective.target) {
     const dx = s.objective.target.x - from.x;
-    const dy = (s.objective.target.y - from.y) * VIEW_ISO;
+    const dy = s.objective.target.y - from.y;
     const far = Math.hypot(dx, dy);
     if (far > 190) arrow = { angle: (Math.atan2(dy, dx) * 180) / Math.PI, far: Math.round(far / 10) };
   }
@@ -143,8 +143,34 @@ function toHud(s: ArenaSnapshot, myId: string, stage: StageDef): Hud {
     },
     // 豬群衝下山坡時（馬可福音 5:13），經文用文字顯示在畫面下方
     sway: Math.round(s.sway * 10) / 10,
+    fallsLeft: s.fallsLeft,
     caption: s.escort ? captionAt(stage, s.escort.x) : stage.herd && s.objective.index === stage.herd.runAt ? stage.herd.verse : null,
   };
+}
+
+/** 新玩法第一次出現時的說明（每台裝置只出現一次；完整說明在 ⚙ 第一頁） */
+const HOW_TO: Record<string, string> = {
+  steady: '小黑黑會從海裡爬上船。船上太多，船就會一直搖晃、把人推來推去。在甲板上來回跑，把它們照散，讓船穩下來。',
+  purge: '小黑黑會從他身上一直湧出來。站在他身邊把它們照散，數量夠了就完成。小黑黑不是他，是困住他的東西。',
+  deliver: '走進耶穌身邊的光圈拿餅和魚（最多 4 份），走到坐著的人旁邊就會分出去。被黑影碰到會掉一份。',
+  gather: '走過地上的零碎就會撿起來，全部撿完就完成。',
+  walker: '陪在他身邊。念頭（小黑黑）攀到他身上會讓他越走越慢，太多就停下來，要用光照散。',
+};
+const HOW_TO_KEY = 'faith-journey.howto.v1';
+function seenHowTo(kind: string): boolean {
+  try {
+    return (JSON.parse(localStorage.getItem(HOW_TO_KEY) ?? '[]') as string[]).includes(kind);
+  } catch {
+    return false;
+  }
+}
+function markHowTo(kind: string) {
+  try {
+    const seen = JSON.parse(localStorage.getItem(HOW_TO_KEY) ?? '[]') as string[];
+    localStorage.setItem(HOW_TO_KEY, JSON.stringify([...new Set([...seen, kind])]));
+  } catch {
+    // 存不了也沒關係：下次再提示一次
+  }
 }
 
 const fmtTime = (sec: number) => `${Math.floor(sec / 60)} 分 ${String(sec % 60).padStart(2, '0')} 秒`;
@@ -167,6 +193,8 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
   const [controlsOpen, setControlsOpen] = useState(false);
   const layout = useTouchLayout();
   const [touch] = useState(isTouchDevice);
+  /** 新玩法第一次出現時（這台裝置），多跳一行怎麼玩的提示 */
+  const [howTo, setHowTo] = useState<{ key: number; text: string } | null>(null);
   /** 換到新的任務時，畫面上方短暫出現一行提示（完整說明在 ⚙ 的第一頁） */
   const [newGoal, setNewGoal] = useState<{ key: number; text: string } | null>(null);
   const goalIndex = useRef(-1);
@@ -176,7 +204,19 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
     goalIndex.current = hud.objective.index;
     setNewGoal({ key: Date.now(), text: hud.objective.text });
     const t = setTimeout(() => setNewGoal(null), 4500);
-    return () => clearTimeout(t);
+    // 新玩法：第一次遇到時說明怎麼玩
+    const kind = src.stage.escort?.walker && hud.objective.kind === 'escort' ? 'walker' : hud.objective.kind;
+    const tip = HOW_TO[kind];
+    let t2: ReturnType<typeof setTimeout> | undefined;
+    if (tip && !seenHowTo(kind)) {
+      markHowTo(kind);
+      setHowTo({ key: Date.now(), text: tip });
+      t2 = setTimeout(() => setHowTo(null), 9000);
+    }
+    return () => {
+      clearTimeout(t);
+      if (t2) clearTimeout(t2);
+    };
   }, [hud?.objective.index]); // eslint-disable-line react-hooks/exhaustive-deps
   const [shareOpen, setShareOpen] = useState(false);
   /** 每受傷一次加一：換 key 讓受傷的光重新播放 */
@@ -299,6 +339,14 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
                 </span>
               </div>
             )}
+            {hud.fallsLeft !== null && (
+              <div className={`falls-hud ${hud.fallsLeft <= 1 ? 'last' : ''}`} data-testid="falls-left" title="困難：全隊倒下的次數用完，這一趟就要重來">
+                <span>機會</span>
+                {Array.from({ length: HARD_FALL_LIMIT }, (_, i) => (
+                  <i key={i} className={i < hud.fallsLeft! ? 'on' : ''} />
+                ))}
+              </div>
+            )}
             {src.stage.boat && (
               <div className={`sway-hud ${hud.sway >= 0.5 ? 'rocking' : ''}`} data-testid="sway">
                 <span>{hud.sway >= 0.5 ? '船在搖晃' : '船很穩'}</span>
@@ -375,6 +423,12 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
               : `耶穌停下來了：到他身邊搬開石頭、照散小黑黑，重擔清到 ${hud.escort.resumeAt} 以下就會繼續走`}
           </div>
         )}
+        {playing && howTo && !controlsOpen && (
+          <div key={howTo.key} className="toast howto-toast" data-testid="howto-toast" role="status">
+            <b>怎麼玩</b>
+            {howTo.text}
+          </div>
+        )}
         {playing && newGoal && !controlsOpen && (
           <div key={newGoal.key} className="toast goal-toast" data-testid="goal-toast" onPointerDown={() => setNewGoal(null)}>
             {newGoal.text}
@@ -382,7 +436,13 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
         )}
         {playing && !spectator && hud.me?.down && (
           <div className="toast down-toast" data-testid="down">
-            {hud.allDown ? '大家都倒下了，馬上回到安全的地方重新出發' : '你倒下了。等隊友走到你身邊，把你扶起來'}
+            {hud.allDown
+              ? hud.fallsLeft !== null
+                ? hud.fallsLeft <= 1
+                  ? '大家都倒下了。機會用完，這一趟要重來'
+                  : `大家都倒下了，回到安全的地方重新出發（還剩 ${hud.fallsLeft - 1} 次機會）`
+                : '大家都倒下了，馬上回到安全的地方重新出發'
+              : '你倒下了。等隊友走到你身邊，把你扶起來'}
           </div>
         )}
 
@@ -533,7 +593,12 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
         {status === 'connected' && settlement && (
           <div className="panel-backdrop">
             <div className="panel" data-testid="settlement" data-outcome={settlement.outcome ?? ''}>
-              {settlement.outcome ? (
+              {settlement.outcome === 'failed' ? (
+                <>
+                  <h2 data-testid="ending-title">這一趟沒能走完</h2>
+                  <p className="panel-note">困難模式全隊倒下了 {settlement.stats.falls} 次。休息一下，再出發一次吧。（遊戲創作內容）</p>
+                </>
+              ) : settlement.outcome ? (
                 <EscortEnding outcome={settlement.outcome} stage={src.stage} />
               ) : src.stage.ending ? (
                 <>
@@ -546,7 +611,7 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
               ) : (
                 <h2>走完這一趟</h2>
               )}
-              {settlement.outcome ? (
+              {src.stage.escort ? (
                 <div className="stats">
                   {!src.stage.escort?.walker && (
                     <span>
@@ -611,14 +676,14 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
                 </p>
               )}
               <p className="panel-note">
-                {settlement.outcome ? '經驗來自一路的陪伴：替他擋下的石頭、清掉的重擔、扶起的隊友。' : '經驗來自走完這一趟、把人帶回來、扶起同伴，不來自驅散了多少黑影。'}這一趟一起長出來的，下一趟重新開始。
+                {settlement.outcome === 'failed' ? '這一趟沒走完，經驗少一些；扶起的隊友、陪過的人仍然算數。' : src.stage.escort ? '經驗來自一路的陪伴：替他擋下的石頭、清掉的重擔、扶起的隊友。' : '經驗來自走完這一趟、把人帶回來、扶起同伴，不來自驅散了多少黑影。'}這一趟一起長出來的，下一趟重新開始。
                 {!spectator &&
                   (settlement.totalXp === null
                     ? '單人離線遊玩，個人成長目前不會被保存。'
                     : '目前尚未接上帳號，個人成長只存在伺服器記憶體。')}
               </p>
               <div className="panel-buttons">
-                {settlement.outcome === 'timeout' && onRetry && !src.online && (
+                {(settlement.outcome === 'timeout' || settlement.outcome === 'failed') && onRetry && !src.online && (
                   <button
                     className="panel-confirm"
                     data-action="retry"
@@ -628,7 +693,7 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
                       onRetry();
                     }}
                   >
-                    再陪他走一次
+                    {settlement.outcome === 'failed' ? '再試一次' : '再陪他走一次'}
                   </button>
                 )}
                 {!spectator && settlement.players && (

@@ -59,7 +59,7 @@ python3 tools/art/pixel/build.py   # 重新產生像素圖（點陣畫面）
 
 - TypeScript strict；註解與面向玩家的文字使用繁體中文。
 - 色票只用 `PALETTE`（介面）與 `tools/art/pixel/palette.py`（像素圖），描邊統一暖棕色，不用純黑；黑影用深靛紫。
-- 像素圖由 `tools/art/pixel/build.py` 產生，不要手改 `public/pixel/`。舊的手繪圖稿（`tools/art/generate.py` → `public/art/*.svg`）只剩舊版序章與 `?render=paper` 比對用，不要再往上加。
+- 像素圖由 `tools/art/pixel/build.py` 產生，不要手改 `public/pixel/`。舊的手繪圖稿（`tools/art/generate.py` → `public/art/*.svg`）只剩舊版序章使用，不要再往上加（`?render=paper` 已移除）。
 - 新功能要附測試；回報進度時只說實際驗證過的結果，未完成的功能不得宣稱完成。
 - 電腦版按鍵：WASD 移動、I 提燈（朝移動方向的反方向照出寬三角形、可掃射）、O 盾牌、P 晨光（朝前進方向放出弧形的光，可攻可守），預設值與玩家自訂的設定在 `game/input/bindings.ts`（不要在別處寫死按鍵；畫面上的按鍵提示一律用 `keyLabel(bindings.x)`）。新增道具時沿用這一排按鍵的延伸。
 - 角色與技能的定義在 `packages/shared/src/arena/roles.ts`；新增或調整技能時改這裡的數值與說明文字，規則寫在 `sim.ts`（由伺服器判定），並在 `packages/shared/test/roles.test.ts` 補測試。角色不是等級，不做升級解鎖（見 CONTENT-RULES 第 8 節）。
