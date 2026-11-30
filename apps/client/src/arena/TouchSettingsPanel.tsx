@@ -3,6 +3,7 @@ import { TOUCH_LIMITS, fullSpeedAt, setTouchSetting, stickOutput, type TouchSett
 import { useTouchSettings } from '../game/input/useTouchSettings';
 import { VirtualJoystick } from '../ui/VirtualJoystick';
 import { setTouchLayout, useTouchLayout } from '../game/input/touchLayout';
+import { t } from '../i18n';
 
 type StickReading = { x: number; y: number; push: number; speed: number; dx: number; dy: number; radius: number };
 const IDLE: StickReading = { x: 0, y: 0, push: 0, speed: 0, dx: 0, dy: 0, radius: 52 };
@@ -10,10 +11,10 @@ const IDLE: StickReading = { x: 0, y: 0, push: 0, speed: 0, dx: 0, dy: 0, radius
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 const SLIDERS: { key: keyof TouchSettings; label: string; low: string; high: string; hint: string; show: (s: TouchSettings) => string }[] = [
-  { key: 'sensitivity', label: '圓盤靈敏度', low: '要推遠', high: '輕推就全速', hint: '推到多遠才是全速', show: (s) => `推到 ${pct(fullSpeedAt(s))} 全速` },
-  { key: 'deadZone', label: '起步距離', low: '一碰就走', high: '推遠才走', hint: '太小容易誤觸，太大要推比較遠', show: (s) => pct(s.deadZone) },
-  { key: 'stickSize', label: '圓盤大小', low: '小', high: '大', hint: '', show: (s) => pct(s.stickSize) },
-  { key: 'buttonSize', label: '按鈕大小', low: '小', high: '大', hint: '右邊的燈與技能按鈕', show: (s) => pct(s.buttonSize) },
+  { key: 'sensitivity', label: t('圓盤靈敏度'), low: t('要推遠'), high: t('輕推就全速'), hint: t('推到多遠才是全速'), show: (s) => t('推到 {0} 全速', { 0: pct(fullSpeedAt(s)) }) },
+  { key: 'deadZone', label: t('起步距離'), low: t('一碰就走'), high: t('推遠才走'), hint: t('太小容易誤觸，太大要推比較遠'), show: (s) => pct(s.deadZone) },
+  { key: 'stickSize', label: t('圓盤大小'), low: t('小'), high: t('大'), hint: '', show: (s) => pct(s.stickSize) },
+  { key: 'buttonSize', label: t('按鈕大小'), low: t('小'), high: t('大'), hint: t('右邊的燈與技能按鈕'), show: (s) => pct(s.buttonSize) },
 ];
 
 /**
@@ -27,16 +28,16 @@ export function TouchSettingsPanel() {
   return (
     <div className="controls-columns touch-columns">
       <div className="touch-test" data-testid="touch-test">
-        <h3>測試區</h3>
-        <p className="panel-note">拖下面的圓盤，看速度曲線上的點與小角色；按右邊的按鈕，看有沒有按到。改了右邊的設定，這裡馬上跟著變。</p>
+        <h3>{t('測試區')}</h3>
+        <p className="panel-note">{t('拖下面的圓盤，看速度曲線上的點與小角色；按右邊的按鈕，看有沒有按到。改了右邊的設定，這裡馬上跟著變。')}</p>
         <div className="touch-test-row">
           <SpeedCurve s={s} stick={stick} />
           <PracticeField stick={stick} />
         </div>
         <p className="touch-readout" data-testid="touch-readout" data-push={stick.push.toFixed(2)} data-speed={stick.speed.toFixed(2)}>
-          推出 <b>{pct(stick.push)}</b>・速度 <b>{pct(stick.speed)}</b>
-          {stick.push > 0 && stick.speed === 0 && <span className="touch-tag">還在起步距離內，不會動</span>}
-          {stick.speed >= 1 && <span className="touch-tag full">全速</span>}
+          {t('推出')} <b>{pct(stick.push)}</b>{t('・速度')} <b>{pct(stick.speed)}</b>
+          {stick.push > 0 && stick.speed === 0 && <span className="touch-tag">{t('還在起步距離內，不會動')}</span>}
+          {stick.speed >= 1 && <span className="touch-tag full">{t('全速')}</span>}
         </p>
         <div className="touch-pads">
           <VirtualJoystick test onOutput={setStick} />
@@ -44,7 +45,7 @@ export function TouchSettingsPanel() {
         </div>
       </div>
       <div>
-        <h3>手機・平板</h3>
+        <h3>{t('手機・平板')}</h3>
         {SLIDERS.map((sl) => (
           <label key={sl.key} className="touch-slider">
             <span className="touch-slider-head">
@@ -67,7 +68,7 @@ export function TouchSettingsPanel() {
             </span>
           </label>
         ))}
-        <p className="panel-note">設定會記在這台裝置的瀏覽器裡，遊戲中的圓盤與按鈕立刻套用。</p>
+        <p className="panel-note">{t('設定會記在這台裝置的瀏覽器裡，遊戲中的圓盤與按鈕立刻套用。')}</p>
         <LayoutOptions />
       </div>
     </div>
@@ -88,16 +89,16 @@ function SpeedCurve({ s, stick }: { s: TouchSettings; stick: StickReading }) {
   }
   const full = Math.max(s.deadZone + 0.05, fullSpeedAt(s));
   return (
-    <svg className="speed-curve" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="速度曲線" data-testid="speed-curve">
+    <svg className="speed-curve" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t('速度曲線')} data-testid="speed-curve">
       <rect x={X(0)} y={Y(1)} width={X(s.deadZone) - X(0)} height={Y(0) - Y(1)} className="sc-dead" />
       <line x1={X(full)} x2={X(full)} y1={Y(0)} y2={Y(1)} className="sc-full" />
       <line x1={X(0)} x2={X(1)} y1={Y(0)} y2={Y(0)} className="sc-axis" />
       <line x1={X(0)} x2={X(0)} y1={Y(0)} y2={Y(1)} className="sc-axis" />
       <polyline points={pts.join(' ')} className="sc-line" />
       <circle cx={X(stick.push)} cy={Y(stick.speed)} r={4.5} className="sc-dot" />
-      <text x={X(0.5)} y={H - 2} textAnchor="middle">推出多遠 →</text>
-      <text x={3} y={Y(1) + 3}>快</text>
-      <text x={X(full) + 2} y={Y(1) + 8} className="sc-full-label">全速</text>
+      <text x={X(0.5)} y={H - 2} textAnchor="middle">{t('推出多遠 →')}</text>
+      <text x={3} y={Y(1) + 3}>{t('快')}</text>
+      <text x={X(full) + 2} y={Y(1) + 8} className="sc-full-label">{t('全速')}</text>
     </svg>
   );
 }
@@ -123,7 +124,7 @@ function PracticeField({ stick }: { stick: StickReading }) {
     return () => cancelAnimationFrame(raf);
   }, []);
   return (
-    <svg className="practice-field" viewBox="0 0 150 104" role="img" aria-label="練習場" data-testid="practice-field" data-x={pos.x.toFixed(1)} data-y={pos.y.toFixed(1)}>
+    <svg className="practice-field" viewBox="0 0 150 104" role="img" aria-label={t('練習場')} data-testid="practice-field" data-x={pos.x.toFixed(1)} data-y={pos.y.toFixed(1)}>
       <rect x={0} y={0} width={150} height={104} rx={8} className="pf-ground" />
       {[20, 60, 100, 130].map((x, i) => (
         <path key={i} d={`M${x},${20 + (i % 2) * 50} l3,-6 l3,6`} className="pf-grass" />
@@ -156,11 +157,11 @@ function TestButtons() {
     <div className="test-buttons" data-testid="test-buttons">
       <div className="test-buttons-small">
         <button className={`act act-dash ${flash === 'move' ? 'hit' : ''}`} data-test-button="move" onPointerDown={tap('move')}>
-          技能二
+          {t('技能二')}
           <small data-testid="tap-move">{taps.move}</small>
         </button>
         <button className={`act act-burst ${flash === 'burst' ? 'hit' : ''}`} data-test-button="burst" onPointerDown={tap('burst')}>
-          技能三
+          {t('技能三')}
           <small data-testid="tap-burst">{taps.burst}</small>
         </button>
       </div>
@@ -178,8 +179,8 @@ function TestButtons() {
         onPointerCancel={() => setHolding(false)}
       >
         <div className="aimpad-knob">
-          {holding ? '按住中' : '技能一'}
-          <small data-testid="held">{(held / 1000).toFixed(1)} 秒</small>
+          {holding ? t('按住中') : t('技能一')}
+          <small data-testid="held">{(held / 1000).toFixed(1)} {t('秒')}</small>
         </div>
       </div>
     </div>
@@ -197,16 +198,16 @@ function LayoutOptions() {
   );
   return (
     <div className="layout-options" data-testid="layout-options">
-      <h3>畫面上的圓盤與按鈕</h3>
-      <p className="layout-label">方向圓盤</p>
+      <h3>{t('畫面上的圓盤與按鈕')}</h3>
+      <p className="layout-label">{t('方向圓盤')}</p>
       <div className="layout-row">
-        {opt('stick', 'float', '隱藏（預設）', '手指按在左半邊才出現')}
-        {opt('stick', 'fixed', '固定顯示', '一直在左下角')}
+        {opt('stick', 'float', t('隱藏（預設）'), t('手指按在左半邊才出現'))}
+        {opt('stick', 'fixed', t('固定顯示'), t('一直在左下角'))}
       </div>
-      <p className="layout-label">大絕招（技能三）</p>
+      <p className="layout-label">{t('大絕招（技能三）')}</p>
       <div className="layout-row">
-        {opt('burst', 'tap', '點任意處（預設）', '頭上出現「!」時點畫面')}
-        {opt('burst', 'button', '固定按鈕', '一直在右下角')}
+        {opt('burst', 'tap', t('點任意處（預設）'), t('頭上出現「!」時點畫面'))}
+        {opt('burst', 'button', t('固定按鈕'), t('一直在右下角'))}
       </div>
     </div>
   );

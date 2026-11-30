@@ -1,5 +1,6 @@
 import { keyLabel, type Bindings } from '../game/input/bindings';
 import { useControlMode } from '../game/input/controlMode';
+import { t } from '../i18n';
 
 /**
  * 遊戲畫面的說明圖：把畫面上每一塊在哪裡、做什麼、電腦上按哪個鍵畫出來。
@@ -19,7 +20,7 @@ export function ScreenGuide({ bindings }: { bindings: Bindings }) {
         </div>
         {/* 左上：任務與小地圖 */}
         <div className="g-objective">
-          <b>①</b> 體力
+          <b>①</b> {t('體力')}
           <i />
         </div>
         <div className="g-minimap">
@@ -44,8 +45,8 @@ export function ScreenGuide({ bindings }: { bindings: Bindings }) {
           <rect x="72" y="76" width="4" height="4" className="g-mote" />
           <rect x="52" y="64" width="4" height="4" className="g-mote" />
           <circle cx="100" cy="58" r="8" className="g-me" />
-          <text x="120" y="24">⑦ 自動照向黑影</text>
-          <text x="30" y="98" className="small">光點：走近就撿</text>
+          <text x="120" y="24">{t('⑦ 自動照向黑影')}</text>
+          <text x="30" y="98" className="small">{t('光點：走近就撿')}</text>
         </svg>
         {/* 左下：方向圓盤 */}
         <div className="g-disc">
@@ -59,7 +60,7 @@ export function ScreenGuide({ bindings }: { bindings: Bindings }) {
         {/* 右下：技能三 */}
         <div className="g-actions">
           <span className="burst">
-            晨光{auto ? <kbd>自動</kbd> : <kbd>{k(bindings.burst)}</kbd>}
+            {t('晨光')}{auto ? <kbd>{t('自動')}</kbd> : <kbd>{k(bindings.burst)}</kbd>}
             <b>⑥</b>
           </span>
         </div>
@@ -67,31 +68,31 @@ export function ScreenGuide({ bindings }: { bindings: Bindings }) {
       <figcaption>
         <ol className="guide-legend">
           <li>
-            <b>①</b> 體力：自己（和隊友）剩多少。換到新任務時，畫面上方會短暫出現一行提示
+            <b>①</b> {t('體力：自己（和隊友）剩多少。換到新任務時，畫面上方會短暫出現一行提示')}
           </li>
           <li>
-            <b>②</b> 小地圖：會閃的點是現在的任務點
+            <b>②</b> {t('小地圖：會閃的點是現在的任務點')}
           </li>
           <li>
-            <b>③</b> 光點條：黑影散去會留下光點，走近就會被吸過來。集滿升一級，三選一強化這一趟的技能（全隊一起累積；不影響結算的經驗）
+            <b>③</b> {t('光點條：黑影散去會留下光點，走近就會被吸過來。集滿升一級，三選一強化這一趟的技能（全隊一起累積；不影響結算的經驗）')}
           </li>
           <li>
-            <b>④</b> ⚙ 暫停：第一頁是現在的任務、操作須知、繼續與離開；第二頁是操作設定（可以切換輔助／全自動）
+            <b>④</b> {t('⚙ 暫停：第一頁是現在的任務、操作須知、繼續與離開；第二頁是操作設定（可以切換輔助／全自動）')}
           </li>
           <li>
-            <b>⑤</b> 移動：<kbd>{k(bindings.up)}</kbd>
+            <b>⑤</b> {t('移動：')}<kbd>{k(bindings.up)}</kbd>
             <kbd>{k(bindings.left)}</kbd>
             <kbd>{k(bindings.down)}</kbd>
-            <kbd>{k(bindings.right)}</kbd>，。手機・平板：手指按在畫面左半邊任何地方，就會出現圓盤（也可以設定成一直顯示）。這是你主要要做的事
+            <kbd>{k(bindings.right)}</kbd>{t('，。手機・平板：手指按在畫面左半邊任何地方，就會出現圓盤（也可以設定成一直顯示）。這是你主要要做的事')}
           </li>
           <li>
-            <b>⑥</b> 技能三（晨光、敲鑼、安歇……依角色不同）：
-            {auto ? '全自動模式下，集滿之後在需要的時候自己放' : <>集滿時角色頭上會出現「!」，按 <kbd>{k(bindings.burst)}</kbd>，或在手機上點畫面任何地方放出，方向會自動對準黑影最多的地方</>}
+            <b>⑥</b> {t('技能三（晨光、敲鑼、安歇……依角色不同）：')}
+            {auto ? t('全自動模式下，集滿之後在需要的時候自己放') : <>{t('集滿時角色頭上會出現「!」，按')} <kbd>{k(bindings.burst)}</kbd>{t('，或在手機上點畫面任何地方放出，方向會自動對準黑影最多的地方')}</>}
           </li>
           <li>
-            <b>⑦</b> 技能一遇到黑影自動施放，照向黑影最多的方向；技能二是被動，一直有效（依角色：回血、跑得快或少受傷）
+            <b>⑦</b> {t('技能一遇到黑影自動施放，照向黑影最多的方向；技能二是被動，一直有效（依角色：回血、跑得快或少受傷）')}
           </li>
-          <li>升級時電腦可以按 1、2、3 選；單人會暫停，連線不會暫停。</li>
+          <li>{t('升級時電腦可以按 1、2、3 選；單人會暫停，連線不會暫停。')}</li>
         </ol>
       </figcaption>
     </figure>

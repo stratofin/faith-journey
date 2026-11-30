@@ -2,6 +2,7 @@ import { ROLES, ROLE_IDS, type RoleId } from '@faith/shared';
 import { keyLabel } from '../game/input/bindings';
 import { useBindings } from '../game/input/useBindings';
 import { useControlMode } from '../game/input/controlMode';
+import { t } from '../i18n';
 
 /**
  * 選角色：五種同行者，外型與三個技能各不相同。不是等級，一開始都能選。
@@ -29,13 +30,13 @@ export function RolePicker({
   const mode = useControlMode();
   // 技能一、二一律自動；技能三在輔助模式要自己按，全自動模式也是自動
   const skills = [
-    { key: '自', how: '遇敵自動', ...role.skills.light },
-    { key: '被', how: '被動', ...role.skills.move },
-    mode === 'auto' ? { key: '自', how: '集滿自動放', ...role.skills.burst } : { key: keyLabel(bindings.burst), how: '頭上「!」時按', ...role.skills.burst },
+    { key: t('自'), how: t('遇敵自動'), ...role.skills.light },
+    { key: t('被'), how: t('被動'), ...role.skills.move },
+    mode === 'auto' ? { key: t('自'), how: t('集滿自動放'), ...role.skills.burst } : { key: keyLabel(bindings.burst), how: t('頭上「!」時按'), ...role.skills.burst },
   ];
   return (
     <div className={`role-picker ${compact ? 'compact' : ''}`} data-testid="role-picker" data-value={value}>
-      <div className="role-row" role="radiogroup" aria-label="選角色">
+      <div className="role-row" role="radiogroup" aria-label={t('選角色')}>
         {ROLE_IDS.map((id) => (
           <button
             key={id}
@@ -63,12 +64,12 @@ export function RolePicker({
           }}
         >
           <span className="role-random-mark" aria-hidden>?</span>
-          <b>隨機</b>
-          <small>出發時抽一個</small>
+          <b>{t('隨機')}</b>
+          <small>{t('出發時抽一個')}</small>
         </button>
       </div>
       {random ? (
-        <p className="role-detail role-about" data-testid="role-detail">出發的時候從五個角色裡隨機抽一個。想先看看每個角色的技能，點上面的角色。</p>
+        <p className="role-detail role-about" data-testid="role-detail">{t('出發的時候從五個角色裡隨機抽一個。想先看看每個角色的技能，點上面的角色。')}</p>
       ) : (
       <div className="role-detail" data-testid="role-detail">
         {!compact && (

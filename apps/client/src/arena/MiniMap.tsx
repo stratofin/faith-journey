@@ -1,4 +1,5 @@
 import type { ObjectiveDef, StageDef, Vec } from '@faith/shared';
+import { t } from '../i18n';
 
 export interface MiniMapData {
   /** 目前進行到第幾個目標（從 0 算；全部完成時等於目標總數） */
@@ -26,7 +27,7 @@ function pointsOf(o: ObjectiveDef, stage: StageDef): Vec[] {
   return [o.zone];
 }
 
-const KIND_LABEL: Record<ObjectiveDef['kind'], string> = { reach: '抵達', rescue: '救人', event: '回應', hold: '守住', escort: '陪伴', deliver: '分餅', gather: '收拾', purge: '照散', steady: '穩住' };
+const KIND_LABEL: Record<ObjectiveDef['kind'], string> = { reach: t('抵達'), rescue: t('救人'), event: t('回應'), hold: t('守住'), escort: t('陪伴'), deliver: t('分餅'), gather: t('收拾'), purge: t('照散'), steady: t('穩住') };
 
 /**
  * 左上角任務下面的小地圖。半透明，像浮水印一樣疊在畫面上，不擋操作。
@@ -40,20 +41,20 @@ export function MiniMap({ stage, data, myId }: { stage: StageDef; data: MiniMapD
   const current = stage.objectives[data.index];
   const detail =
     !current
-      ? '全部完成'
+      ? t('全部完成')
       : current.kind === 'rescue'
-        ? `救人 ${current.npcs.length - data.trapped.length} / ${current.npcs.length}`
+        ? t('救人 {0} / {1}', { 0: current.npcs.length - data.trapped.length, 1: current.npcs.length })
         : current.kind === 'hold'
-          ? `守住 ${Math.round(data.progress * 100)}%`
+          ? t('守住 {0}%', { 0: Math.round(data.progress * 100) })
           : current.kind === 'escort'
-            ? `這一段 ${Math.round(data.progress * 100)}%`
+            ? t('這一段 {0}%', { 0: Math.round(data.progress * 100) })
             : current.kind === 'deliver' || current.kind === 'gather' || current.kind === 'purge' || current.kind === 'steady'
               ? `${KIND_LABEL[current.kind]} ${Math.round(data.progress * 100)}%`
             : KIND_LABEL[current.kind];
   const escort = stage.escort;
 
   return (
-    <div className="minimap" data-testid="minimap" data-index={data.index} aria-label={`任務進度 ${Math.min(data.index + 1, total)} / ${total}`}>
+    <div className="minimap" data-testid="minimap" data-index={data.index} aria-label={t('任務進度 {0} / {1}', { 0: Math.min(data.index + 1, total), 1: total })}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-hidden>
         <rect x={0} y={0} width={W} height={H} rx={unit * 6} className="mm-ground" />
         {/* 任務路線：依順序把任務點連起來（特別關卡：耶穌走的路） */}

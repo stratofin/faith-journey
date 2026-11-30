@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { tutorialChoiceEvents, tutorialChristians, type SourcedText } from '@faith/shared';
 import { Typewriter } from '../ui/Typewriter';
+import { t, tv } from '../i18n';
 
 type Step = { kind: 'lines'; lines: SourcedText[]; index: number; then: 'choose' | 'done' } | { kind: 'choose' };
 
@@ -44,7 +45,7 @@ export function EventOverlay({ eventId, readOnly, onChoose }: { eventId: string;
   }, []);
 
   if (!event) return null;
-  const speaker = tutorialChristians[event.npcRef]?.displayName ?? '村民';
+  const speaker = tutorialChristians[event.npcRef]?.displayName ?? t('村民');
 
   const advance = () => {
     if (step.kind !== 'lines') return;
@@ -84,12 +85,12 @@ export function EventOverlay({ eventId, readOnly, onChoose }: { eventId: string;
         <div className="panel event-lines" data-testid="event-lines">
           <p className="dialog-speaker">{speaker}</p>
           <p className="dialog-line">
-            <Typewriter key={lineKey} text={step.lines[step.index]?.text ?? ''} skip={skip} onDone={() => markTyped(lineKey)} />
+            <Typewriter key={lineKey} text={step.lines[step.index] ? tv(step.lines[step.index]!).text : ''} skip={skip} onDone={() => markTyped(lineKey)} />
           </p>
           <p className="dialog-meta">
-            <span>{step.lines[step.index]?.source === 'scripture' ? `依據經文 · ${step.lines[step.index]?.reference}` : '遊戲創作內容'}</span>
+            <span>{step.lines[step.index]?.source === 'scripture' ? t('依據經文 · {0}', { 0: tv(step.lines[step.index]!).reference }) : t('遊戲創作內容')}</span>
             <span>
-              {step.index + 1} / {step.lines.length} · {typed ? (hasMouse() ? '點畫面或按 Enter／空白鍵繼續' : '點畫面任何地方繼續') : '點一下顯示全部'}
+              {step.index + 1} / {step.lines.length} · {typed ? (hasMouse() ? t('點畫面或按 Enter／空白鍵繼續') : t('點畫面任何地方繼續')) : t('點一下顯示全部')}
             </span>
           </p>
         </div>
@@ -100,12 +101,12 @@ export function EventOverlay({ eventId, readOnly, onChoose }: { eventId: string;
             <Typewriter key={lineKey} text={event.prompt} skip={skip} onDone={() => markTyped(lineKey)} />
           </p>
           {readOnly ? (
-            <p className="panel-note">等玩家回應中…</p>
+            <p className="panel-note">{t('等玩家回應中…')}</p>
           ) : (
             <div className={`panel-options ${typed ? '' : 'waiting'}`}>
               {event.options.map((o) => (
                 <button key={o.id} className="panel-option" data-option={o.id} onClick={() => pick(o.id)}>
-                  {o.label}
+                  {t(o.label)}
                 </button>
               ))}
             </div>

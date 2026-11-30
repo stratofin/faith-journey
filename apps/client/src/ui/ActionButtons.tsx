@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { bus } from '../bridge/EventBus';
 import { input } from '../game/input/InputState';
+import { t } from '../i18n';
 
 /** 「技能」在教學走到「個人成長」這一步時開放 */
 const ENABLE_SKILLS_AT = 10;
@@ -17,16 +18,16 @@ export function ActionButtons() {
         disabled={stepIndex < ENABLE_SKILLS_AT}
         onClick={() => bus.emit('panel:request', { kind: 'skills' })}
       >
-        技能
+        {t('技能')}
       </button>
-      <button className="act act-small" disabled aria-label="合作（尚未開放）">
-        合作
+      <button className="act act-small" disabled aria-label={t('合作（尚未開放）')}>
+        {t('合作')}
       </button>
       <button className="act act-interact" onPointerDown={() => input.press('interact')}>
-        互動
+        {t('互動')}
       </button>
       <button className="act act-jump" onPointerDown={() => input.press('jump')}>
-        跳
+        {t('跳')}
       </button>
     </div>
   );

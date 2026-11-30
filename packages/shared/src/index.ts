@@ -1,4 +1,5 @@
 export * from './constants';
+export * from './text';
 export * from './sim';
 export * from './coop';
 export * from './levels';

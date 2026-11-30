@@ -4,6 +4,7 @@ import { ControlsPanel } from '../arena/ControlsPanel';
 import { difficultyHint, saveStage } from './StagePicker';
 import { useSoundSettings } from '../audio/SoundPanel';
 import { setSoundSettings } from '../audio/soundSettings';
+import { LANGS, getLang, setLang, t } from '../i18n';
 
 /**
  * 測試版（VITE_TEST_BUILD=solo）：只有網頁、沒有連線伺服器，所以只開放單人。
@@ -44,19 +45,20 @@ export function TitleScreen({
   return (
     <main className="title">
       <SoundToggle />
+      <LangPicker />
       <div className="title-card">
         <p className="title-sub">Faith Journey — Until the Morning Comes</p>
-        <h1>信心之旅</h1>
-        <p className="title-tag">直到晨光來臨</p>
+        <h1>{t('信心之旅')}</h1>
+        <p className="title-tag">{t('直到晨光來臨')}</p>
         {/* 先選難度，再點關卡就出發 */}
-        <div className="title-difficulty" role="radiogroup" aria-label="難度" data-testid="title-difficulty" data-value={difficulty}>
+        <div className="title-difficulty" role="radiogroup" aria-label={t('難度')} data-testid="title-difficulty" data-value={difficulty}>
           {(['easy', 'hard'] as const).map((d) => (
             <button key={d} role="radio" aria-checked={difficulty === d} className={`title-diff ${d} ${difficulty === d ? 'on' : ''}`} data-difficulty={d} onClick={() => pickDifficulty(d)}>
               {DIFFICULTY[d].label}
             </button>
           ))}
         </div>
-        <p className="title-pick">點一個關卡就出發</p>
+        <p className="title-pick">{t('點一個關卡就出發')}</p>
         <div className="stage-list" data-testid="stage-picker" data-value={stageId}>
           {STAGE_ORDER.map((id) => {
             const st = STAGES[id]!;
@@ -73,33 +75,33 @@ export function TitleScreen({
           })}
         </div>
         <button className="btn-ghost solid" data-action="title-controls" onClick={() => setControlsOpen(true)}>
-          ⚙ 操作說明與設定
+          {t('⚙ 操作說明與設定')}
         </button>
         {SOLO_ONLY ? (
           <p className="title-note" data-testid="test-build">
-            測試版・只開放單人。手機、平板請直著拿，電腦是橫的畫面；怎麼操作、電腦要按哪些鍵，都在上面的「操作說明與設定」。
+            {t('測試版・只開放單人。手機、平板請直著拿，電腦是橫的畫面；怎麼操作、電腦要按哪些鍵，都在上面的「操作說明與設定」。')}
             <br />
-            同行（最多三人）需要連線伺服器，這個版本還沒有開放；遊玩紀錄不會被保存。
+            {t('同行（最多三人）需要連線伺服器，這個版本還沒有開放；遊玩紀錄不會被保存。')}
             <br />
-            <span className="build-time" data-testid="build-time">版本：{__BUILD_TIME__}</span>
+            <span className="build-time" data-testid="build-time">{t('版本：')}{__BUILD_TIME__}</span>
           </p>
         ) : (
           <>
             <button className="btn-ghost solid" data-action="lobby" onClick={onLobby}>
-              同行（最多三人）／投影旁觀
+              {t('同行（最多三人）／投影旁觀')}
             </button>
             <button className="btn-link" data-action="tutorial" onClick={onTutorial}>
-              舊版序章（橫向卷軸，待改版）
+              {t('舊版序章（橫向卷軸，待改版）')}
             </button>
             <p className="title-note">
-              開發中原型・<span className="build-time" data-testid="build-time">版本：{__BUILD_TIME__}</span>
+              {t('開發中原型・')}<span className="build-time" data-testid="build-time">{t('版本：')}{__BUILD_TIME__}</span>
             </p>
           </>
         )}
       </div>
       {controlsOpen && (
         <div className="controls-layer">
-          <ControlsPanel onClose={() => setControlsOpen(false)} doneLabel="好了，回到標題" />
+          <ControlsPanel onClose={() => setControlsOpen(false)} doneLabel={t('好了，回到標題')} />
         </div>
       )}
     </main>
@@ -124,11 +126,36 @@ function SoundToggle() {
     <button
       className="title-sound"
       data-action="sound-toggle"
-      aria-label={s.muted ? '開啟聲音' : '靜音'}
-      title={s.muted ? '開啟聲音' : '靜音'}
+      aria-label={s.muted ? t('開啟聲音') : t('靜音')}
+      title={s.muted ? t('開啟聲音') : t('靜音')}
       onClick={() => setSoundSettings({ muted: !s.muted })}
     >
       {s.muted ? '🔇' : '🔊'}
     </button>
+  );
+}
+
+/** 語言切換（只在標題畫面；換了會重新載入頁面） */
+function LangPicker() {
+  const [open, setOpen] = useState(false);
+  const cur = getLang();
+  const label = LANGS.find((l) => l.id === cur)?.label ?? cur;
+  return (
+    <div className="title-lang" data-testid="lang-picker" data-value={cur}>
+      <button aria-haspopup="listbox" aria-expanded={open} aria-label={`Language / 語言：${label}`} onClick={() => setOpen((o) => !o)}>
+        🌐 {label}
+      </button>
+      {open && (
+        <ul role="listbox">
+          {LANGS.map((l) => (
+            <li key={l.id}>
+              <button role="option" aria-selected={l.id === cur} className={l.id === cur ? 'on' : ''} data-lang={l.id} lang={l.id} onClick={() => (l.id === cur ? setOpen(false) : setLang(l.id))}>
+                {l.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

@@ -15,6 +15,7 @@ import { attachKeyboard } from '../game/input/keyboard';
 import { startInputSender } from '../net/InputSender';
 import { session, type ConnectionStatus, type MissionStateView } from '../net/RoomClient';
 import { VirtualJoystick } from './VirtualJoystick';
+import { t } from '../i18n';
 
 /** 介面需要的狀態快照（從伺服器同步狀態整理出來） */
 interface Snapshot {
@@ -126,34 +127,34 @@ export function OnlineView({ onExit }: { onExit: () => void }) {
       <div className="overlay">
         {snap && (
           <div className="hud-objective online-card">
-            <p className="hud-chapter">合作機關驗證場 · 第一章製作中</p>
+            <p className="hud-chapter">{t('合作機關驗證場 · 第一章製作中')}</p>
             <p className="room-code">
-              房間 <b data-testid="room-code">{snap.code}</b>
+              {t('房間')} <b data-testid="room-code">{snap.code}</b>
               {snap.phase === 'gathering' && !spectator && (
                 <button className="copy-btn" onClick={copyCode}>
-                  {copied ? '已複製' : '複製代碼'}
+                  {copied ? t('已複製') : t('複製代碼')}
                 </button>
               )}
             </p>
             {snap.phase === 'gathering' && (
               <p className="hud-text" data-testid="phase">
-                等待隊友 {snap.players.length} / {TEAM_SIZE}
+                {t('等待隊友')} {snap.players.length} / {TEAM_SIZE}
               </p>
             )}
             {snap.phase === 'mission' && (
               <>
                 <p className="hud-text" data-testid="phase">
-                  三個人各站上一塊踏板，一起撐住
+                  {t('三個人各站上一塊踏板，一起撐住')}
                 </p>
                 <p className="hud-step">
-                  踏板 {snap.platesHeld} / {snap.platesTotal}
-                  {snap.gateProgress > 0 && ` · 橋閘 ${snap.gateProgress}%`}
+                  {t('踏板')} {snap.platesHeld} / {snap.platesTotal}
+                  {snap.gateProgress > 0 && t(' · 橋閘 {0}%', { 0: snap.gateProgress })}
                 </p>
               </>
             )}
             {snap.phase === 'settlement' && (
               <p className="hud-text" data-testid="phase">
-                使命完成
+                {t('使命完成')}
               </p>
             )}
             <ul className="roster">
@@ -161,8 +162,8 @@ export function OnlineView({ onExit }: { onExit: () => void }) {
                 <li key={p.id} className={p.connected ? '' : 'away'}>
                   <i style={{ background: SLOT_COLORS[p.slot % 3] }} />
                   {p.nickname}
-                  {p.id === net.sessionId && '（你）'}
-                  {!p.connected && '・重新連線中'}
+                  {p.id === net.sessionId && t('（你）')}
+                  {!p.connected && t('・重新連線中')}
                 </li>
               ))}
             </ul>
@@ -175,8 +176,8 @@ export function OnlineView({ onExit }: { onExit: () => void }) {
               Ekklesia · {stage}
             </span>
           )}
-          {spectator && <span className="hud-chip">投影旁觀</span>}
-          <button className="hud-exit" onClick={exit} aria-label="離開房間">
+          {spectator && <span className="hud-chip">{t('投影旁觀')}</span>}
+          <button className="hud-exit" onClick={exit} aria-label={t('離開房間')}>
             ✕
           </button>
         </div>
@@ -210,10 +211,10 @@ export function OnlineView({ onExit }: { onExit: () => void }) {
                 onClick={() => setSignalsOpen((v) => !v)}
                 aria-expanded={signalsOpen}
               >
-                訊號
+                {t('訊號')}
               </button>
               <button className="act act-jump" onPointerDown={() => input.press('jump')}>
-                跳
+                {t('跳')}
               </button>
             </div>
             {signalsOpen && (
@@ -233,12 +234,12 @@ export function OnlineView({ onExit }: { onExit: () => void }) {
         {status !== 'connected' && (
           <div className="panel-backdrop">
             <div className="panel" role="alert">
-              <h2>{status === 'reconnecting' ? '連線中斷，正在重新連線…' : '已離開房間'}</h2>
+              <h2>{status === 'reconnecting' ? t('連線中斷，正在重新連線…') : t('已離開房間')}</h2>
               <p className="panel-note">
-                {status === 'reconnecting' ? '你的位置會保留一分鐘。' : '連線已經結束，這一局的狀態不會保留。'}
+                {status === 'reconnecting' ? t('你的位置會保留一分鐘。') : t('連線已經結束，這一局的狀態不會保留。')}
               </p>
               <button className="panel-confirm" onClick={exit}>
-                回到標題
+                {t('回到標題')}
               </button>
             </div>
           </div>
@@ -247,20 +248,20 @@ export function OnlineView({ onExit }: { onExit: () => void }) {
         {status === 'connected' && snap?.phase === 'settlement' && (
           <div className="panel-backdrop">
             <div className="panel" data-testid="settlement">
-              <h2>使命完成</h2>
+              <h2>{t('使命完成')}</h2>
               {settlement ? (
                 <p className="panel-prompt">
-                  個人成長：經驗 +{settlement.xpGranted}（累積 {settlement.totalXp}，可用技能點 {settlement.skillPoints}）
+                  {t('個人成長：經驗 +')}{settlement.xpGranted}{t('（累積')} {settlement.totalXp}{t('，可用技能點')} {settlement.skillPoints}）
                 </p>
               ) : (
-                <p className="panel-prompt">三個人一起把橋打開了。</p>
+                <p className="panel-prompt">{t('三個人一起把橋打開了。')}</p>
               )}
               <p className="panel-note">
-                這一局的地圖、位置與 Ekklesia 發展不會保留，下一趟使命會重新開始。
-                {!spectator && '目前尚未接上帳號，成長紀錄只存在伺服器記憶體，伺服器重啟就會消失。'}
+                {t('這一局的地圖、位置與 Ekklesia 發展不會保留，下一趟使命會重新開始。')}
+                {!spectator && t('目前尚未接上帳號，成長紀錄只存在伺服器記憶體，伺服器重啟就會消失。')}
               </p>
               <button className="panel-confirm" onClick={exit}>
-                回到標題
+                {t('回到標題')}
               </button>
             </div>
           </div>

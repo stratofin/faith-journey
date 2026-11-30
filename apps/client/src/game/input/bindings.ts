@@ -1,16 +1,17 @@
+import { t } from '../../i18n';
 // 電腦版的按鍵設定。玩家可以在遊戲裡的「操作設定」自己改，存在這台裝置的瀏覽器裡。
 // 方向鍵（↑ ↓ ← →）永遠可以用來移動，不佔用設定。
 
 export type BindAction = 'up' | 'left' | 'down' | 'right' | 'lantern' | 'shield' | 'burst';
 
 export const BIND_ACTIONS: { id: BindAction; label: string; hint: string }[] = [
-  { id: 'up', label: '往上', hint: '移動' },
-  { id: 'left', label: '往左', hint: '移動' },
-  { id: 'down', label: '往下', hint: '移動' },
-  { id: 'right', label: '往右', hint: '移動' },
-  { id: 'lantern', label: '技能一', hint: '按住。提燈、拒絕、講解、牧杖（依角色）' },
-  { id: 'shield', label: '技能二', hint: '按一下。衝刺或佈置（依角色）' },
-  { id: 'burst', label: '技能三', hint: '集滿後按。晨光等大招（依角色）' },
+  { id: 'up', label: t('往上'), hint: t('移動') },
+  { id: 'left', label: t('往左'), hint: t('移動') },
+  { id: 'down', label: t('往下'), hint: t('移動') },
+  { id: 'right', label: t('往右'), hint: t('移動') },
+  { id: 'lantern', label: t('技能一'), hint: t('按住。提燈、拒絕、講解、牧杖（依角色）') },
+  { id: 'shield', label: t('技能二'), hint: t('按一下。衝刺或佈置（依角色）') },
+  { id: 'burst', label: t('技能三'), hint: t('集滿後按。晨光等大招（依角色）') },
 ];
 
 export type Bindings = Record<BindAction, string>;
@@ -87,15 +88,15 @@ export function setBinding(action: BindAction, code: string): BindAction | null 
 export const resetBindings = () => commit({ ...DEFAULT_BINDINGS });
 
 const NAMES: Record<string, string> = {
-  Space: '空白',
+  Space: t('空白'),
   Enter: 'Enter',
-  ShiftLeft: '左Shift',
-  ShiftRight: '右Shift',
-  ControlLeft: '左Ctrl',
-  ControlRight: '右Ctrl',
-  AltLeft: '左Alt',
-  AltRight: '右Alt',
-  Backspace: '←刪',
+  ShiftLeft: t('左Shift'),
+  ShiftRight: t('右Shift'),
+  ControlLeft: t('左Ctrl'),
+  ControlRight: t('右Ctrl'),
+  AltLeft: t('左Alt'),
+  AltRight: t('右Alt'),
+  Backspace: t('←刪'),
   CapsLock: 'Caps',
   Comma: ',',
   Period: '.',
@@ -114,6 +115,6 @@ const NAMES: Record<string, string> = {
 export function keyLabel(code: string): string {
   if (code.startsWith('Key')) return code.slice(3);
   if (code.startsWith('Digit')) return code.slice(5);
-  if (code.startsWith('Numpad')) return `數字鍵${code.slice(6)}`;
+  if (code.startsWith('Numpad')) return t('數字鍵{0}', { 0: code.slice(6) });
   return NAMES[code] ?? code;
 }

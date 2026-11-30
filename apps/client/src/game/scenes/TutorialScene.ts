@@ -49,6 +49,7 @@ import {
   setTalking,
   type NpcLook,
 } from '../render/paper';
+import { t } from '../../i18n';
 
 const FIXED_DT = 1 / 60;
 const INTERACT_RANGE = 90;
@@ -126,7 +127,7 @@ export class TutorialScene extends Phaser.Scene {
     this.partners = (['p2', 'p3'] as const).map((look, i) => {
       const s = level.spawns[i + 1]!;
       const view = createPlayer(this, look).setDepth(9);
-      view.add(label(this, BODY_W / 2, 4, '模擬夥伴', 10));
+      view.add(label(this, BODY_W / 2, 4, t('模擬夥伴'), 10));
       return { body: createBody(s.x, s.y), view };
     });
     this.gateView = createGateView(this, gateDef);
@@ -210,7 +211,7 @@ export class TutorialScene extends Phaser.Scene {
     const ex = 3700;
     addProp(this, 'tree', ex, gy).setDepth(1);
     for (const dx of [-150, -60, 70]) addProp(this, 'cushion', ex + dx, gy).setDepth(2);
-    label(this, ex + 128, gy - 26, 'Ekklesia 聚集點', 12).setDepth(3);
+    label(this, ex + 128, gy - 26, t('Ekklesia 聚集點'), 12).setDepth(3);
   }
 
   private drawInteractable(it: InteractableDef) {
@@ -227,7 +228,7 @@ export class TutorialScene extends Phaser.Scene {
       const npc = createNpc(this, look).setPosition(it.x - BODY_W / 2, gy - BODY_H).setDepth(5);
       npc.setData('facing', -1);
       this.npcs.set(it.id, npc);
-      label(this, it.x, gy - BODY_H + 2, '基督徒', 11).setDepth(6).setBackgroundColor('#c7b5de');
+      label(this, it.x, gy - BODY_H + 2, t('基督徒'), 11).setDepth(6).setBackgroundColor('#c7b5de');
     } else if (it.kind === 'investigate') {
       addProp(this, 'board', it.x, gy).setDepth(1);
     } else if (it.kind === 'pickup') {
@@ -359,13 +360,13 @@ export class TutorialScene extends Phaser.Scene {
       return;
     }
     const verbs: Partial<Record<InteractableDef['kind'], string>> = {
-      investigate: '調查',
-      pickup: '拿起',
-      deliver: this.carrying ? '送上麵包' : '對話',
+      investigate: t('調查'),
+      pickup: t('拿起'),
+      deliver: this.carrying ? t('送上麵包') : t('對話'),
     };
-    const verb = verbs[target.kind] ?? '對話';
+    const verb = verbs[target.kind] ?? t('對話');
     const y = target.kind === 'pickup' ? tutorialLevel.groundY - 50 : tutorialLevel.groundY - BODY_H - 18;
-    this.prompt.setText(`互動：${verb}`).setPosition(target.x, y).setVisible(true);
+    this.prompt.setText(t('互動：{0}', { 0: verb })).setPosition(target.x, y).setVisible(true);
   }
 
   private interact(it: InteractableDef) {
@@ -377,12 +378,12 @@ export class TutorialScene extends Phaser.Scene {
       }
       case 'investigate': {
         const clue = tutorialClues[it.ref]!;
-        this.openDialog(it.id, '佈告欄', clue.lines, () => this.feed({ type: 'investigated', ref: it.ref }));
+        this.openDialog(it.id, t('佈告欄'), clue.lines, () => this.feed({ type: 'investigated', ref: it.ref }));
         break;
       }
       case 'pickup':
         this.carrying = it.ref;
-        bus.emit('hud:carrying', { item: '麵包籃' });
+        bus.emit('hud:carrying', { item: t('麵包籃') });
         this.feed({ type: 'pickedUp', ref: it.ref });
         break;
       case 'deliver': {
@@ -518,7 +519,7 @@ export class TutorialScene extends Phaser.Scene {
     bus.emit('hud:tutorial', {
       stepIndex: this.tracker.stepIndex,
       total: TUTORIAL_STEPS.length,
-      teaches: step?.teaches ?? '完成',
+      teaches: step?.teaches ?? t('完成'),
       objective: step?.objective ?? '',
       reachedPrototypeEnd: !!step && !step.implemented,
       completed: this.tracker.completed,

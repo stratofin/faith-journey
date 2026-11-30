@@ -9,6 +9,7 @@ import { RoleScreen } from './ui/RoleScreen';
 import { RotateHint } from './ui/RotateHint';
 import { TitleScreen } from './ui/TitleScreen';
 import { readStage } from './ui/StagePicker';
+import { t } from './i18n';
 
 type Screen = 'title' | 'role' | 'arena' | 'lobby' | 'tutorial';
 
@@ -45,13 +46,13 @@ export function App() {
   const solo = (role: RoleId) => {
     // 模擬直接在這台裝置上跑，不需要伺服器
     setLastRole(role);
-    arena.current = new LocalArenaSource(readNick() || '旅人', difficulty, role, stageId);
+    arena.current = new LocalArenaSource(readNick() || t('旅人'), difficulty, role, stageId);
     enter('arena');
   };
   // 特別關卡時間到了：用同樣的難度與角色再走一次
   const retry = () => {
     if (!lastRole) return toTitle();
-    arena.current = new LocalArenaSource(readNick() || '旅人', difficulty, lastRole, stageId);
+    arena.current = new LocalArenaSource(readNick() || t('旅人'), difficulty, lastRole, stageId);
     setScreen('title');
     setTimeout(() => setScreen('arena'), 0);
   };

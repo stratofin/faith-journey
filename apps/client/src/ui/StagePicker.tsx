@@ -1,4 +1,5 @@
 import { DIFFICULTY, STAGES, STAGE_ORDER, type Difficulty } from '@faith/shared';
+import { t } from '../i18n';
 
 const STAGE_KEY = 'faith-journey.stage.v1';
 
@@ -26,14 +27,14 @@ export function difficultyHint(stageId: string, d: Difficulty): string {
   const escort = STAGES[stageId]?.escort;
   if (!escort) return DIFFICULTY[d].hint;
   const min = Math.round(escort.timeLimit[d] / 60);
-  if (escort.walker) return d === 'easy' ? `${min} 分鐘內陪他走到家` : `${min} 分鐘內陪他走到家；念頭更多、更快湧上來`;
-  return d === 'easy' ? `${min} 分鐘內陪他走到` : `${min} 分鐘內陪他走到；十字架更重，石頭更多`;
+  if (escort.walker) return d === 'easy' ? t('{0} 分鐘內陪他走到家', { 0: min }) : t('{0} 分鐘內陪他走到家；念頭更多、更快湧上來', { 0: min });
+  return d === 'easy' ? t('{0} 分鐘內陪他走到', { 0: min }) : t('{0} 分鐘內陪他走到；十字架更重，石頭更多', { 0: min });
 }
 
 /** 選關卡：第一章、特別關卡 */
 export function StagePicker({ value, onChange, disabled }: { value: string; onChange: (id: string) => void; disabled?: boolean }) {
   return (
-    <div className="stage-row" role="radiogroup" aria-label="關卡" data-testid="stage-picker" data-value={value}>
+    <div className="stage-row" role="radiogroup" aria-label={t('關卡')} data-testid="stage-picker" data-value={value}>
       {STAGE_ORDER.map((id) => {
         const st = STAGES[id]!;
         return (

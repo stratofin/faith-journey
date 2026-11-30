@@ -3,6 +3,7 @@
 // 山丘與地面是可以左右接續的長條圖；只有橋閘的進度光帶是程式畫的。
 
 import Phaser from 'phaser';
+import { fontFamily } from '../../i18n';
 import { BODY_H, BODY_W, PALETTE } from '@faith/shared';
 
 export const OUTLINE = 0x5e483b;
@@ -398,7 +399,7 @@ export function createGateView(scene: Phaser.Scene, def: { plates: { x: number; 
 export function label(scene: Phaser.Scene, x: number, y: number, text: string, size = 12) {
   return scene.add
     .text(x, y, text, {
-      fontFamily: '"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif',
+      fontFamily: fontFamily(),
       fontSize: `${size}px`,
       color: '#3f3029',
       backgroundColor: '#fff4df',

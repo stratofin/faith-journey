@@ -4,6 +4,7 @@
 // 休止符寫 -。拍數省略就是 1 拍。例："F#5/1.5 E5/0.5 D5 A4"。
 
 import type { InstrumentId } from './instruments';
+import { t } from '../i18n';
 
 export type SongId = 'dawn' | 'field' | 'listen' | 'road';
 
@@ -38,7 +39,7 @@ const NAMES: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 1
 /** 音名 → MIDI（C4 = 60） */
 export function midiOf(name: string): number {
   const m = /^([A-G])(#|b)?(-?\d)$/.exec(name);
-  if (!m) throw new Error(`看不懂的音名：${name}`);
+  if (!m) throw new Error(t('看不懂的音名：{0}', { 0: name }));
   return 12 * (Number(m[3]) + 1) + NAMES[m[1]!]! + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
 }
 
@@ -82,7 +83,7 @@ const chordsToPad = (chords: string[], beatsEach: number, vel = 1) => chords.map
 const DAWN_CHORDS = ['D3+F#3+A3', 'B2+D3+F#3', 'G2+B2+D3', 'A2+C#3+E3', 'D3+F#3+A3', 'B2+D3+F#3', 'G2+B2+D3', 'A2+C#3+E3'];
 const dawn: Song = {
   id: 'dawn',
-  title: '晨光',
+  title: t('晨光'),
   bpm: 76,
   beats: 32,
   tracks: [
@@ -103,7 +104,7 @@ const dawn: Song = {
 const FIELD_CHORDS = ['G3+B3+D4', 'C3+E3+G3', 'G3+B3+D4', 'D3+F#3+A3', 'E3+G3+B3', 'C3+E3+G3', 'D3+F#3+A3', 'G3+B3+D4'];
 const field: Song = {
   id: 'field',
-  title: '田野',
+  title: t('田野'),
   bpm: 96,
   beats: 32,
   tracks: [
@@ -129,7 +130,7 @@ const field: Song = {
 const LISTEN_CHORDS = ['F3+A3+C4', 'D3+F3+A3', 'Bb2+D3+F3', 'C3+E3+G3'];
 const listen: Song = {
   id: 'listen',
-  title: '傾聽',
+  title: t('傾聽'),
   bpm: 60,
   beats: 16,
   tracks: [
@@ -142,7 +143,7 @@ const listen: Song = {
 // ── 往各各他（特別關卡）：D 小調、3/4 拍，緩慢而莊重；耶穌停下來時加入更低的長音 ──
 const road: Song = {
   id: 'road',
-  title: '往各各他',
+  title: t('往各各他'),
   bpm: 58,
   beats: 24,
   tracks: [

@@ -18,6 +18,7 @@ import {
   preloadArt,
   setTalking,
 } from '../render/paper';
+import { t } from '../../i18n';
 
 const BUBBLE_MS = 2600;
 
@@ -91,7 +92,7 @@ export class OnlineScene extends Phaser.Scene {
       poseCharacter(s.view, { facing: p.facing, moving, onGround: p.onGround }, deltaMs);
       s.view.setAlpha(p.connected ? 1 : 0.4);
       const mine = id === this.net.sessionId;
-      s.name.setText(`${p.nickname}${mine ? '（你）' : ''}${p.connected ? '' : '・重新連線中'}`);
+      s.name.setText(`${p.nickname}${mine ? t('（你）') : ''}${p.connected ? '' : t('・重新連線中')}`);
       s.name.setPosition(s.view.x + BODY_W / 2, s.view.y + 4);
       s.bubble.setPosition(s.view.x + BODY_W / 2, s.view.y - 16).setVisible(now < s.bubbleUntil);
       minX = Math.min(minX, s.view.x);

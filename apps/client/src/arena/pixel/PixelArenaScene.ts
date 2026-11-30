@@ -14,6 +14,7 @@ import { input } from '../../game/input/InputState';
 import { label } from '../../game/render/paper';
 import { arena, type ArenaSource } from '../source';
 import { PIXEL_ART, type PixelKey } from './manifest';
+import { t } from '../../i18n';
 
 /** 一個像素是幾個世界單位 */
 export const TEXEL = 2;
@@ -332,14 +333,14 @@ export class PixelArenaScene extends Phaser.Scene {
     if (hold?.kind === 'hold' && !this.stage.props) this.beacon = this.put('beacon', hold.zone.x, hold.zone.y + 8);
     // 只是場景的人物（例如山坡上分餅的耶穌與帶著餅和魚的孩子）
     for (const pr of this.stage.props ?? []) {
-      const a = this.newActor(pr.look, pr.x, pr.y, pr.name, pr.look === 'jesus' ? '#f5d58a' : '#e8d9c0');
+      const a = this.newActor(pr.look, pr.x, pr.y, t(pr.name), pr.look === 'jesus' ? '#f5d58a' : '#e8d9c0');
       a.sprite.setFlipX(pr.facing < 0).setDepth(pr.y);
       if (pr.pose === 'sleep') {
         // 枕著枕頭睡覺（馬可福音 4:38）：躺著的那一格，頭下一個小枕頭
         a.sprite.setFrame(6);
         this.add.graphics().setDepth(pr.y - 1).fillStyle(OUTLINE, 1).fillRect(pr.x + 14, pr.y - 14, 26, 14).fillStyle(PALETTE.cream, 1).fillRect(pr.x + 16, pr.y - 12, 22, 10);
         // 醒來之後名牌去掉括號裡的「在船尾睡覺」
-        this.sleepers.push({ sp: a.sprite, name: a.name, label: pr.name.replace(/（.*）/, ''), look: pr.look, awake: false });
+        this.sleepers.push({ sp: a.sprite, name: a.name, label: t(pr.name).replace(/\s*[（(].*[）)]/, ''), look: pr.look, awake: false });
       } else {
         a.sprite.play(`${charKey(pr.look)}-idle`);
       }
@@ -360,7 +361,7 @@ export class PixelArenaScene extends Phaser.Scene {
     const fire = this.add.sprite(s.x, s.y - 30, 'campfire').setOrigin(0.5, 0.9).setScale(TEXEL).setDepth(s.y - 30);
     fire.play('campfire');
     this.campfire = { x: s.x, y: s.y - 50 };
-    this.staticLabels.push(label(this, s.x, s.y - 130, '營火', 13).setDepth(1e6 - 1));
+    this.staticLabels.push(label(this, s.x, s.y - 130, t('營火'), 13).setDepth(1e6 - 1));
   }
 
   /**
@@ -714,7 +715,7 @@ export class PixelArenaScene extends Phaser.Scene {
       else a.sprite.clearTint();
       const mine = p.id === this.src.myId;
       const head = p.y - 30 * TEXEL;
-      a.name.setText(`${p.name}${mine && this.src.online ? '（你）' : ''}${p.connected ? '' : '・重新連線中'}`);
+      a.name.setText(`${p.name}${mine && this.src.online ? t('（你）') : ''}${p.connected ? '' : t('・重新連線中')}`);
       this.sizeLabel(a.name).setPosition(p.x, head - 6).setDepth(1e6 - 2);
       this.sizeLabel(a.bubble).setPosition(p.x, head - 22).setDepth(1e6 - 1).setVisible(now < a.bubbleUntil);
       this.drawPlayerOverlay(p, mine, head, now);
@@ -844,7 +845,7 @@ export class PixelArenaScene extends Phaser.Scene {
       }
       let a = this.npcs.get(n.id);
       if (!a) {
-        a = { ...this.newActor(n.look, n.x, n.y, n.name, '#c7b5de'), rescued: false };
+        a = { ...this.newActor(n.look, n.x, n.y, t(n.name), '#c7b5de'), rescued: false };
         a.sprite.setFlipX(true).setDepth(n.y);
         this.npcs.set(n.id, a);
       }
@@ -880,7 +881,7 @@ export class PixelArenaScene extends Phaser.Scene {
         list.push(sp);
       }
       this.groups.set(n.id, list);
-      this.staticLabels.push(label(this, n.x, n.y - 30 * TEXEL - 14, n.name, 12).setDepth(1e6 - 2));
+      this.staticLabels.push(label(this, n.x, n.y - 30 * TEXEL - 14, t(n.name), 12).setDepth(1e6 - 2));
     }
     const fed = n.state === 'fed';
     for (const sp of list) sp.setTint(fed ? 0xffffff : 0xb8b0c4);
@@ -1096,11 +1097,11 @@ export class PixelArenaScene extends Phaser.Scene {
     const start = def.path[0]!;
     const w = def.walker;
     this.walkerLook = w?.look ?? 'jesus';
-    this.jesus = this.newActor(this.walkerLook, start.x, start.y, w?.name ?? '拉比J', '#f5d58a');
+    this.jesus = this.newActor(this.walkerLook, start.x, start.y, w?.name ? t(w.name) : t('拉比J'), '#f5d58a');
     // 背著十字架的只有耶穌；浪子回家不背東西
     this.cross = w ? null : this.add.image(start.x, start.y, 'cross').setOrigin(0.5, 1).setScale(TEXEL);
     for (const c of def.crowd) {
-      const color = c.line?.source === 'scripture' || c.label !== '路人' ? '#e8d9c0' : '#fff4df';
+      const color = c.line?.source === 'scripture' || c.label !== t('路人') ? '#e8d9c0' : '#fff4df';
       if (c.id === 'simon') {
         this.simon = { ...this.newActor('simon', c.x, c.y, c.label, color), home: { x: c.x, y: c.y }, joined: false };
         continue;
@@ -1184,7 +1185,7 @@ export class PixelArenaScene extends Phaser.Scene {
       this.setWalk(c.sprite, c.def.look, running, false);
       if (!c.said && c.def.line?.source === 'creative' && Math.abs(c.def.x - e.x) < 240) {
         c.said = true;
-        c.bubble.setText(c.def.line.text);
+        c.bubble.setText(t(c.def.line.text));
         c.bubbleUntil = now + 4200;
       }
       this.sizeLabel(c.bubble).setPosition(c.x, c.y - 30 * TEXEL - 24).setDepth(1e6 - 1).setVisible(now < c.bubbleUntil);
@@ -1318,7 +1319,8 @@ export class PixelArenaScene extends Phaser.Scene {
         break;
       case 'signal': {
         const a = this.players.get(e.id);
-        const text = SIGNALS.find((s) => s.id === e.kind)?.label;
+        const label = SIGNALS.find((s) => s.id === e.kind)?.label;
+        const text = label && t(label);
         if (!a || !text) break;
         a.bubble.setText(text);
         a.bubbleUntil = this.time.now + 2600;

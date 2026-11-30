@@ -4,6 +4,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { DEFAULT_CONTROL_MODE, type ControlMode } from '@faith/shared';
+import { t } from '../../i18n';
 
 const STORAGE_KEY = 'faith-journey.control-mode.v1';
 const subs = new Set<() => void>();
@@ -40,6 +41,6 @@ export function subscribeControlMode(cb: () => void) {
 export const useControlMode = (): ControlMode => useSyncExternalStore(subscribeControlMode, getControlMode);
 
 export const CONTROL_MODE_TEXT: Record<'assist' | 'auto', { label: string; hint: string }> = {
-  assist: { label: '輔助', hint: '光與技能二自動放，晨光（技能三）集滿後自己按' },
-  auto: { label: '全自動', hint: '只控制移動，三個技能都自動放' },
+  assist: { label: t('輔助'), hint: t('光與技能二自動放，晨光（技能三）集滿後自己按') },
+  auto: { label: t('全自動'), hint: t('只控制移動，三個技能都自動放') },
 };

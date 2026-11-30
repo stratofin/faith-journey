@@ -32,6 +32,7 @@ import { AimPad } from './AimPad';
 import { LevelUpCard, LoadoutRow } from './LevelUpCard';
 import { ShareCard } from './ShareCard';
 import { useControlMode } from '../game/input/controlMode';
+import { t, tv } from '../i18n';
 import { isTouchDevice, useTouchLayout } from '../game/input/touchLayout';
 import { TouchLayer } from '../ui/TouchLayer';
 
@@ -119,7 +120,7 @@ function toHud(s: ArenaSnapshot, myId: string, stage: StageDef): Hud {
       loadout: me.loadout,
     },
     run: s.run,
-    team: s.players.map((p) => ({ id: p.id, name: p.role ? `${p.name}・${ROLES[p.role].label}` : p.name, hp: p.hp, down: p.down })),
+    team: s.players.map((p) => ({ id: p.id, name: p.role ? `${p.name}・${t(ROLES[p.role].label)}` : p.name, hp: p.hp, down: p.down })),
     arrow,
     allDown: s.players.length > 0 && s.players.every((p) => p.down),
     // 小地圖用：位置取整到 20，避免每一小步都重畫介面
@@ -148,13 +149,16 @@ function toHud(s: ArenaSnapshot, myId: string, stage: StageDef): Hud {
   };
 }
 
+/** 往各各他的結尾經文 */
+const ISAIAH_53_5: SourcedText = { source: 'scripture', reference: '以賽亞書 53:5', text: '因他受的刑罰，我們得平安；因他受的鞭傷，我們得醫治。' };
+
 /** 新玩法第一次出現時的說明（每台裝置只出現一次；完整說明在 ⚙ 第一頁） */
 const HOW_TO: Record<string, string> = {
-  steady: '小黑黑會從海裡爬上船。船上太多，船就會一直搖晃、把人推來推去。在甲板上來回跑，把它們照散，讓船穩下來。',
-  purge: '小黑黑會從他身上一直湧出來。站在他身邊把它們照散，數量夠了就完成。小黑黑不是他，是困住他的東西。',
-  deliver: '走進拉比J身邊的光圈拿餅和魚（最多 4 份），走到坐著的人旁邊就會分出去。被黑影碰到會掉一份。',
-  gather: '走過地上的零碎就會撿起來，全部撿完就完成。',
-  walker: '陪在他身邊。念頭（小黑黑）攀到他身上會讓他越走越慢，太多就停下來，要用光照散。',
+  steady: t('小黑黑會從海裡爬上船。船上太多，船就會一直搖晃、把人推來推去。在甲板上來回跑，把它們照散，讓船穩下來。'),
+  purge: t('小黑黑會從他身上一直湧出來。站在他身邊把它們照散，數量夠了就完成。小黑黑不是他，是困住他的東西。'),
+  deliver: t('走進拉比J身邊的光圈拿餅和魚（最多 4 份），走到坐著的人旁邊就會分出去。被黑影碰到會掉一份。'),
+  gather: t('走過地上的零碎就會撿起來，全部撿完就完成。'),
+  walker: t('陪在他身邊。念頭（小黑黑）攀到他身上會讓他越走越慢，太多就停下來，要用光照散。'),
 };
 const HOW_TO_KEY = 'faith-journey.howto.v1';
 function seenHowTo(kind: string): boolean {
@@ -173,7 +177,7 @@ function markHowTo(kind: string) {
   }
 }
 
-const fmtTime = (sec: number) => `${Math.floor(sec / 60)} 分 ${String(sec % 60).padStart(2, '0')} 秒`;
+const fmtTime = (sec: number) => t('{m} 分 {s} 秒', { m: Math.floor(sec / 60), s: String(sec % 60).padStart(2, '0') });
 const fmtClock = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 
 /** 生存關卡的畫面。單人、連線、投影旁觀共用。 */
@@ -335,13 +339,13 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
                   ⏳ {fmtClock(hud.escort.timeLeft)}
                 </span>
                 <span className={`escort-load ${hud.escort.stopped ? 'stopped' : ''}`} data-testid="escort-load">
-                  重擔 {hud.escort.load} / {hud.escort.stopAt}
+                  {t('重擔 {a} / {b}', { a: hud.escort.load, b: hud.escort.stopAt })}
                 </span>
               </div>
             )}
             {hud.fallsLeft !== null && (
-              <div className={`falls-hud ${hud.fallsLeft <= 1 ? 'last' : ''}`} data-testid="falls-left" title="困難：全隊倒下的次數用完，這一趟就要重來">
-                <span>機會</span>
+              <div className={`falls-hud ${hud.fallsLeft <= 1 ? 'last' : ''}`} data-testid="falls-left" title={t('困難：全隊倒下的次數用完，這一趟就要重來')}>
+                <span>{t('機會')}</span>
                 {Array.from({ length: HARD_FALL_LIMIT }, (_, i) => (
                   <i key={i} className={i < hud.fallsLeft! ? 'on' : ''} />
                 ))}
@@ -349,7 +353,7 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
             )}
             {src.stage.boat && (
               <div className={`sway-hud ${hud.sway >= 0.5 ? 'rocking' : ''}`} data-testid="sway">
-                <span>{hud.sway >= 0.5 ? '船在搖晃' : '船很穩'}</span>
+                <span>{hud.sway >= 0.5 ? t('船在搖晃') : t('船很穩')}</span>
                 <span className="bar sway-bar">
                   <i style={{ width: `${Math.min(100, (hud.sway / 1.5) * 100)}%` }} />
                 </span>
@@ -362,7 +366,7 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
                   <span className="bar hp">
                     <i style={{ width: `${p.hp}%` }} className={p.hp <= 35 ? 'low' : ''} />
                   </span>
-                  {p.down && <b>倒下</b>}
+                  {p.down && <b>{t('倒下')}</b>}
                 </li>
               ))}
             </ul>
@@ -374,21 +378,21 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
 
         {/* 光點條：畫面最上緣，全隊共用 */}
         {playing && (
-          <div className="light-bar" data-testid="light-bar" aria-label={`第 ${hud.run.level} 級，光點 ${hud.run.light} / ${hud.run.nextAt}`}>
+          <div className="light-bar" data-testid="light-bar" aria-label={t('第 {lv} 級，光點 {a} / {b}', { lv: hud.run.level, a: hud.run.light, b: hud.run.nextAt })}>
             <i style={{ width: `${Math.min(100, (hud.run.light / hud.run.nextAt) * 100)}%` }} />
             <b>Lv {hud.run.level}</b>
           </div>
         )}
 
         <div className="hud-top-right">
-          {spectator && <span className="hud-chip">投影旁觀</span>}
+          {spectator && <span className="hud-chip">{t('投影旁觀')}</span>}
           {!spectator && (
-            <button className="hud-exit hud-gear" data-action="controls" onClick={() => setControlsOpen(true)} aria-label="暫停與設定" title="暫停與設定（任務說明、操作設定、離開）">
+            <button className="hud-exit hud-gear" data-action="controls" onClick={() => setControlsOpen(true)} aria-label={t('暫停與設定')} title={t('暫停與設定（任務說明、操作設定、離開）')}>
               ⚙
             </button>
           )}
           {spectator && (
-            <button className="hud-exit" onClick={exit} aria-label="離開">
+            <button className="hud-exit" onClick={exit} aria-label={t('離開')}>
               ✕
             </button>
           )}
@@ -398,40 +402,40 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
         {playing && hud.arrow && hud.phase === 'playing' && (
           <div className="target-arrow" aria-hidden>
             <i style={{ transform: `rotate(${hud.arrow.angle}deg)` }}>➤</i>
-            <span>{hud.arrow.far} 步</span>
+            <span>{t('{n} 步', { n: hud.arrow.far })}</span>
           </div>
         )}
 
-        {playing && !spectator && hud.me?.hidden && <div className="toast hide-toast" data-testid="hidden">躲起來了，黑影找不到你</div>}
+        {playing && !spectator && hud.me?.hidden && <div className="toast hide-toast" data-testid="hidden">{t('躲起來了，黑影找不到你')}</div>}
         {playing && !spectator && hud.me && hud.me.blessed > 0 && (
           <div className="blessed-chip" data-testid="blessed">
-            📖 無敵 <b>{hud.me.blessed}</b> 秒
+            📖 {t('無敵 {n} 秒', { n: hud.me.blessed })}
           </div>
         )}
         {playing && verse && <VerseCard key={verse.key} verse={verse.verse} onClose={() => setVerse(null)} />}
         {playing && teamBible && <TeamBibleToast key={teamBible.key} name={teamBible.name} onDone={() => setTeamBible(null)} />}
         {playing && hud.caption && (
           <div className="scripture-caption" data-testid="scripture-caption">
-            <span>依據經文 · {hud.caption.reference}</span>
-            {hud.caption.text}
+            <span>{t('依據經文')} · {tv(hud.caption).reference}</span>
+            {tv(hud.caption).text}
           </div>
         )}
         {playing && hud.escort?.stopped && (
           <div className="toast stop-toast" data-testid="jesus-stopped">
             {src.stage.escort?.walker
-              ? `${src.stage.escort.walker.name}停下來了：到他身邊照散攀在他身上的念頭，清到 ${hud.escort.resumeAt} 以下就會繼續走`
-              : `拉比J停下來了：到他身邊搬開石頭、照散小黑黑，重擔清到 ${hud.escort.resumeAt} 以下就會繼續走`}
+              ? t('{name}停下來了：到他身邊照散攀在他身上的念頭，清到 {n} 以下就會繼續走', { name: t(src.stage.escort.walker.name), n: hud.escort.resumeAt })
+              : t('拉比J停下來了：到他身邊搬開石頭、照散小黑黑，重擔清到 {n} 以下就會繼續走', { n: hud.escort.resumeAt })}
           </div>
         )}
         {playing && howTo && !controlsOpen && (
           <div key={howTo.key} className="toast howto-toast" data-testid="howto-toast" role="status">
-            <b>怎麼玩</b>
-            {howTo.text}
+            <b>{t('怎麼玩')}</b>
+            {t(howTo.text)}
           </div>
         )}
         {playing && newGoal && !controlsOpen && (
           <div key={newGoal.key} className="toast goal-toast" data-testid="goal-toast" onPointerDown={() => setNewGoal(null)}>
-            {newGoal.text}
+            {t(newGoal.text)}
           </div>
         )}
         {playing && !spectator && hud.me?.down && (
@@ -439,51 +443,51 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
             {hud.allDown
               ? hud.fallsLeft !== null
                 ? hud.fallsLeft <= 1
-                  ? '大家都倒下了。機會用完，這一趟要重來'
-                  : `大家都倒下了，回到安全的地方重新出發（還剩 ${hud.fallsLeft - 1} 次機會）`
-                : '大家都倒下了，馬上回到安全的地方重新出發'
-              : '你倒下了。等隊友走到你身邊，把你扶起來'}
+                  ? t('大家都倒下了。機會用完，這一趟要重來')
+                  : t('大家都倒下了，回到安全的地方重新出發（還剩 {n} 次機會）', { n: hud.fallsLeft - 1 })
+                : t('大家都倒下了，馬上回到安全的地方重新出發')
+              : t('你倒下了。等隊友走到你身邊，把你扶起來')}
           </div>
         )}
 
         {!spectator && (
           <>
             {(!touch || layout.stick === 'fixed' || mode === 'manual') && <VirtualJoystick showKeys />}
-            {mode === 'manual' && <AimPad keyName={keyLabel(bindings.lantern)} label={skills?.light.short ?? '燈'} title={skills?.light.name ?? '提燈'} />}
+            {mode === 'manual' && <AimPad keyName={keyLabel(bindings.lantern)} label={t(skills?.light.short ?? t('燈'))} title={t(skills?.light.name ?? t('提燈'))} />}
             <div className={`arena-actions mode-${mode}`} data-mode={mode}>
               {src.online && (
                 <button className="act act-small act-signal" disabled={cooling} onClick={() => setSignalsOpen((v) => !v)}>
-                  訊號
+                  {t('訊號')}
                 </button>
               )}
               {mode === 'manual' && <button
                 className="act act-dash"
                 disabled={!hud?.me || hud.me.down || hud.me.dashCount < 1}
                 onPointerDown={() => input.press('dash')}
-                aria-label={skills?.move.name ?? '盾牌衝刺'}
+                aria-label={t(skills?.move.name ?? t('盾牌衝刺'))}
                 title={skills?.move.text}
                 data-testid="skill-move"
                 style={{ ['--charge' as string]: `${Math.round((hud?.me?.dashReady ?? 1) * 100)}%` }}
               >
-                {skills?.move.short ?? '盾'}
+                {t(skills?.move.short ?? t('盾'))}
                 {(hud?.me?.dashCount ?? 0) > 1 && <i className="act-count">×{hud?.me?.dashCount}</i>}
                 <kbd>{keyLabel(bindings.shield)}</kbd>
               </button>}
               {touch && layout.burst === 'tap' && mode !== 'manual' ? null : mode === 'auto' ? (
-                <span className={`act act-burst act-auto ${hud?.me && hud.me.charge >= 100 ? 'ready' : ''}`} style={{ ['--charge' as string]: `${hud?.me?.charge ?? 0}%` }} data-testid="burst-auto" title="全自動：集滿會自己放">
-                  {skills?.burst.short ?? '晨光'}
-                  <small>自動</small>
+                <span className={`act act-burst act-auto ${hud?.me && hud.me.charge >= 100 ? 'ready' : ''}`} style={{ ['--charge' as string]: `${hud?.me?.charge ?? 0}%` }} data-testid="burst-auto" title={t('全自動：集滿會自己放')}>
+                  {t(skills?.burst.short ?? t('晨光'))}
+                  <small>{t('自動')}</small>
                 </span>
               ) : <button
                 className={`act act-burst ${hud?.me && hud.me.charge >= 100 ? 'ready' : ''}`}
                 disabled={!hud?.me || hud.me.down || hud.me.charge < 100}
                 onPointerDown={() => input.press('burst')}
-                aria-label={skills?.burst.name ?? '晨光'}
+                aria-label={t(skills?.burst.name ?? t('晨光'))}
                 title={skills?.burst.text}
                 style={{ ['--charge' as string]: `${hud?.me?.charge ?? 0}%` }}
                 data-testid="burst"
               >
-                {skills?.burst.short ?? '晨光'}
+                {t(skills?.burst.short ?? t('晨光'))}
                 <kbd>{keyLabel(bindings.burst)}</kbd>
               </button>}
             </div>
@@ -511,7 +515,7 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
           <>
             <ControlsPanel
               onClose={() => setControlsOpen(false)}
-              doneLabel="繼續遊戲"
+              doneLabel={t('繼續遊戲')}
               onExit={exit}
               game={hud && <GamePage hud={hud} stage={src.stage} online={src.online} roomCode={lobby?.code ?? null} mode={mode} touch={touch} burstTap={layout.burst === 'tap'} />}
             />
@@ -521,26 +525,26 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
         {waiting && lobby && (
           <div className="panel-backdrop">
             <div className="panel" data-testid="waiting">
-              <h2>{src.stage.title}</h2>
+              <h2>{t(src.stage.title)}</h2>
               <p className="room-code">
-                房間代碼 <b data-testid="room-code">{lobby.code}</b>
+                {t('房間代碼')} <b data-testid="room-code">{lobby.code}</b>
                 {!spectator && (
                   <button className="copy-btn" onClick={copyCode}>
-                    {copied ? '已複製' : '複製代碼'}
+                    {copied ? t('已複製') : t('複製代碼')}
                   </button>
                 )}
               </p>
               <ul className="roster big">
                 {lobby.players.map((p) => (
                   <li key={p.id}>
-                    {p.nickname}・{ROLES[p.character].label}
-                    {p.id === src.myId && '（你）'}
-                    {p.id === lobby.hostId && '・房主'}
+                    {p.nickname}・{t(ROLES[p.character].label)}
+                    {p.id === src.myId && t('（你）')}
+                    {p.id === lobby.hostId && t('・房主')}
                   </li>
                 ))}
               </ul>
               <p className="panel-note">
-                一到三個人都可以出發。人越多，黑影也越多。{lobby.spectators > 0 && `目前有 ${lobby.spectators} 個投影畫面在看。`}
+                {t('一到三個人都可以出發。人越多，黑影也越多。')}{lobby.spectators > 0 && t('目前有 {n} 個投影畫面在看。', { n: lobby.spectators })}
               </p>
               {!spectator && myCharacter && (
                 <RolePicker
@@ -561,18 +565,18 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
                     disabled={!isHost}
                     onClick={() => src.setDifficulty(d)}
                   >
-                    {DIFFICULTY[d].label}
-                    <small>{DIFFICULTY[d].hint}</small>
+                    {t(DIFFICULTY[d].label)}
+                    <small>{t(DIFFICULTY[d].hint)}</small>
                   </button>
                 ))}
               </div>
-              {!isHost && !spectator && <p className="panel-note">難度由房主決定。</p>}
+              {!isHost && !spectator && <p className="panel-note">{t('難度由房主決定。')}</p>}
               {isHost ? (
                 <button className="panel-confirm" data-action="start" onClick={() => src.start()}>
-                  出發（{lobby.players.length} / {TEAM_SIZE} 人）
+                  {t('出發（{a} / {b} 人）', { a: lobby.players.length, b: TEAM_SIZE })}
                 </button>
               ) : (
-                <p className="panel-prompt">等房主按下出發…</p>
+                <p className="panel-prompt">{t('等房主按下出發…')}</p>
               )}
             </div>
           </div>
@@ -581,10 +585,10 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
         {status !== 'connected' && (
           <div className="panel-backdrop">
             <div className="panel" role="alert">
-              <h2>{status === 'reconnecting' ? '連線中斷，正在重新連線…' : '已離開房間'}</h2>
-              <p className="panel-note">{status === 'reconnecting' ? '你的位置會保留一分鐘。' : '連線已經結束，這一局的狀態不會保留。'}</p>
+              <h2>{status === 'reconnecting' ? t('連線中斷，正在重新連線…') : t('已離開房間')}</h2>
+              <p className="panel-note">{status === 'reconnecting' ? t('你的位置會保留一分鐘。') : t('連線已經結束，這一局的狀態不會保留。')}</p>
               <button className="panel-confirm" onClick={exit}>
-                回到標題
+                {t('回到標題')}
               </button>
             </div>
           </div>
@@ -595,34 +599,34 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
             <div className="panel" data-testid="settlement" data-outcome={settlement.outcome ?? ''}>
               {settlement.outcome === 'failed' ? (
                 <>
-                  <h2 data-testid="ending-title">這一趟沒能走完</h2>
-                  <p className="panel-note">困難模式全隊倒下了 {settlement.stats.falls} 次。休息一下，再出發一次吧。（遊戲創作內容）</p>
+                  <h2 data-testid="ending-title">{t('這一趟沒能走完')}</h2>
+                  <p className="panel-note">{t('困難模式全隊倒下了 {n} 次。休息一下，再出發一次吧。（遊戲創作內容）', { n: settlement.stats.falls })}</p>
                 </>
               ) : settlement.outcome ? (
                 <EscortEnding outcome={settlement.outcome} stage={src.stage} />
               ) : src.stage.ending ? (
                 <>
-                  <h2 data-testid="ending-title">{src.stage.ending.title}</h2>
+                  <h2 data-testid="ending-title">{t(src.stage.ending.title)}</h2>
                   <p className="ending-scripture">
-                    「{src.stage.ending.verse.text}」<cite>{src.stage.ending.verse.reference}</cite>
+                    「{tv(src.stage.ending.verse).text}」<cite>{tv(src.stage.ending.verse).reference}</cite>
                   </p>
-                  <p className="panel-note">{src.stage.ending.note}</p>
+                  <p className="panel-note">{t(src.stage.ending.note)}</p>
                 </>
               ) : (
-                <h2>走完這一趟</h2>
+                <h2>{t('走完這一趟')}</h2>
               )}
               {src.stage.escort ? (
                 <div className="stats">
                   {!src.stage.escort?.walker && (
                     <span>
-                      替他擋下石頭 <b>{settlement.stats.blocked ?? 0}</b>
+                      {t('替他擋下石頭')} <b>{settlement.stats.blocked ?? 0}</b>
                     </span>
                   )}
                   <span>
-                    清掉的重擔 <b>{settlement.stats.lifted ?? 0}</b>
+                    {t('清掉的重擔')} <b>{settlement.stats.lifted ?? 0}</b>
                   </span>
                   <span>
-                    扶起隊友 <b>{settlement.stats.revives}</b> 次
+                    {t('扶起隊友')} <b>{settlement.stats.revives}</b> {t('次')}
                   </span>
                   <span>{fmtTime(settlement.stats.seconds)}</span>
                 </div>
@@ -631,34 +635,34 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
                 {settlement.stats.fed ? (
                   <>
                     <span>
-                      分到餅和魚 <b>{settlement.stats.fed}</b> 人
+                      {t('分到餅和魚')} <b>{settlement.stats.fed}</b> {t('人')}
                     </span>
                     <span>
-                      收拾零碎 <b>{settlement.stats.gathered ?? 0}</b> 份
+                      {t('收拾零碎')} <b>{settlement.stats.gathered ?? 0}</b> {t('份')}
                     </span>
                   </>
                 ) : settlement.stats.rescued > 0 || src.stage.objectives.some((o) => o.kind === 'rescue') ? (
                   <span>
-                    帶回 <b>{settlement.stats.rescued}</b> 人
+                    {t('帶回')} <b>{settlement.stats.rescued}</b> {t('人')}
                   </span>
                 ) : null}
                 <span>
-                  扶起隊友 <b>{settlement.stats.revives}</b> 次
+                  {t('扶起隊友')} <b>{settlement.stats.revives}</b> {t('次')}
                 </span>
                 <span>
-                  驅散黑影 <b>{settlement.stats.dispelled}</b>
+                  {t('驅散黑影')} <b>{settlement.stats.dispelled}</b>
                 </span>
                 <span>
-                  全隊倒下 <b>{settlement.stats.falls}</b> 次
+                  {t('全隊倒下')} <b>{settlement.stats.falls}</b> {t('次')}
                 </span>
                 <span>{fmtTime(settlement.stats.seconds)}</span>
               </div>
               )}
-              <h3>這一趟，我們這群人一起長出了 · {EKKLESIA_STAGE_LABELS[settlement.ekklesiaStage as EkklesiaStage]}</h3>
+              <h3>{t('這一趟，我們這群人一起長出了')} · {t(EKKLESIA_STAGE_LABELS[settlement.ekklesiaStage as EkklesiaStage])}</h3>
               <ul className="skill-grid">
                 {EKKLESIA_DIMENSIONS.map((d: EkklesiaDimension) => (
                   <li key={d}>
-                    <span>{EKKLESIA_DIMENSION_LABELS[d]}</span>
+                    <span>{t(EKKLESIA_DIMENSION_LABELS[d])}</span>
                     <span className="pips">
                       {[0, 1, 2].map((i) => (
                         <i key={i} className={i < (settlement.ekklesia[d] ?? 0) ? 'on' : ''} />
@@ -667,20 +671,20 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
                   </li>
                 ))}
               </ul>
-              <p className="panel-note" data-testid="settled-difficulty">難度：{DIFFICULTY[settlement.difficulty].label}。經驗與成長不因難度而不同。</p>
-              {settlement.playerCount === 1 && <p className="panel-note">「一起合作」只有和別人一起走才會長出來。</p>}
+              <p className="panel-note" data-testid="settled-difficulty">{t('難度：{d}。經驗與成長不因難度而不同。', { d: t(DIFFICULTY[settlement.difficulty].label) })}</p>
+              {settlement.playerCount === 1 && <p className="panel-note">{t('「一起合作」只有和別人一起走才會長出來。')}</p>}
               {!spectator && (
                 <p className="panel-prompt" data-testid="xp">
-                  個人成長：經驗 +{settlement.xpGranted}
-                  {settlement.totalXp !== null && `（累積 ${settlement.totalXp}，可用技能點 ${settlement.skillPoints}）`}
+                  {t('個人成長：經驗 +{n}', { n: settlement.xpGranted })}
+                  {settlement.totalXp !== null && t('（累積 {a}，可用技能點 {b}）', { a: settlement.totalXp, b: settlement.skillPoints ?? 0 })}
                 </p>
               )}
               <p className="panel-note">
-                {settlement.outcome === 'failed' ? '這一趟沒走完，經驗少一些；扶起的隊友、陪過的人仍然算數。' : src.stage.escort ? '經驗來自一路的陪伴：替他擋下的石頭、清掉的重擔、扶起的隊友。' : '經驗來自走完這一趟、把人帶回來、扶起同伴，不來自驅散了多少黑影。'}這一趟一起長出來的，下一趟重新開始。
+                {settlement.outcome === 'failed' ? t('這一趟沒走完，經驗少一些；扶起的隊友、陪過的人仍然算數。') : src.stage.escort ? t('經驗來自一路的陪伴：替他擋下的石頭、清掉的重擔、扶起的隊友。') : t('經驗來自走完這一趟、把人帶回來、扶起同伴，不來自驅散了多少黑影。')}{t('這一趟一起長出來的，下一趟重新開始。')}
                 {!spectator &&
                   (settlement.totalXp === null
-                    ? '單人離線遊玩，個人成長目前不會被保存。'
-                    : '目前尚未接上帳號，個人成長只存在伺服器記憶體。')}
+                    ? t('單人離線遊玩，個人成長目前不會被保存。')
+                    : t('目前尚未接上帳號，個人成長只存在伺服器記憶體。'))}
               </p>
               <div className="panel-buttons">
                 {(settlement.outcome === 'timeout' || settlement.outcome === 'failed') && onRetry && !src.online && (
@@ -693,16 +697,16 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
                       onRetry();
                     }}
                   >
-                    {settlement.outcome === 'failed' ? '再試一次' : '再陪他走一次'}
+                    {settlement.outcome === 'failed' ? t('再試一次') : t('再陪他走一次')}
                   </button>
                 )}
                 {!spectator && settlement.players && (
                   <button className="panel-confirm share-open" data-action="share-card" onClick={() => setShareOpen(true)}>
-                    看我的旅人圖卡
+                    {t('看我的旅人圖卡')}
                   </button>
                 )}
                 <button className="panel-confirm" data-action="settle-exit" onClick={exit}>
-                  回到標題
+                  {t('回到標題')}
                 </button>
               </div>
             </div>
@@ -724,32 +728,33 @@ function EscortEnding({ outcome, stage }: { outcome: 'arrived' | 'timeout'; stag
   if (own) {
     return outcome === 'arrived' ? (
       <>
-        <h2 data-testid="ending-title">{own.arrived.title}</h2>
+        <h2 data-testid="ending-title">{t(own.arrived.title)}</h2>
         <p className="ending-scripture">
-          「{own.arrived.verse.text}」<cite>{own.arrived.verse.reference}</cite>
+          「{tv(own.arrived.verse).text}」<cite>{tv(own.arrived.verse).reference}</cite>
         </p>
-        <p className="panel-note">{own.arrived.note}</p>
+        <p className="panel-note">{t(own.arrived.note)}</p>
       </>
     ) : (
       <>
-        <h2 data-testid="ending-title">{own.timeout.title}</h2>
-        <p className="panel-note">{own.timeout.note}</p>
+        <h2 data-testid="ending-title">{t(own.timeout.title)}</h2>
+        <p className="panel-note">{t(own.timeout.note)}</p>
       </>
     );
   }
+  const isaiah = tv(ISAIAH_53_5);
   return outcome === 'arrived' ? (
     <>
-      <h2 data-testid="ending-title">走到了各各他</h2>
+      <h2 data-testid="ending-title">{t('走到了各各他')}</h2>
       <p className="ending-scripture">
-        「因他受的刑罰，我們得平安；因他受的鞭傷，我們得醫治。」<cite>以賽亞書 53:5</cite>
+        「{isaiah.text}」<cite>{isaiah.reference}</cite>
       </p>
-      <p className="panel-note">是他自己背起了十字架，走完這條路。我們能做的，是一路陪著他。（遊戲創作內容）</p>
+      <p className="panel-note">{t('是他自己背起了十字架，走完這條路。我們能做的，是一路陪著他。（遊戲創作內容）')}</p>
     </>
   ) : (
     <>
-      <h2 data-testid="ending-title">時間到了</h2>
+      <h2 data-testid="ending-title">{t('時間到了')}</h2>
       <p className="panel-note">
-        拉比J仍然走完了這條路，到了各各他。這一次，我們沒能陪他走到最後。（遊戲創作內容）
+        {t('拉比J仍然走完了這條路，到了各各他。這一次，我們沒能陪他走到最後。（遊戲創作內容）')}
       </p>
     </>
   );
@@ -769,9 +774,9 @@ function VerseCard({ verse, onClose }: { verse: SourcedText; onClose: () => void
   }, []);
   return (
     <div className="verse-card" data-testid="verse-card" onPointerDown={onClose} role="status">
-      <span className="verse-head">📖 聖經 · 無敵 10 秒</span>
-      <p>「{verse.text}」</p>
-      <cite>{verse.reference}</cite>
+      <span className="verse-head">{t('📖 聖經 · 無敵 10 秒')}</span>
+      <p>「{tv(verse).text}」</p>
+      <cite>{tv(verse).reference}</cite>
     </div>
   );
 }
@@ -786,7 +791,7 @@ function TeamBibleToast({ name, onDone }: { name: string; onDone: () => void }) 
   }, []);
   return (
     <div className="toast team-bible-toast" data-testid="team-bible">
-      {name} 撿到了聖經，無敵 10 秒
+      {t('{name} 撿到了聖經，無敵 10 秒', { name })}
     </div>
   );
 }
@@ -802,46 +807,46 @@ function GamePage({ hud, stage, online, roomCode, mode, touch, burstTap }: { hud
   const tips: string[] = [];
   const walker = stage.escort?.walker;
   if (hud.escort && walker) {
-    tips.push(`陪在${walker.name}身邊：一路上的念頭（小黑黑）會攀到他身上，讓他越走越慢；攀太多他就會停下來，要用光照散。`);
-    if (hud.escort.stopped) tips.push(`${walker.name}停下來了：照散攀在他身上的念頭，清到 ${hud.escort.resumeAt} 以下就會繼續走。`);
+    tips.push(t('陪在{name}身邊：一路上的念頭（小黑黑）會攀到他身上，讓他越走越慢；攀太多他就會停下來，要用光照散。', { name: t(walker.name) }));
+    if (hud.escort.stopped) tips.push(t('{name}停下來了：照散攀在他身上的念頭，清到 {n} 以下就會繼續走。', { name: t(walker.name), n: hud.escort.resumeAt }));
   } else if (hud.escort) {
-    tips.push('陪在拉比J身邊：站在他身邊的圈裡會搬開壓在身上的石頭、拉下攀著的小黑黑；站到石頭飛來的路上，可以替他擋下。');
-    if (hud.escort.stopped) tips.push(`拉比J停下來了：到他身邊搬開石頭、照散小黑黑，重擔清到 ${hud.escort.resumeAt} 以下就會繼續走。`);
+    tips.push(t('陪在拉比J身邊：站在他身邊的圈裡會搬開壓在身上的石頭、拉下攀著的小黑黑；站到石頭飛來的路上，可以替他擋下。'));
+    if (hud.escort.stopped) tips.push(t('拉比J停下來了：到他身邊搬開石頭、照散小黑黑，重擔清到 {n} 以下就會繼續走。', { n: hud.escort.resumeAt }));
   }
 
-  tips.push(touch ? '移動：手指按在畫面偏左的任何地方，會出現圓盤，拖著走。' : '移動：W A S D 或方向鍵。');
-  tips.push('技能一：遇到黑影自動施放。技能二：被動，一直有效（依角色：回血、跑得快或少受傷）。');
-  if (mode === 'auto') tips.push('技能三：全自動模式，集滿會自己放出來。');
-  else tips.push(touch && burstTap ? '技能三（大絕招）：角色頭上出現「!」時，點畫面任何地方就放出去。' : '技能三（大絕招）：角色頭上出現「!」時，按右下的按鈕放出去。');
-  tips.push('黑影散去會留下光點，集滿升一級，三選一強化這一趟的技能。');
+  tips.push(touch ? t('移動：手指按在畫面偏左的任何地方，會出現圓盤，拖著走。') : t('移動：W A S D 或方向鍵。'));
+  tips.push(t('技能一：遇到黑影自動施放。技能二：被動，一直有效（依角色：回血、跑得快或少受傷）。'));
+  if (mode === 'auto') tips.push(t('技能三：全自動模式，集滿會自己放出來。'));
+  else tips.push(touch && burstTap ? t('技能三（大絕招）：角色頭上出現「!」時，點畫面任何地方就放出去。') : t('技能三（大絕招）：角色頭上出現「!」時，按右下的按鈕放出去。'));
+  tips.push(t('黑影散去會留下光點，集滿升一級，三選一強化這一趟的技能。'));
   return (
     <div className="game-page" data-testid="game-page">
-      <p className="game-pause" data-testid="pause-state">{online ? '連線中不會暫停，隊友還在場上。' : '⏸ 遊戲已暫停'}</p>
+      <p className="game-pause" data-testid="pause-state">{online ? t('連線中不會暫停，隊友還在場上。') : t('⏸ 遊戲已暫停')}</p>
       <p className="hud-chapter">
-        {stage.title} · {Math.min(o.index + 1, o.total)} / {o.total} · {DIFFICULTY[hud.difficulty].label}
-        {roomCode && ` · 房間 ${roomCode}`}
+        {t(stage.title)} · {Math.min(o.index + 1, o.total)} / {o.total} · {t(DIFFICULTY[hud.difficulty].label)}
+        {roomCode && ` · ${t('房間')} ${roomCode}`}
       </p>
-      <h3>現在的任務</h3>
+      <h3>{t('現在的任務')}</h3>
       <p className="game-objective" data-testid="objective">
-        {o.text}
+        {t(o.text)}
       </p>
       {(o.kind === 'hold' || o.kind === 'rescue') && (
-        <div className="bar" aria-label="目標進度">
+        <div className="bar" aria-label={t('目標進度')}>
           <i style={{ width: `${o.progress * 100}%` }} />
         </div>
       )}
       {hud.escort && (
         <p className="panel-note">
-          剩下 {fmtClock(hud.escort.timeLeft)}・路程 {Math.round(hud.escort.progress * 100)}%・重擔 {hud.escort.load} / {hud.escort.stopAt}
+          {t('剩下 {time}・路程 {p}%・重擔 {a} / {b}', { time: fmtClock(hud.escort.timeLeft), p: Math.round(hud.escort.progress * 100), a: hud.escort.load, b: hud.escort.stopAt })}
         </p>
       )}
       {howTo && (
         <div className="game-howto" data-testid="game-howto">
-          <b>怎麼玩</b>
-          {howTo}
+          <b>{t('怎麼玩')}</b>
+          {t(howTo)}
         </div>
       )}
-      <h3>操作須知</h3>
+      <h3>{t('操作須知')}</h3>
       <ul className="game-tips" data-testid="game-tips">
         {tips.map((t) => (
           <li key={t}>{t}</li>

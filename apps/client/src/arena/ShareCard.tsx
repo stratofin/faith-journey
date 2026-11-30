@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ROLES, isRoleId, travelerCard, type ArenaSettlement, type PlayerRunStats, type RoleId, type StageDef } from '@faith/shared';
+import { t } from '../i18n';
 
 /** 圖卡大小：4:5，適合 IG 貼文與 Threads */
 const W = 1080;
@@ -38,7 +39,7 @@ async function drawCard(canvas: HTMLCanvasElement, opts: { role: RoleId | null; 
   canvas.width = W;
   canvas.height = H;
   g.imageSmoothingEnabled = false;
-  const label = opts.role ? ROLES[opts.role].label : '旅人';
+  const label = opts.role ? ROLES[opts.role].label : t('旅人');
   const card = travelerCard(opts.run, label);
 
   // 夜到晨光：一階一階的色帶（像素風，不用平滑漸層）
@@ -81,14 +82,14 @@ async function drawCard(canvas: HTMLCanvasElement, opts: { role: RoleId | null; 
   g.textAlign = 'center';
   g.fillStyle = '#fff4df';
   g.font = `600 34px ${FONT}`;
-  g.fillText('信心之旅：直到晨光來臨', W / 2, 90);
+  g.fillText(t('信心之旅：直到晨光來臨'), W / 2, 90);
   g.font = `400 28px ${FONT}`;
   g.fillStyle = 'rgba(255,244,223,0.8)';
-  g.fillText(`${opts.stage.title}・第 ${opts.level} 級・${Math.floor(opts.seconds / 60)} 分 ${opts.seconds % 60} 秒`, W / 2, 140);
+  g.fillText(t('{0}・第 {1} 級・{2} 分 {3} 秒', { 0: opts.stage.title, 1: opts.level, 2: Math.floor(opts.seconds / 60), 3: opts.seconds % 60 }), W / 2, 140);
 
   g.fillStyle = '#fff4df';
   g.font = `400 40px ${FONT}`;
-  g.fillText(`${opts.name}，這一趟的你是`, W / 2, 250);
+  g.fillText(t('{0}，這一趟的你是', { 0: opts.name }), W / 2, 250);
   g.font = `800 64px ${FONT}`;
   const titleLines = wrap(g, `「${card.title}」`, W - 140);
   titleLines.forEach((t, i) => g.fillText(t, W / 2, 340 + i * 80));
@@ -104,7 +105,7 @@ async function drawCard(canvas: HTMLCanvasElement, opts: { role: RoleId | null; 
   wrap(g, card.quote.text, W - 160).forEach((t, i) => g.fillText(t, W / 2, 1060 + i * 60));
   g.font = `400 28px ${FONT}`;
   g.fillStyle = '#7a5a42';
-  g.fillText('一起走一趟 →', W / 2, 1230);
+  g.fillText(t('一起走一趟 →'), W / 2, 1230);
   g.font = `600 30px ${FONT}`;
   g.fillText(gameUrl(), W / 2, 1275);
   return card;
@@ -139,18 +140,18 @@ export function ShareCard({ settlement, myId, stage, onClose }: { settlement: Ar
 
   const file = async () => {
     const blob = await new Promise<Blob | null>((r) => canvas.current?.toBlob(r, 'image/png'));
-    return blob ? new File([blob], '信心之旅-旅人圖卡.png', { type: 'image/png' }) : null;
+    return blob ? new File([blob], t('信心之旅-旅人圖卡.png'), { type: 'image/png' }) : null;
   };
   const save = () => {
     if (!url) return;
     const a = document.createElement('a');
     a.href = url;
-    a.download = '信心之旅-旅人圖卡.png';
+    a.download = t('信心之旅-旅人圖卡.png');
     a.click();
   };
   const share = async () => {
     const f = await file();
-    const data = { files: f ? [f] : [], text: `這一趟的我是「${title}」｜信心之旅：直到晨光來臨`, url: gameUrl() };
+    const data = { files: f ? [f] : [], text: t('這一趟的我是「{0}」｜信心之旅：直到晨光來臨', { 0: title }), url: gameUrl() };
     if (f && navigator.canShare?.({ files: [f] })) await navigator.share(data).catch(() => {});
     else if (navigator.share) await navigator.share({ text: data.text, url: data.url }).catch(() => {});
     else save();
@@ -161,18 +162,18 @@ export function ShareCard({ settlement, myId, stage, onClose }: { settlement: Ar
     <div className="panel-backdrop share-backdrop" onClick={onClose}>
       <div className="panel share-panel" data-testid="share-card" onClick={(e) => e.stopPropagation()}>
         <canvas ref={canvas} hidden />
-        {url ? <img className="share-preview" src={url} alt={`旅人圖卡：${title}`} /> : <p>畫圖卡中…</p>}
+        {url ? <img className="share-preview" src={url} alt={t('旅人圖卡：{0}', { 0: title })} /> : <p>{t('畫圖卡中…')}</p>}
         <div className="panel-buttons">
           <button className="panel-confirm" data-action="share-save" onClick={save} disabled={!url}>
-            存成圖片
+            {t('存成圖片')}
           </button>
           {typeof navigator.share === 'function' && (
             <button className="panel-confirm" data-action="share-send" onClick={share} disabled={!url}>
-              分享
+              {t('分享')}
             </button>
           )}
           <button className="btn-link" data-action="share-close" onClick={onClose}>
-            關閉
+            {t('關閉')}
           </button>
         </div>
       </div>

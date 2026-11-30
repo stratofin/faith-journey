@@ -11,6 +11,7 @@ import {
   type SettlementPayload,
   type SignalId,
 } from '@faith/shared';
+import { t } from '../i18n';
 
 const serverUrl = import.meta.env.VITE_SERVER_URL ?? `ws://${location.hostname}:2567`;
 
@@ -68,12 +69,12 @@ export interface RoomHandlers {
 /** 把加入失敗的原因轉成給玩家看的話 */
 export function describeJoinError(e: unknown): string {
   const code = (e as { code?: number } | null)?.code;
-  if (code === JOIN_ERROR.roomFull) return '這個房間已經有三位玩家了。';
-  if (code === JOIN_ERROR.missionStarted) return '這一趟使命已經開始，沒辦法中途加入。';
-  if (code === JOIN_ERROR.spectatorsFull) return '這個房間的旁觀連線已經滿了。';
+  if (code === JOIN_ERROR.roomFull) return t('這個房間已經有三位玩家了。');
+  if (code === JOIN_ERROR.missionStarted) return t('這一趟使命已經開始，沒辦法中途加入。');
+  if (code === JOIN_ERROR.spectatorsFull) return t('這個房間的旁觀連線已經滿了。');
   const message = (e as { message?: string } | null)?.message ?? '';
-  if (/not found|invalid|locked/i.test(message)) return '找不到這個房間，請確認代碼。';
-  return '連不上伺服器，請確認網路後再試一次。';
+  if (/not found|invalid|locked/i.test(message)) return t('找不到這個房間，請確認代碼。');
+  return t('連不上伺服器，請確認網路後再試一次。');
 }
 
 export class RoomClient {
