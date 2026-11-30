@@ -1482,8 +1482,10 @@ export class ArenaSim {
       p.charge = Math.min(100, p.charge + (p.id === ownerId ? ARENA.chargePerDispel : ARENA.chargePerDispel / 2) * p.mods.chargeGain);
     }
     // 散去的黑影留下光點（只用來升級這一趟的技能）
-    this.motes.push({ id: this.nextId++, x: s.x, y: s.y, value: LIGHT.drop[s.kind] ?? 1 });
-    if (this.rand() < 0.1 && this.pickups.length < 8) this.pickups.push({ id: this.nextId++, x: s.x, y: s.y });
+    // 往各各他的路：在人群裡散去的，光點與麵包落在路邊（玩家走不進人群）
+    const drop = this.intoLane(s);
+    this.motes.push({ id: this.nextId++, x: drop.x, y: drop.y, value: LIGHT.drop[s.kind] ?? 1 });
+    if (this.rand() < 0.1 && this.pickups.length < 8) this.pickups.push({ id: this.nextId++, x: drop.x, y: drop.y });
   }
 
   private stepShadows(dt: number) {
@@ -1691,7 +1693,11 @@ export class ArenaSim {
       const d = 200 + this.rand() * 220;
       const x = clamp(around.x + Math.cos(a) * d, 60, this.stage.width - 60);
       const y = clamp(around.y + Math.sin(a) * d, 60, this.stage.height - 60);
-      if (!this.stage.obstacles.some((o) => inRect({ x, y }, o, 40))) return { x, y };
+      if (this.stage.obstacles.some((o) => inRect({ x, y }, o, 40))) continue;
+      // 往各各他的路：不要掉在路旁的人群裡
+      const lane = this.intoLane({ x, y });
+      if (lane.y !== y) continue;
+      return { x, y };
     }
     return null;
   }
@@ -2121,6 +2127,7 @@ export class ArenaSim {
       if (!g) continue;
       p.carry -= 1;
       p.giveT = DELIVER.giveSeconds;
+      p.run.fed += 1;
       // 困難：每一幫人要多分一份才吃飽
       g.progress = Math.min(1, g.progress + 1 / (o.need + (this.difficulty === 'hard' ? 1 : 0)));
       this.events.push({ type: 'lift', x: g.x, y: g.y });
@@ -2159,6 +2166,14 @@ export class ArenaSim {
     const calmAt = (o?.kind === 'steady' ? o.calmAt : BOAT.calmAt) * (this.difficulty === 'hard' ? 1.5 : 1);
     const target = clamp(onDeck / calmAt, 0, 1.5);
     this.sway += (target - this.sway) * (1 - Math.exp(-dt * 2));
+  }
+
+  /** 往各各他的路：把一個點拉回路上（玩家能走到的範圍，留一點邊）；別的關卡原樣傳回 */
+  private intoLane(v: Vec): Vec {
+    const e = this.stage.escort;
+    if (!e?.throng) return { x: v.x, y: v.y };
+    const py = pathYAt(e.path, v.x);
+    return { x: v.x, y: clamp(v.y, py - ESCORT_LANE.north + 20, py + ESCORT_LANE.south - 20) };
   }
 
   /** 船邊的海上一點：黑影從那裡爬上船 */

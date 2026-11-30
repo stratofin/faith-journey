@@ -133,3 +133,19 @@ describe('第二章：風浪中的船', () => {
     expect(stageStorm.ending!.verse.reference).toBe('馬可福音 4:39');
   }, 120000);
 });
+
+describe('往各各他的路：路旁的人群', () => {
+  it('在人群裡散去的黑影，光點落在路上（玩家走得到的地方）', async () => {
+    const { stageGolgotha, ESCORT_LANE, pathYAt } = await import('../src/arena');
+    const sim = new ArenaSim(stageGolgotha, [{ id: 'a', name: 'a', look: 'p1', role: 'apostle' }], 1, 'easy');
+    const path = stageGolgotha.escort!.path;
+    const x = 1500;
+    const py = pathYAt(path, x);
+    sim.spawnShadow('anxiety', x, py + 400); // 人群裡
+    const s = (sim as unknown as { shadows: { hp: number }[] }).shadows[0]!;
+    (sim as unknown as { damageShadow: (s: unknown, d: number, id: string) => void }).damageShadow(s, 9, 'a');
+    const m = sim.snapshot().motes[0]!;
+    expect(m.y).toBeLessThanOrEqual(py + ESCORT_LANE.south);
+    expect(m.y).toBeGreaterThanOrEqual(py - ESCORT_LANE.north);
+  });
+});

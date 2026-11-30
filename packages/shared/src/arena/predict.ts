@@ -2,7 +2,7 @@
 // 伺服器仍然是唯一的權威：這裡算出來的只用來畫畫面，之後會被伺服器的位置校正。
 
 import { ROLES, kitOf } from './roles';
-import { APATHY_AURA, ARENA, moveCircleIn } from './sim';
+import { APATHY_AURA, ARENA, BOAT, moveCircleIn } from './sim';
 import type { ArenaInput, ArenaSnapshot, PlayerSnap, StageDef, Vec } from './types';
 
 const GONG_HASTE = ROLES.villager.kit.burst.type === 'gong' ? ROLES.villager.kit.burst.haste : 1;
@@ -25,9 +25,12 @@ export function predictWalk(stage: StageDef, snap: ArenaSnapshot, me: PlayerSnap
     mx /= l;
     my /= l;
   }
-  if (l <= 0.12) return;
-  const v = walkSpeed(stage, snap, me, pos);
-  moveCircleIn(stage, pos, mx * v * dt, my * v * dt, ARENA.playerRadius);
+  // 船晃起來時被推動（和模擬的規則相同，見 sim.ts 的 BOAT），站著不動也會被推
+  const deck = stage.boat?.deck;
+  const push = deck && snap.sway > BOAT.calmSway && pos.x > deck.x && pos.x < deck.x + deck.w ? Math.sin(snap.t * BOAT.rockSpeed) * (snap.sway - BOAT.calmSway) * BOAT.rockPush : 0;
+  if (l <= 0.12 && !push) return;
+  const v = l <= 0.12 ? 0 : walkSpeed(stage, snap, me, pos);
+  moveCircleIn(stage, pos, mx * v * dt, my * v * dt + push * dt, ARENA.playerRadius);
 }
 
 /** 位置一下子差這麼多就不補順，直接對齊（世界單位） */

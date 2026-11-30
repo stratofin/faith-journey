@@ -22,6 +22,8 @@ export class ArenaSounds {
   constructor(
     private myId: string,
     private mood: StageDef['mood'] = undefined,
+    /** 走完時用比較莊重的音效（往各各他的路）；其他關卡用一般的 */
+    private solemn = false,
   ) {}
 
   /** 離開這一關：雨停 */
@@ -114,7 +116,7 @@ export class ArenaSounds {
         play('event');
         break;
       case 'complete':
-        play(snap?.escort ? 'completeSolemn' : 'complete');
+        play(this.solemn ? 'completeSolemn' : 'complete');
         break;
       case 'stone-hit':
         play('stoneHit', at(e.x, e.y));

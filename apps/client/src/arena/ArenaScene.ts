@@ -126,7 +126,7 @@ export class ArenaScene extends Phaser.Scene {
     this.top = this.add.graphics().setDepth(DEPTH * 3);
 
     this.focus.set(this.stage.start.x, sy(this.stage.start.y));
-    this.sounds = new ArenaSounds(this.src.myId);
+    this.sounds = new ArenaSounds(this.src.myId, undefined, !!this.stage.escort && !this.stage.escort.walker);
     this.offEvents = this.src.onEvents((events) => {
       const snap = this.src.snapshot();
       events.forEach((e) => {

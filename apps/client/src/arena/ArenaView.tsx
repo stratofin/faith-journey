@@ -572,11 +572,11 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
                       收拾零碎 <b>{settlement.stats.gathered ?? 0}</b> 份
                     </span>
                   </>
-                ) : (
+                ) : settlement.stats.rescued > 0 || src.stage.objectives.some((o) => o.kind === 'rescue') ? (
                   <span>
                     帶回 <b>{settlement.stats.rescued}</b> 人
                   </span>
-                )}
+                ) : null}
                 <span>
                   扶起隊友 <b>{settlement.stats.revives}</b> 次
                 </span>

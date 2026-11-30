@@ -28,6 +28,8 @@ const OUTLINE = 0x5e483b;
 const SHADOW_INK = 0x3d3656;
 
 const CHAR_LOOKS = new Set(Object.keys(PIXEL_ART).filter((k) => k.startsWith('char-')).map((k) => k.slice(5)));
+/** 人群避開障礙物時，往上要多空出來的距離（障礙物畫出來的高度） */
+const CROWD_CLEAR_ABOVE: Partial<Record<Obstacle['kind'], number>> = { house: 190, tower: 210, wall: 70, stall: 80, fountain: 60, tree: 120, palm: 130, cypress: 140 };
 const charKey = (look: string) => `char-${CHAR_LOOKS.has(look) ? look : 'p1'}`;
 const moteKey = (v: number) => (v >= 10 ? 'mote-2' : v >= 3 ? 'mote-1' : 'mote-0');
 
@@ -212,7 +214,7 @@ export class PixelArenaScene extends Phaser.Scene {
     this.top = this.add.graphics().setDepth(1e6);
 
     this.focus.set(this.stage.start.x, this.stage.start.y);
-    this.sounds = new ArenaSounds(this.src.myId, this.stage.mood);
+    this.sounds = new ArenaSounds(this.src.myId, this.stage.mood, !!this.stage.escort && !this.stage.escort.walker);
     this.offEvents = this.src.onEvents((events) => {
       const snap = this.src.snapshot();
       events.forEach((e) => {
@@ -385,7 +387,8 @@ export class PixelArenaScene extends Phaser.Scene {
     let seed = 20261129;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const blocked = (x: number, y: number) =>
-      this.stage.obstacles.some((o) => x > o.x - 28 && x < o.x + o.w + 28 && y > o.y - 20 && y < o.y + o.h + 46) ||
+      // 障礙物畫出來比它的範圍高（屋頂、樹冠）：上面也空出來，人不會站到屋頂上
+      this.stage.obstacles.some((o) => x > o.x - 28 && x < o.x + o.w + 28 && y > o.y - (CROWD_CLEAR_ABOVE[o.kind] ?? 20) && y < o.y + o.h + 46) ||
       def.crowd.some((c) => Math.abs(c.x - x) < 60 && Math.abs(c.y - y) < 50) ||
       def.landmarks.some((m) => m.key !== 'bridge' && Math.abs(m.x - x) < 260 && y < m.y + 160 && y > m.y - 260);
     const townsfolk = ['onlooker-merchant', 'onlooker-mother', 'onlooker-shepherd', 'onlooker-youth', 'elder', 'mourner-b', 'p1', 'p2', 'p3', 'traveler', 'weary', 'welcome'] as const;
