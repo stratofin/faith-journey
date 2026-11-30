@@ -2952,3 +2952,102 @@ html[data-layout] .arena .goal-toast {
 .sway-hud.rocking .sway-bar i {
   background: #efa89b;
 }
+
+/* ───────── 標題：可以往下滑；先選難度，點關卡就出發 ───────── */
+.title {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  place-items: start center;
+}
+.title-card {
+  max-height: none;
+  margin: 16px auto 24px;
+}
+.title-difficulty {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  max-width: 420px;
+  margin: 4px auto 0;
+  border: 3px solid var(--outline);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.title-diff {
+  min-height: 44px;
+  border: 0;
+  background: #fff8ea;
+  color: #3f3029;
+  font: inherit;
+  font-weight: 700;
+  font-size: 16px;
+  cursor: pointer;
+}
+.title-diff + .title-diff {
+  border-left: 3px solid var(--outline);
+}
+.title-diff.on {
+  background: var(--apricot);
+}
+.title-diff.hard.on {
+  background: #e8a08f;
+}
+.stage-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin: 6px 0 12px;
+}
+.stage-start {
+  text-align: left;
+  border: 3px solid var(--outline);
+  border-radius: 14px;
+  background: #fff8ea;
+  color: #3f3029;
+  padding: 10px 14px;
+  font: inherit;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--outline);
+}
+.stage-start:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--outline);
+}
+.stage-start-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 16px;
+}
+.stage-start-title i {
+  font-style: normal;
+  font-size: 13px;
+  color: #a0522d;
+}
+.stage-start small {
+  display: block;
+  margin-top: 3px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  opacity: 0.85;
+}
+.stage-start .stage-start-hint {
+  font-size: 11.5px;
+  opacity: 0.65;
+}
+.stage-start.special {
+  border-color: #9e4a3c;
+  box-shadow: 0 3px 0 #9e4a3c;
+  background: #f3e6cc;
+}
+@media (max-width: 599px) {
+  .title-card {
+    padding: 14px 16px;
+  }
+  .stage-start-title {
+    font-size: 15px;
+  }
+}

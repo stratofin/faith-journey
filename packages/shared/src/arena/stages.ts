@@ -13,6 +13,7 @@ import { stageGerasa, stageLoaves, stageProdigal, stageStorm } from './stages2';
 export const stageVillage: StageDef = {
   id: 'village',
   title: '第一章：被雨水阻隔的村莊',
+  blurb: '穿過雨夜的田野走進村子，陪被黑影困住的人撐過去。',
   mood: { night: 0.68, rain: true },
   width: 5200,
   height: 3000,

@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { DIFFICULTY, type Difficulty } from '@faith/shared';
+import { DIFFICULTY, STAGES, STAGE_ORDER, type Difficulty } from '@faith/shared';
 import { ControlsPanel } from '../arena/ControlsPanel';
-import { StagePicker, difficultyHint } from './StagePicker';
+import { difficultyHint, saveStage } from './StagePicker';
 import { useSoundSettings } from '../audio/SoundPanel';
 import { setSoundSettings } from '../audio/soundSettings';
 
@@ -26,6 +26,21 @@ export function TitleScreen({
 }) {
   // 出發之前就可以先看畫面說明、設定電腦的按鍵
   const [controlsOpen, setControlsOpen] = useState(false);
+  const [difficulty, setDifficulty] = useState<Difficulty>(readDifficulty);
+  const pickDifficulty = (d: Difficulty) => {
+    setDifficulty(d);
+    try {
+      localStorage.setItem(DIFFICULTY_KEY, d);
+    } catch {
+      // 存不了也沒關係
+    }
+  };
+  /** 點關卡就出發（接著選角色） */
+  const start = (id: string) => {
+    saveStage(id);
+    onStage(id);
+    onSolo(difficulty);
+  };
   return (
     <main className="title">
       <SoundToggle />
@@ -33,17 +48,29 @@ export function TitleScreen({
         <p className="title-sub">Faith Journey — Until the Morning Comes</p>
         <h1>信心之旅</h1>
         <p className="title-tag">直到晨光來臨</p>
-        <StagePicker value={stageId} onChange={onStage} />
-        <p className="title-pick">一個人出發</p>
-        <div className="difficulty-row">
-          <button className="btn-primary" data-action="solo" onClick={() => onSolo('easy')}>
-            {DIFFICULTY.easy.label}
-            <small>{difficultyHint(stageId, 'easy')}</small>
-          </button>
-          <button className="btn-primary hard" data-action="solo-hard" onClick={() => onSolo('hard')}>
-            {DIFFICULTY.hard.label}
-            <small>{difficultyHint(stageId, 'hard')}</small>
-          </button>
+        {/* 先選難度，再點關卡就出發 */}
+        <div className="title-difficulty" role="radiogroup" aria-label="難度" data-testid="title-difficulty" data-value={difficulty}>
+          {(['easy', 'hard'] as const).map((d) => (
+            <button key={d} role="radio" aria-checked={difficulty === d} className={`title-diff ${d} ${difficulty === d ? 'on' : ''}`} data-difficulty={d} onClick={() => pickDifficulty(d)}>
+              {DIFFICULTY[d].label}
+            </button>
+          ))}
+        </div>
+        <p className="title-pick">點一個關卡就出發</p>
+        <div className="stage-list" data-testid="stage-picker" data-value={stageId}>
+          {STAGE_ORDER.map((id) => {
+            const st = STAGES[id]!;
+            return (
+              <button key={id} className={`stage-start ${st.escort?.throng ? 'special' : ''} ${difficulty}`} data-stage={id} data-action="start-stage" onClick={() => start(id)}>
+                <span className="stage-start-title">
+                  {st.title}
+                  <i aria-hidden>▶</i>
+                </span>
+                {st.blurb && <small>{st.blurb}</small>}
+                <small className="stage-start-hint">{difficultyHint(id, difficulty)}</small>
+              </button>
+            );
+          })}
         </div>
         <button className="btn-ghost solid" data-action="title-controls" onClick={() => setControlsOpen(true)}>
           ⚙ 操作說明與設定
@@ -77,6 +104,17 @@ export function TitleScreen({
       )}
     </main>
   );
+}
+
+const DIFFICULTY_KEY = 'faith-journey.difficulty.v1';
+
+/** 上次選的難度（存在這台裝置的瀏覽器） */
+function readDifficulty(): Difficulty {
+  try {
+    return localStorage.getItem(DIFFICULTY_KEY) === 'hard' ? 'hard' : 'easy';
+  } catch {
+    return 'easy';
+  }
 }
 
 /** 標題畫面左上角：一鍵靜音／開聲音 */
