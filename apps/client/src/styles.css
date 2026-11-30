@@ -3097,3 +3097,19 @@ html[data-layout] .arena .goal-toast {
   font-size: 12px;
   color: #a0522d;
 }
+
+/* ⚙ 第一頁：這個任務怎麼玩 */
+.game-howto {
+  margin: 8px 0 4px;
+  padding: 8px 10px;
+  background: #fff4df;
+  border: 2px dashed var(--outline);
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.game-howto b {
+  display: block;
+  font-size: 12px;
+  color: #a0522d;
+}

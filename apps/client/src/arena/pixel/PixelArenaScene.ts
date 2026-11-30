@@ -1096,7 +1096,7 @@ export class PixelArenaScene extends Phaser.Scene {
     const start = def.path[0]!;
     const w = def.walker;
     this.walkerLook = w?.look ?? 'jesus';
-    this.jesus = this.newActor(this.walkerLook, start.x, start.y, w?.name ?? '耶穌', '#f5d58a');
+    this.jesus = this.newActor(this.walkerLook, start.x, start.y, w?.name ?? '拉比J', '#f5d58a');
     // 背著十字架的只有耶穌；浪子回家不背東西
     this.cross = w ? null : this.add.image(start.x, start.y, 'cross').setOrigin(0.5, 1).setScale(TEXEL);
     for (const c of def.crowd) {

@@ -34,13 +34,13 @@ const crumbs: Vec[] = [...firstGroups, ...secondGroups].map((g, i) => ({ x: g.x 
 export const stageLoaves: StageDef = {
   id: 'loaves',
   title: '第四章：草地上的五餅二魚',
-  blurb: '把餅和魚從耶穌那裡，分給一幫一幫坐在草地上的人。',
+  blurb: '把餅和魚從拉比J那裡，分給一幫一幫坐在草地上的人。',
   mood: { night: 0.32, rain: false },
   width: 4800,
   height: 2800,
   start: { x: 420, y: 1400 },
   props: [
-    { look: 'jesus', name: '耶穌', x: SOURCE.x - 30, y: SOURCE.y - 50, facing: 1 },
+    { look: 'jesus', name: '拉比J', x: SOURCE.x - 30, y: SOURCE.y - 50, facing: 1 },
     { look: 'boy', name: '帶著餅和魚的孩子', x: SOURCE.x + 60, y: SOURCE.y - 30, facing: -1 },
   ],
   obstacles: [
@@ -80,14 +80,14 @@ export const stageLoaves: StageDef = {
     {
       kind: 'reach',
       jesus: { source: 'scripture', reference: '馬可福音 6:34', text: '耶穌出來，見有許多的人，就憐憫他們，因為他們如同羊沒有牧人一般，於是開口教訓他們許多道理。' },
-      text: '我們也走向人群：上到山坡，到耶穌身邊',
+      text: '我們也走向人群：上到山坡，到拉比J身邊',
       zone: SOURCE,
       spawn: { kinds: ['anxiety', 'loneliness', 'loneliness'], every: 1.6, max: 7 },
     },
     {
       kind: 'hold',
       jesus: { source: 'scripture', reference: '馬可福音 6:39', text: '耶穌吩咐他們，叫眾人一幫一幫的坐在青草地上。' },
-      text: '我們也陪大家坐下：守在耶穌身邊，等一幫一幫的人在草地上坐好',
+      text: '我們也陪大家坐下：守在拉比J身邊，等一幫一幫的人在草地上坐好',
       zone: SOURCE,
       seconds: 45,
       spawn: { kinds: ['anxiety', 'loneliness', 'apathy'], every: 1, max: 13 },
@@ -95,7 +95,7 @@ export const stageLoaves: StageDef = {
     {
       kind: 'deliver',
       jesus: { source: 'scripture', reference: '約翰福音 6:9', text: '在這裡有一個孩童，帶著五個大麥餅、兩條魚，只是分給這許多人還算甚麼呢？' },
-      text: '我們也把手上僅有的拿出來：從耶穌那裡接過餅和魚，分給近處坐著的人',
+      text: '我們也把手上僅有的拿出來：從拉比J那裡接過餅和魚，分給近處坐著的人',
       source: SOURCE,
       groups: firstGroups,
       need: 2,
@@ -141,7 +141,7 @@ const homePath: Vec[] = [
 export const stageProdigal: StageDef = {
   id: 'prodigal',
   title: '第五章：回家的路',
-  blurb: '陪那個想回家的兒子，走完回家的路。（耶穌說的比喻）',
+  blurb: '陪那個想回家的兒子，走完回家的路。（拉比J說的比喻）',
   mood: { night: 0.6, rain: false },
   width: 6600,
   height: 1700,
@@ -239,7 +239,7 @@ export const stageProdigal: StageDef = {
       arrived: {
         title: '回到家了',
         verse: { source: 'scripture', reference: '路加福音 15:24', text: '因為我這個兒子是死而復活，失而又得的。他們就快樂起來。' },
-        note: '這是耶穌說的比喻（路加福音 15:11-32）。父親一直在等他回家。（陪他走的我們，是遊戲創作內容）',
+        note: '這是拉比J說的比喻（路加福音 15:11-32）。父親一直在等他回家。（陪他走的我們，是遊戲創作內容）',
       },
       timeout: { title: '時間到了', note: '他還在回家的路上，父親仍然在等。再陪他走一次吧。（遊戲創作內容）' },
     },
@@ -259,7 +259,7 @@ export const stageGerasa: StageDef = {
   width: 5200,
   height: 2800,
   start: { x: 380, y: 1400 },
-  props: [{ look: 'jesus', name: '耶穌', x: 640, y: 1320, facing: 1 }],
+  props: [{ look: 'jesus', name: '拉比J', x: 640, y: 1320, facing: 1 }],
   herd: {
     x: 3750,
     y: 520,
@@ -335,7 +335,7 @@ export const stageGerasa: StageDef = {
     {
       kind: 'reach',
       jesus: { source: 'scripture', reference: '馬可福音 5:15', text: '他們來到耶穌那裡，看見那被鬼附著的人，就是從前被群鬼所附的，坐著，穿上衣服，心裡明白過來，他們就害怕。' },
-      text: '我們也回到耶穌那裡：那個人已經穿上衣服、心裡明白過來了',
+      text: '我們也回到拉比J那裡：那個人已經穿上衣服、心裡明白過來了',
       zone: { x: 760, y: 1400, r: 120 },
       spawn: { kinds: ['fear', 'rumor', 'apathy', 'loneliness'], every: 0.8, max: 30 },
     },
@@ -358,13 +358,13 @@ const STERN = { x: 3180, y: 1000 };
 export const stageStorm: StageDef = {
   id: 'storm',
   title: '第二章：風浪中的船',
-  blurb: '暴風來了，小黑黑一直爬上船。穩住船，再到船尾去找耶穌。',
+  blurb: '暴風來了，小黑黑一直爬上船。穩住船，再到船尾去找拉比J。',
   mood: { night: 0.75, rain: true },
   width: 4000,
   height: 2000,
   start: { x: 300, y: 1000 },
   boat: { deck: DECK, stern: STERN },
-  props: [{ look: 'jesus', name: '耶穌（在船尾睡覺）', x: STERN.x, y: STERN.y, facing: -1, pose: 'sleep' }],
+  props: [{ look: 'jesus', name: '拉比J（在船尾睡覺）', x: STERN.x, y: STERN.y, facing: -1, pose: 'sleep' }],
   obstacles: [
     // 湖：船的四周都是水；岸邊到船之間只有一條窄窄的跳板
     { kind: 'water', x: 500, y: 0, w: 3500, h: DECK.y },
@@ -387,7 +387,7 @@ export const stageStorm: StageDef = {
     {
       kind: 'reach',
       jesus: { source: 'scripture', reference: '馬可福音 4:35', text: '當那天晚上，耶穌對門徒說：我們渡到那邊去罷。' },
-      text: '我們也上船：跟著耶穌渡到湖的那一邊',
+      text: '我們也上船：跟著拉比J渡到湖的那一邊',
       zone: { x: 1250, y: 1000, r: 110 },
       spawn: { kinds: ['anxiety', 'loneliness'], every: 10, max: 3 },
     },
@@ -402,7 +402,7 @@ export const stageStorm: StageDef = {
     {
       kind: 'reach',
       jesus: { source: 'scripture', reference: '馬可福音 4:38', text: '耶穌在船尾上，枕著枕頭睡覺。門徒叫醒了他，說：夫子！我們喪命，你不顧麼？' },
-      text: '我們也去找耶穌：穿過搖晃的船，到船尾叫醒他',
+      text: '我們也去找拉比J：穿過搖晃的船，到船尾叫醒他',
       zone: { x: STERN.x - 60, y: STERN.y, r: 80 },
       spawn: { kinds: ['fear', 'billow', 'rumor', 'anxiety'], every: 8, max: 4 },
     },

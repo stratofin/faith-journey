@@ -284,7 +284,7 @@ const creative = (text: string) => ({ source: 'creative' as const, text });
 export const stageGolgotha: StageDef = {
   id: 'golgotha',
   title: '特別關卡：往各各他的路',
-  blurb: '陪耶穌背著十字架，從城裡走到各各他。照散攀上來的小黑黑、替他擋下石頭。',
+  blurb: '陪拉比J背著十字架，從城裡走到各各他。照散攀上來的小黑黑、替他擋下石頭。',
   width: 7400,
   height: 1500,
   start: { x: 330, y: 880 },
@@ -305,7 +305,7 @@ export const stageGolgotha: StageDef = {
       kind: 'escort',
       until: 4,
       jesus: { source: 'scripture', reference: '約翰福音 19:17', text: '耶穌背著自己的十字架出來，到了一個地方，名叫「髑髏地」' },
-      text: '我們也跟著他走：陪耶穌穿過城裡的街道，走出城門',
+      text: '我們也跟著他走：陪拉比J穿過城裡的街道，走出城門',
       stones: 4.6,
       grasp: 3.2,
       spawn: { kinds: ['fear', 'fear'], every: 3.2, max: 3 },

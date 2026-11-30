@@ -152,7 +152,7 @@ function toHud(s: ArenaSnapshot, myId: string, stage: StageDef): Hud {
 const HOW_TO: Record<string, string> = {
   steady: '小黑黑會從海裡爬上船。船上太多，船就會一直搖晃、把人推來推去。在甲板上來回跑，把它們照散，讓船穩下來。',
   purge: '小黑黑會從他身上一直湧出來。站在他身邊把它們照散，數量夠了就完成。小黑黑不是他，是困住他的東西。',
-  deliver: '走進耶穌身邊的光圈拿餅和魚（最多 4 份），走到坐著的人旁邊就會分出去。被黑影碰到會掉一份。',
+  deliver: '走進拉比J身邊的光圈拿餅和魚（最多 4 份），走到坐著的人旁邊就會分出去。被黑影碰到會掉一份。',
   gather: '走過地上的零碎就會撿起來，全部撿完就完成。',
   walker: '陪在他身邊。念頭（小黑黑）攀到他身上會讓他越走越慢，太多就停下來，要用光照散。',
 };
@@ -420,7 +420,7 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
           <div className="toast stop-toast" data-testid="jesus-stopped">
             {src.stage.escort?.walker
               ? `${src.stage.escort.walker.name}停下來了：到他身邊照散攀在他身上的念頭，清到 ${hud.escort.resumeAt} 以下就會繼續走`
-              : `耶穌停下來了：到他身邊搬開石頭、照散小黑黑，重擔清到 ${hud.escort.resumeAt} 以下就會繼續走`}
+              : `拉比J停下來了：到他身邊搬開石頭、照散小黑黑，重擔清到 ${hud.escort.resumeAt} 以下就會繼續走`}
           </div>
         )}
         {playing && howTo && !controlsOpen && (
@@ -749,7 +749,7 @@ function EscortEnding({ outcome, stage }: { outcome: 'arrived' | 'timeout'; stag
     <>
       <h2 data-testid="ending-title">時間到了</h2>
       <p className="panel-note">
-        耶穌仍然走完了這條路，到了各各他。這一次，我們沒能陪他走到最後。（遊戲創作內容）
+        拉比J仍然走完了這條路，到了各各他。這一次，我們沒能陪他走到最後。（遊戲創作內容）
       </p>
     </>
   );
@@ -797,19 +797,18 @@ function TeamBibleToast({ name, onDone }: { name: string; onDone: () => void }) 
  */
 function GamePage({ hud, stage, online, roomCode, mode, touch, burstTap }: { hud: Hud; stage: StageDef; online: boolean; roomCode: string | null; mode: ControlMode; touch: boolean; burstTap: boolean }) {
   const o = hud.objective;
+  // 新玩法的「怎麼玩」：第一次遇到時跳出來過；忘記了可以在這裡再看
+  const howTo = HOW_TO[stage.escort?.walker && o.kind === 'escort' ? 'walker' : o.kind] ?? null;
   const tips: string[] = [];
   const walker = stage.escort?.walker;
   if (hud.escort && walker) {
     tips.push(`陪在${walker.name}身邊：一路上的念頭（小黑黑）會攀到他身上，讓他越走越慢；攀太多他就會停下來，要用光照散。`);
     if (hud.escort.stopped) tips.push(`${walker.name}停下來了：照散攀在他身上的念頭，清到 ${hud.escort.resumeAt} 以下就會繼續走。`);
   } else if (hud.escort) {
-    tips.push('陪在耶穌身邊：站在他身邊的圈裡會搬開壓在身上的石頭、拉下攀著的小黑黑；站到石頭飛來的路上，可以替他擋下。');
-    if (hud.escort.stopped) tips.push(`耶穌停下來了：到他身邊搬開石頭、照散小黑黑，重擔清到 ${hud.escort.resumeAt} 以下就會繼續走。`);
+    tips.push('陪在拉比J身邊：站在他身邊的圈裡會搬開壓在身上的石頭、拉下攀著的小黑黑；站到石頭飛來的路上，可以替他擋下。');
+    if (hud.escort.stopped) tips.push(`拉比J停下來了：到他身邊搬開石頭、照散小黑黑，重擔清到 ${hud.escort.resumeAt} 以下就會繼續走。`);
   }
-  if (o.kind === 'deliver') tips.push('分餅和魚：走進耶穌身邊的光圈拿餅和魚（最多 4 份，頭上會顯示），走到坐著的人旁邊就會分出去。被黑影碰到會掉一份。');
-  if (o.kind === 'gather') tips.push('收拾零碎：走過地上的零碎就會撿起來，全部撿完就完成。');
-  if (o.kind === 'steady') tips.push('穩住船：小黑黑從海裡爬上船，船上太多船就會一直搖晃，把人推來推去（衝刺時站得住）。照散船上的小黑黑，船不晃的時間累積夠了就完成。');
-  if (o.kind === 'purge') tips.push('照散：小黑黑會從他身上一直湧出來，站在他身邊把它們照散，數量到了就完成。小黑黑不是他，是困住他的東西。');
+
   tips.push(touch ? '移動：手指按在畫面偏左的任何地方，會出現圓盤，拖著走。' : '移動：W A S D 或方向鍵。');
   tips.push('技能一：遇到黑影自動施放。技能二：被動，一直有效（依角色：回血、跑得快或少受傷）。');
   if (mode === 'auto') tips.push('技能三：全自動模式，集滿會自己放出來。');
@@ -835,6 +834,12 @@ function GamePage({ hud, stage, online, roomCode, mode, touch, burstTap }: { hud
         <p className="panel-note">
           剩下 {fmtClock(hud.escort.timeLeft)}・路程 {Math.round(hud.escort.progress * 100)}%・重擔 {hud.escort.load} / {hud.escort.stopAt}
         </p>
+      )}
+      {howTo && (
+        <div className="game-howto" data-testid="game-howto">
+          <b>怎麼玩</b>
+          {howTo}
+        </div>
       )}
       <h3>操作須知</h3>
       <ul className="game-tips" data-testid="game-tips">

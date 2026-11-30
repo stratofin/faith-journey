@@ -21,7 +21,7 @@ const SAMPLES: { id: SfxId; label: string }[] = [
   { id: 'rescued', label: '救出' },
   { id: 'objective', label: '完成目標' },
   { id: 'block', label: '擋下石頭' },
-  { id: 'jesusStop', label: '耶穌停下' },
+  { id: 'jesusStop', label: '拉比J停下' },
   { id: 'light', label: '光點' },
   { id: 'levelup', label: '升級' },
   { id: 'upgrade', label: '選升級' },
@@ -106,7 +106,7 @@ export function SoundPanel() {
           }}
         >
           {tension ? '危險：開' : '危險：關'}
-          <small>黑影很多、耶穌停下來時</small>
+          <small>黑影很多、拉比J停下來時</small>
         </button>
         <button
           className={`sound-try ${rain ? 'on' : ''}`}
