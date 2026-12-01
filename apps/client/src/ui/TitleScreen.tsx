@@ -18,12 +18,14 @@ export function TitleScreen({
   onSolo,
   onLobby,
   onTutorial,
+  onRecords,
 }: {
   stageId: string;
   onStage: (id: string) => void;
   onSolo: (difficulty: Difficulty) => void;
   onLobby: () => void;
   onTutorial: () => void;
+  onRecords: () => void;
 }) {
   // 出發之前就可以先看畫面說明、設定電腦的按鍵
   const [controlsOpen, setControlsOpen] = useState(false);
@@ -74,6 +76,9 @@ export function TitleScreen({
             );
           })}
         </div>
+        <button className="btn-ghost solid" data-action="records" onClick={onRecords}>
+          {t('📜 成績紀錄')}
+        </button>
         <button className="btn-ghost solid" data-action="title-controls" onClick={() => setControlsOpen(true)}>
           {t('⚙ 操作說明與設定')}
         </button>

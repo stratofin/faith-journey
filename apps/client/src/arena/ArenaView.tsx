@@ -33,6 +33,7 @@ import { LevelUpCard, LoadoutRow } from './LevelUpCard';
 import { ShareCard } from './ShareCard';
 import { useControlMode } from '../game/input/controlMode';
 import { t, tv } from '../i18n';
+import { saveRecord } from '../records/records';
 import { isTouchDevice, useTouchLayout } from '../game/input/touchLayout';
 import { TouchLayer } from '../ui/TouchLayer';
 
@@ -250,7 +251,11 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
     const offs = [
       src.onLobby(setLobby),
       src.onStatus(setStatus),
-      src.onSettlement(setSettlement),
+      src.onSettlement((s) => {
+        setSettlement(s);
+        // 成績紀錄：自己這一趟存在這台裝置（投影旁觀不記）
+        if (src.role !== 'spectator') saveRecord(s, src.myId, src.online);
+      }),
       // 自己受傷：畫面四周泛起一圈暗紅的光，很快淡掉（取代畫面晃動）
       src.onEvents((events) => {
         if (events.some((e) => e.type === 'hurt' && e.id === src.myId)) setHurtPulse((n) => n + 1);
@@ -671,6 +676,7 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
                   </li>
                 ))}
               </ul>
+              <p className="panel-note records-saved" data-testid="record-saved">{t('這一趟已記在標題畫面的「成績紀錄」。')}</p>
               <p className="panel-note" data-testid="settled-difficulty">{t('難度：{d}。經驗與成長不因難度而不同。', { d: t(DIFFICULTY[settlement.difficulty].label) })}</p>
               {settlement.playerCount === 1 && <p className="panel-note">{t('「一起合作」只有和別人一起走才會長出來。')}</p>}
               {!spectator && (

@@ -8,10 +8,11 @@ import { LobbyScreen, readNick } from './ui/LobbyScreen';
 import { RoleScreen } from './ui/RoleScreen';
 import { RotateHint } from './ui/RotateHint';
 import { TitleScreen } from './ui/TitleScreen';
+import { RecordsScreen } from './records/RecordsScreen';
 import { readStage } from './ui/StagePicker';
 import { t } from './i18n';
 
-type Screen = 'title' | 'role' | 'arena' | 'lobby' | 'tutorial';
+type Screen = 'title' | 'role' | 'arena' | 'lobby' | 'tutorial' | 'records';
 
 export function App() {
   const [screen, setScreen] = useState<Screen>('title');
@@ -60,12 +61,13 @@ export function App() {
   return (
     <>
       {screen === 'title' && (
-        <TitleScreen stageId={stageId} onStage={setStageId} onSolo={pickRole} onLobby={() => enter('lobby')} onTutorial={() => enter('tutorial')} />
+        <TitleScreen stageId={stageId} onStage={setStageId} onSolo={pickRole} onLobby={() => enter('lobby')} onTutorial={() => enter('tutorial')} onRecords={() => setScreen('records')} />
       )}
       {screen === 'role' && <RoleScreen difficulty={difficulty} stageId={stageId} onStart={solo} onBack={toTitle} />}
       {screen === 'arena' && <ArenaView onExit={toTitle} onRetry={retry} />}
       {screen === 'lobby' && <LobbyScreen stageId={stageId} onStage={setStageId} onJoined={() => enter('arena')} onBack={toTitle} />}
       {screen === 'tutorial' && <GameView onExit={toTitle} />}
+      {screen === 'records' && <RecordsScreen onBack={toTitle} />}
       <RotateHint />
     </>
   );

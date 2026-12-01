@@ -109,6 +109,8 @@ export class LocalArenaSource implements ArenaSource {
   private view: ArenaSnapshot;
   private paused = false;
   private offMode: () => void;
+  /** 每一趟自己的編號（成績紀錄用來分辨不同的一趟） */
+  private readonly runId = `local-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
   constructor(nickname: string, difficulty: Difficulty = DEFAULT_DIFFICULTY, role: RoleId = DEFAULT_ROLE, stageId = stageVillage.id) {
     this.stage = STAGES[stageId] ?? stageVillage;
@@ -141,7 +143,7 @@ export class LocalArenaSource implements ArenaSource {
       this.settled = true;
       const result = computeArenaResult(this.sim.stats, 1, Object.keys(this.sim.choices).length, this.sim.outcome);
       this.settlement.emit({
-        runId: 'local',
+        runId: this.runId,
         stageId: this.stage.id,
         stats: { ...this.sim.stats, seconds: Math.round(this.sim.stats.seconds) },
         outcome: this.sim.outcome,
