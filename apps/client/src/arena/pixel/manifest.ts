@@ -151,6 +151,16 @@ export const PIXEL_ART = {
     "h": 32,
     "frames": 1
   },
+  "boat-hull": {
+    "w": 1470,
+    "h": 560,
+    "frames": 1
+  },
+  "boat-mast": {
+    "w": 168,
+    "h": 250,
+    "frames": 2
+  },
   "stick-a": {
     "w": 8,
     "h": 16,

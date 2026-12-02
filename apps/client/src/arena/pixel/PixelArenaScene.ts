@@ -18,6 +18,30 @@ import { t } from '../../i18n';
 
 /** 一個像素是幾個世界單位 */
 export const TEXEL = 2;
+/** 船身外緣（和 tools/art/pixel/boat.py 的 half() 一樣的形狀，世界單位）：穩住船的任務沿著它描一圈 */
+function hullOutline(d: { x: number; y: number; w: number; h: number }, pad = 0): { x: number; y: number }[] {
+  const bow = 140 * TEXEL;
+  const stern = 80 * TEXEL;
+  const base = d.h / 2 + 18 * TEXEL + pad;
+  const half = (x: number) => {
+    if (x < 0) return base * ((x + bow) / bow) ** 0.65;
+    if (x > d.w) return base * Math.sqrt(Math.max(0, 1 - ((x - d.w) / stern) ** 2));
+    return base + 30 * TEXEL * Math.sin((Math.PI * x) / d.w) ** 0.8;
+  };
+  const cy = d.y + d.h / 2;
+  const top: { x: number; y: number }[] = [];
+  const bottom: { x: number; y: number }[] = [];
+  for (let i = 0; i <= 48; i++) {
+    const x = -bow + ((d.w + bow + stern) * i) / 48;
+    const h = half(x);
+    top.push({ x: d.x + x, y: cy - h });
+    bottom.push({ x: d.x + x, y: cy + h + 16 * TEXEL });
+  }
+  return [...top, ...bottom.reverse()];
+}
+
+/** 船的圖（tools/art/pixel/boat.py）：甲板左上角在圖裡的位置、桅桿在甲板上的位置（格） */
+const BOAT_ART = { left: 150, top: 130, mastX: 640 };
 const PX = 1 / TEXEL;
 /** 畫面短邊大約要看到幾個像素（實際取整數倍之後會在這附近） */
 export const VIEW_TEXELS = 300;
@@ -125,6 +149,7 @@ export class PixelArenaScene extends Phaser.Scene {
   private jesus: Actor | null = null;
   /** 第二章：桅桿與帆（船晃起來會傾斜；只是畫面，不晃鏡頭） */
   private mastG: Phaser.GameObjects.Graphics | null = null;
+  private mast: Phaser.GameObjects.Image | null = null;
   /** 睡著的人（船尾的耶穌）：走完時起來 */
   private sleepers: { sp: Phaser.GameObjects.Sprite; name: Phaser.GameObjects.Text; label: string; look: string; awake: boolean }[] = [];
   /** 山坡上的豬群（馬可福音 5:11-13）：只是畫面 */
@@ -177,6 +202,7 @@ export class PixelArenaScene extends Phaser.Scene {
     this.crumbs = new Pool(() => this.add.image(0, 0, 'bread').setScale(TEXEL * 0.6));
     this.pigs = [];
     this.mastG = null;
+    this.mast = null;
     this.sleepers = [];
     const herd = this.stage.herd;
     if (herd) {
@@ -299,14 +325,11 @@ export class PixelArenaScene extends Phaser.Scene {
     const boat = this.stage.boat;
     if (boat) {
       const d = boat.deck;
+      // 一世紀加利利的漁船（圖在 tools/art/pixel/boat.py）：甲板左上角對齊圖裡的 (BOAT_ART.left, BOAT_ART.top)
       this.add.tileSprite(500, 950, (d.x - 500) * PX, 100 * PX, 'tile-deck').setOrigin(0, 0).setScale(TEXEL).setDepth(1.1);
-      this.add.tileSprite(d.x, d.y, d.w * PX, d.h * PX, 'tile-deck').setOrigin(0, 0).setScale(TEXEL).setDepth(1.2);
-      const hull = this.add.graphics().setDepth(1.3);
-      hull.lineStyle(14, 0x5e3f2a, 1).strokeRect(d.x - 7, d.y - 7, d.w + 14, d.h + 14);
-      hull.lineStyle(4, 0x8a6446, 1).strokeRect(d.x - 2, d.y - 2, d.w + 4, d.h + 4);
-      // 船頭（左）與船尾（右）
-      hull.fillStyle(0x5e3f2a, 1).fillTriangle(d.x - 7, d.y - 7, d.x - 7, d.y + d.h + 7, d.x - 150, d.y + d.h / 2);
-      hull.fillStyle(0x6e4a32, 1).fillRect(d.x + d.w - 6, d.y - 7, 60, d.h + 14);
+      this.add.image(d.x - BOAT_ART.left * TEXEL, d.y - BOAT_ART.top * TEXEL, 'boat-hull').setOrigin(0, 0).setScale(TEXEL).setDepth(1.2);
+      // 桅桿：腳在船中央，跟著船身傾斜；帆在暴風中捲著，風浪平靜之後張開
+      this.mast = this.add.image(d.x + BOAT_ART.mastX * TEXEL, d.y + d.h / 2, 'boat-mast', 0).setOrigin(0.5, 1).setScale(TEXEL).setDepth(d.y + d.h / 2);
       this.mastG = this.add.graphics().setDepth(d.y + d.h / 2);
     }
     // 地圖邊界：一圈深一點的邊，讓人知道走不出去
@@ -338,7 +361,9 @@ export class PixelArenaScene extends Phaser.Scene {
       if (pr.pose === 'sleep') {
         // 枕著枕頭睡覺（馬可福音 4:38）：躺著的那一格，頭下一個小枕頭
         a.sprite.setFrame(6);
-        this.add.graphics().setDepth(pr.y - 1).fillStyle(OUTLINE, 1).fillRect(pr.x + 14, pr.y - 14, 26, 14).fillStyle(PALETTE.cream, 1).fillRect(pr.x + 16, pr.y - 12, 22, 10);
+        // 枕頭放在頭那一側（躺著的那一格，面向左時頭在左邊）
+        const px = pr.facing < 0 ? pr.x - 40 : pr.x + 14;
+        this.add.graphics().setDepth(pr.y - 1).fillStyle(OUTLINE, 1).fillRect(px, pr.y - 14, 26, 14).fillStyle(PALETTE.cream, 1).fillRect(px + 2, pr.y - 12, 22, 10);
         // 醒來之後名牌去掉括號裡的「在船尾睡覺」
         this.sleepers.push({ sp: a.sprite, name: a.name, label: t(pr.name).replace(/\s*[（(].*[）)]/, ''), look: pr.look, awake: false });
       } else {
@@ -1014,7 +1039,7 @@ export class PixelArenaScene extends Phaser.Scene {
       // 穩住船：甲板的外框；晃起來時變成珊瑚紅
       const d = this.stage.boat.deck;
       const rocking = snap.sway >= BOAT.calmSway;
-      this.fx.lineStyle(4, rocking ? PALETTE.coral : PALETTE.apricot, rocking ? pulse + 0.3 : 0.5).strokeRect(d.x - 16, d.y - 16, d.w + 32, d.h + 32);
+      this.fx.lineStyle(4, rocking ? PALETTE.coral : PALETTE.apricot, rocking ? pulse + 0.3 : 0.5).strokePoints(hullOutline(d, 10) as Phaser.Math.Vector2[], true);
     } else if (o?.kind === 'deliver') {
       // 拿餅和魚的地方：耶穌身邊一圈光
       const z = o.source;
@@ -1040,17 +1065,8 @@ export class PixelArenaScene extends Phaser.Scene {
     const d = boat.deck;
     const sway = Math.min(1.2, snap.sway);
     const tilt = Math.sin(now / 380) * sway * 0.22;
-    const g = this.mastG.clear();
-    const bx = d.x + d.w * 0.42;
-    const by = d.y + d.h / 2;
-    const tx = bx + Math.sin(tilt) * 300;
-    const ty = by - Math.cos(tilt) * 300;
-    g.lineStyle(12, 0x5e3f2a, 1).lineBetween(bx, by, tx, ty);
-    // 帆：從桅桿頂端往船尾方向張開
-    const sx = bx + Math.sin(tilt) * 120;
-    const sy = by - Math.cos(tilt) * 120;
-    g.fillStyle(PALETTE.cream, 0.95).fillTriangle(tx, ty, sx, sy, sx + 170 * Math.cos(tilt), sy + 170 * Math.sin(tilt) - 30);
-    g.lineStyle(3, OUTLINE, 0.8).strokeTriangle(tx, ty, sx, sy, sx + 170 * Math.cos(tilt), sy + 170 * Math.sin(tilt) - 30);
+    this.mastG.clear();
+    this.mast?.setRotation(tilt).setFrame(snap.phase === 'complete' ? 1 : 0);
     // 浪花：船晃得越厲害越多
     if (snap.sway >= BOAT.calmSway) {
       const n = Math.round(10 + 30 * Math.min(1, snap.sway));
@@ -1058,7 +1074,8 @@ export class PixelArenaScene extends Phaser.Scene {
         const t = ((i * 0.618 + now / 1700) % 1);
         const top = i % 2 === 0;
         const x = d.x + t * d.w;
-        const y = top ? d.y - 14 - ((i * 7 + Math.floor(now / 90)) % 18) : d.y + d.h + 14 + ((i * 11 + Math.floor(now / 90)) % 18);
+        // 打在船舷外的浪花（船身中間比甲板寬一些）
+        const y = top ? d.y - 70 - ((i * 7 + Math.floor(now / 90)) % 18) : d.y + d.h + 100 + ((i * 11 + Math.floor(now / 90)) % 18);
         this.fx.fillStyle(0xeaf6fb, 0.85).fillRect(Math.round(x / TEXEL) * TEXEL, Math.round(y / TEXEL) * TEXEL, TEXEL * 2, TEXEL * 2);
       }
     }

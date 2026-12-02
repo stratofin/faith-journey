@@ -12,6 +12,7 @@ sys.path.insert(0, HERE)
 from canvas import Canvas, strip  # noqa: E402
 import chars  # noqa: E402
 import world as W  # noqa: E402
+import boat as B  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 OUT = os.path.join(ROOT, 'apps', 'client', 'public', 'pixel')
@@ -34,6 +35,8 @@ for name in chars.LOOKS:
 save('cross', [chars.cross()])
 save('pig', [W.pig(k) for k in range(4)])
 save('tile-deck', [W.deck()])
+save('boat-hull', [B.hull()])
+save('boat-mast', [B.mast(False), B.mast(True)])
 save('stick-a', [chars.stick(False)])
 save('stick-b', [chars.stick(True)])
 # 黑影
