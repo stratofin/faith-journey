@@ -76,18 +76,23 @@ export function TitleScreen({
             );
           })}
         </div>
-        <button className="btn-ghost solid" data-action="records" onClick={onRecords}>
-          {t('📜 成績紀錄')}
-        </button>
-        <button className="btn-ghost solid" data-action="title-controls" onClick={() => setControlsOpen(true)}>
-          {t('⚙ 操作說明與設定')}
-        </button>
+        <div className="title-actions">
+          <button className="btn-ghost solid" data-action="records" onClick={onRecords}>
+            {t('📜 成績紀錄')}
+          </button>
+          <button className="btn-ghost solid" data-action="title-controls" onClick={() => setControlsOpen(true)}>
+            {t('⚙ 操作說明與設定')}
+          </button>
+        </div>
         {SOLO_ONLY ? (
           <p className="title-note" data-testid="test-build">
-            {t('測試版・只開放單人。手機、平板請直著拿，電腦是橫的畫面；怎麼操作、電腦要按哪些鍵，都在上面的「操作說明與設定」。')}
-            <br />
-            {t('同行（最多三人）需要連線伺服器，這個版本還沒有開放；遊玩紀錄不會被保存。')}
-            <br />
+            <span className="title-note-long">
+              {t('測試版・只開放單人。手機、平板請直著拿，電腦是橫的畫面；怎麼操作、電腦要按哪些鍵，都在上面的「操作說明與設定」。')}
+              <br />
+              {t('同行（最多三人）需要連線伺服器，這個版本還沒有開放；遊玩紀錄不會被保存。')}
+              <br />
+            </span>
+            <span className="title-note-short">{t('測試版・只開放單人')}　</span>
             <span className="build-time" data-testid="build-time">{t('版本：')}{__BUILD_TIME__}</span>
           </p>
         ) : (

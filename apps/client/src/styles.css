@@ -3271,3 +3271,104 @@ html[data-lang='ja'] .act {
 .records-clear .btn-link { margin-left: 8px; }
 .btn-link.danger { color: #b0412e; }
 .records-saved { opacity: 0.75; }
+
+/* ───────── 手機、平板（直向）：標題畫面剛好塞滿螢幕 ─────────
+   標題卡片固定是螢幕的高度：上面標題與難度、中間關卡列表（放不下時只有列表在卡片裡捲動）、下面按鈕。
+   螢幕越矮，關卡說明越精簡（兩行 → 一行 → 只剩標題與提示）。 */
+html[data-layout='portrait'] .title:not(.role-screen):not(.records-screen) {
+  overflow: hidden;
+  place-items: center stretch;
+  padding: calc(var(--safe-t, 0px) + 8px) calc(var(--safe-r, 0px) + 8px) calc(var(--safe-b, 0px) + 10px) calc(var(--safe-l, 0px) + 8px);
+}
+html[data-layout='portrait'] .title:not(.role-screen):not(.records-screen) .title-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: auto;
+  max-height: 100%;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 10px clamp(12px, 3.5vw, 24px) 10px;
+  overflow: hidden;
+}
+html[data-layout='portrait'] .title-card > * {
+  flex-shrink: 0;
+}
+html[data-layout='portrait'] .title .title-sub {
+  margin-top: 36px;
+}
+html[data-layout='portrait'] .title-card h1 {
+  font-size: clamp(30px, 5.2vh, 48px);
+}
+html[data-layout='portrait'] .title-tag {
+  margin-bottom: 1.2vh;
+  font-size: clamp(13px, 1.9vh, 17px);
+}
+html[data-layout='portrait'] .title-diff {
+  min-height: clamp(38px, 5vh, 48px);
+}
+html[data-layout='portrait'] .title-pick {
+  margin: 1.2vh 0 4px;
+}
+html[data-layout='portrait'] .title-card .stage-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  grid-template-columns: 1fr;
+  align-content: start;
+  gap: 8px;
+  margin: 2px -4px 4px;
+  padding: 2px 4px 6px;
+}
+html[data-layout='portrait'] .title-card .stage-start {
+  padding: 8px 12px;
+}
+html[data-layout='portrait'] .title-card .stage-start small:not(.stage-start-hint) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+/* 下面的按鈕排成一排 */
+html[data-layout='portrait'] .title-card .title-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+html[data-layout='portrait'] .title-card .title-actions .btn-ghost {
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0 8px;
+}
+html[data-layout='portrait'] .title-card .title-note {
+  margin-top: 6px;
+}
+@media (max-height: 820px) {
+  html[data-layout='portrait'] .title-card .stage-start small:not(.stage-start-hint) {
+    -webkit-line-clamp: 1;
+  }
+}
+@media (max-height: 700px) {
+  html[data-layout='portrait'] .title-card .stage-start small:not(.stage-start-hint) {
+    display: none;
+  }
+  html[data-layout='portrait'] .title .title-sub {
+    display: none;
+  }
+  html[data-layout='portrait'] .title-card h1 {
+    margin-top: 40px;
+  }
+}
+
+html[data-layout='portrait'] .title-card .title-difficulty {
+  width: 100%;
+}
+/* 測試版說明：手機上只留一行，詳細說明在「操作說明與設定」 */
+.title-note-short { display: none; }
+@media (max-height: 1000px) {
+  html[data-layout='portrait'] .title-note-long { display: none; }
+  html[data-layout='portrait'] .title-note-short { display: inline; }
+}

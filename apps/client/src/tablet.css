@@ -1,0 +1,522 @@
+/* 自動產生（tools/css/tablet-fonts.py）：平板上小字放大 2px，請勿手動修改 */
+html[data-device='tablet'] .title-card h1 {
+  font-size: clamp(28px, 7vh, 44px);
+}
+html[data-device='tablet'] .title-sub {
+  font-size: 14px;
+}
+html[data-device='tablet'] .title-tag {
+  font-size: 16px;
+}
+html[data-device='tablet'] .title-note {
+  font-size: 13px;
+}
+html[data-device='tablet'] .btn-primary,
+html[data-device='tablet'] .btn-ghost {
+  font-size: 16px;
+}
+html[data-device='tablet'] .btn-ghost {
+  font-size: 15px;
+}
+html[data-device='tablet'] .hud-chapter {
+  font-size: 13px;
+}
+html[data-device='tablet'] .hud-step {
+  font-size: 14px;
+}
+html[data-device='tablet'] .hud-text {
+  font-size: 15px;
+}
+html[data-device='tablet'] .hud-carry {
+  font-size: 14px;
+}
+html[data-device='tablet'] .hud-chip,
+html[data-device='tablet'] .hud-pill {
+  font-size: 14px;
+}
+html[data-device='tablet'] .act-small {
+  font-size: 15px;
+}
+html[data-device='tablet'] .act-interact {
+  font-size: 16px;
+}
+html[data-device='tablet'] .act-jump {
+  font-size: 22px;
+}
+html[data-device='tablet'] .dialog-speaker {
+  font-size: 15px;
+}
+html[data-device='tablet'] .dialog-line {
+  font-size: 17px;
+}
+html[data-device='tablet'] .dialog-meta {
+  font-size: 13px;
+}
+html[data-device='tablet'] .panel h2 {
+  font-size: 18px;
+}
+html[data-device='tablet'] .panel h3 {
+  font-size: 15px;
+}
+html[data-device='tablet'] .panel ul,
+html[data-device='tablet'] .panel ol {
+  font-size: 14px;
+}
+html[data-device='tablet'] .panel-prompt {
+  font-size: 16px;
+}
+html[data-device='tablet'] .panel-note {
+  font-size: 14px;
+}
+html[data-device='tablet'] .panel-option,
+html[data-device='tablet'] .panel-confirm {
+  font-size: 15px;
+}
+html[data-device='tablet'] .rotate-hint {
+  font-size: 18px;
+}
+html[data-device='tablet'] .btn-link {
+  font-size: 15px;
+}
+html[data-device='tablet'] .lobby h2 {
+  font-size: 20px;
+}
+html[data-device='tablet'] .lobby h3 {
+  font-size: 14px;
+}
+html[data-device='tablet'] .lobby p {
+  font-size: 14px;
+}
+html[data-device='tablet'] .field {
+  font-size: 14px;
+}
+html[data-device='tablet'] .field input,
+html[data-device='tablet'] .code-input {
+  font-size: 16px;
+}
+html[data-device='tablet'] .lobby-columns .btn-primary,
+html[data-device='tablet'] .lobby-columns .btn-ghost {
+  font-size: 14px;
+}
+html[data-device='tablet'] .lobby-error {
+  font-size: calc(13px !important + 2px);
+}
+html[data-device='tablet'] .room-code {
+  font-size: 14px;
+}
+html[data-device='tablet'] .room-code b {
+  font-size: 20px;
+}
+html[data-device='tablet'] .copy-btn {
+  font-size: 14px;
+}
+html[data-device='tablet'] .roster {
+  font-size: 14px;
+}
+html[data-device='tablet'] .signal-row button {
+  font-size: 15px;
+}
+html[data-device='tablet'] .toast {
+  font-size: 14px;
+}
+html[data-device='tablet'] .ekklesia-card h3 {
+  font-size: 1em;
+}
+html[data-device='tablet'] .ekklesia-card ul {
+  font-size: 0.85em;
+}
+html[data-device='tablet'] .spectator .overlay {
+  font-size: clamp(18px, 3vh, 36px);
+}
+html[data-device='tablet'] .spectator .hud-chapter,
+html[data-device='tablet'] .spectator .hud-step,
+html[data-device='tablet'] .spectator .roster,
+html[data-device='tablet'] .spectator .room-code {
+  font-size: 0.8em;
+}
+html[data-device='tablet'] .spectator .hud-text {
+  font-size: 1.15em;
+}
+html[data-device='tablet'] .spectator .room-code b {
+  font-size: 1.8em;
+}
+html[data-device='tablet'] .spectator .hud-chip {
+  font-size: 0.8em;
+}
+html[data-device='tablet'] .team {
+  font-size: 14px;
+}
+html[data-device='tablet'] .team li b {
+  font-size: 13px;
+}
+html[data-device='tablet'] .target-arrow {
+  font-size: 14px;
+}
+html[data-device='tablet'] .target-arrow i {
+  font-size: 16px;
+}
+html[data-device='tablet'] .aimpad-knob {
+  font-size: 22px;
+}
+html[data-device='tablet'] .act-dash {
+  font-size: 18px;
+}
+html[data-device='tablet'] .act-burst {
+  font-size: 15px;
+}
+html[data-device='tablet'] .roster.big {
+  font-size: 15px;
+}
+html[data-device='tablet'] .stats {
+  font-size: 14px;
+}
+html[data-device='tablet'] .stats b {
+  font-size: 18px;
+}
+html[data-device='tablet'] kbd {
+  font-size: 13px;
+}
+html[data-device='tablet'] .difficulty-row small {
+  font-size: 13px;
+}
+html[data-device='tablet'] .mm-progress {
+  font-size: 13px;
+}
+html[data-device='tablet'] .hud-gear {
+  font-size: 20px;
+}
+html[data-device='tablet'] .bind-list small {
+  font-size: 13px;
+}
+html[data-device='tablet'] .bind-key.waiting {
+  font-size: 14px;
+}
+@media (min-width: 1000px) and (min-height: 600px) {
+html[data-device='tablet'] .mm-progress {
+  font-size: 14px;
+}
+}
+html[data-device='tablet'] .controls-columns h3 {
+  font-size: 14px;
+}
+html[data-device='tablet'] .guide-screen {
+  font-size: 13px;
+}
+html[data-device='tablet'] .guide-screen b {
+  font-size: 14px;
+}
+html[data-device='tablet'] .guide-legend {
+  font-size: 14px;
+}
+html[data-device='tablet'] .role-screen-head h2 {
+  font-size: 20px;
+}
+html[data-device='tablet'] .role-screen-level {
+  font-size: 14px;
+}
+html[data-device='tablet'] .role-card b {
+  font-size: 15px;
+}
+html[data-device='tablet'] .role-card small {
+  font-size: 13px;
+}
+html[data-device='tablet'] .role-detail {
+  font-size: 15px;
+}
+html[data-device='tablet'] .role-skill-name small {
+  font-size: 13px;
+}
+html[data-device='tablet'] .role-picker.compact .role-detail {
+  font-size: 14px;
+}
+html[data-device='tablet'] .act-dash,
+html[data-device='tablet'] .act-burst {
+  font-size: 15px;
+}
+html[data-device='tablet'] .act-count {
+  font-size: 13px;
+}
+html[data-device='tablet'] .build-time {
+  font-size: 13px;
+}
+html[data-device='tablet'] .touch-readout {
+  font-size: 15px;
+}
+html[data-device='tablet'] .touch-tag {
+  font-size: 13px;
+}
+html[data-device='tablet'] .test-buttons .act,
+html[data-device='tablet'] .test-buttons .aimpad-knob {
+  font-size: 15px;
+}
+html[data-device='tablet'] .test-buttons small {
+  font-size: 13px;
+}
+html[data-device='tablet'] .touch-slider-head {
+  font-size: 15px;
+}
+html[data-device='tablet'] .touch-slider-ends {
+  font-size: 13px;
+}
+html[data-device='tablet'] .arena .hud-chapter {
+  font-size: calc(calc(11px + 2pt) + 2px);
+}
+html[data-device='tablet'] .arena .hud-text {
+  font-size: calc(15px + 2pt);
+}
+html[data-device='tablet'] .arena .team {
+  font-size: calc(12px + 2pt);
+}
+html[data-device='tablet'] .arena .team li b {
+  font-size: calc(calc(11px + 2pt) + 2px);
+}
+html[data-device='tablet'] .arena .mm-progress {
+  font-size: calc(calc(11px + 2pt) + 2px);
+}
+html[data-device='tablet'] .arena .toast {
+  font-size: calc(14px + 2pt);
+}
+html[data-device='tablet'] .arena .hud-chip {
+  font-size: calc(14px + 2pt);
+}
+html[data-device='tablet'] .arena .dialog-speaker {
+  font-size: calc(13px + 2pt);
+}
+html[data-device='tablet'] .arena .dialog-line {
+  font-size: calc(17px + 2pt);
+}
+html[data-device='tablet'] .arena .dialog-meta {
+  font-size: calc(calc(11px + 2pt) + 2px);
+}
+html[data-device='tablet'] .arena .panel-prompt {
+  font-size: calc(16px + 2pt);
+}
+html[data-device='tablet'] .arena .panel-option {
+  font-size: calc(15px + 2pt);
+}
+html[data-device='tablet'] .hud-jesus {
+  font-size: calc(12px + 2pt);
+}
+html[data-device='tablet'] .hud-jesus-label {
+  font-size: calc(calc(10px + 2pt) + 2px);
+}
+html[data-device='tablet'] .hud-jesus cite {
+  font-size: calc(calc(10px + 2pt) + 2px);
+}
+@media (max-height: 420px) {
+html[data-device='tablet'] .hud-jesus {
+  font-size: calc(calc(11px + 2pt) + 2px);
+}
+}
+html[data-device='tablet'] .stage-pick {
+  font-size: 14px;
+}
+html[data-device='tablet'] .stage-pick small {
+  font-size: 14px;
+}
+html[data-device='tablet'] .escort-hud {
+  font-size: calc(12px + 2pt);
+}
+html[data-device='tablet'] .scripture-caption {
+  font-size: calc(13px + 2pt);
+}
+html[data-device='tablet'] .scripture-caption span {
+  font-size: calc(calc(11px + 2pt) + 2px);
+}
+html[data-device='tablet'] .ending-scripture {
+  font-size: calc(15px + 2pt);
+}
+html[data-device='tablet'] .ending-scripture cite {
+  font-size: calc(12px + 2pt);
+}
+@media (max-height: 420px) {
+html[data-device='tablet'] .scripture-caption {
+  font-size: calc(calc(11px + 2pt) + 2px);
+}
+}
+html[data-device='tablet'] .verse-card .verse-head {
+  font-size: calc(calc(11px + 2pt) + 2px);
+}
+html[data-device='tablet'] .verse-card p {
+  font-size: calc(15px + 2pt);
+}
+html[data-device='tablet'] .verse-card cite {
+  font-size: calc(12px + 2pt);
+}
+html[data-device='tablet'] .blessed-chip {
+  font-size: calc(13px + 2pt);
+}
+@media (max-height: 420px) {
+html[data-device='tablet'] .verse-card p {
+  font-size: calc(13px + 2pt);
+}
+}
+html[data-device='tablet'] .sound-try small {
+  font-size: 13px;
+}
+html[data-device='tablet'] .title-sound {
+  font-size: 20px;
+}
+html[data-device='tablet'] .act-auto small {
+  font-size: 13px;
+}
+html[data-device='tablet'] .light-bar b {
+  font-size: 14px;
+}
+html[data-device='tablet'] .levelup-title {
+  font-size: 16px;
+}
+html[data-device='tablet'] .levelup-title span {
+  font-size: 15px;
+}
+html[data-device='tablet'] .levelup-title small {
+  font-size: 14px;
+}
+html[data-device='tablet'] .levelup-card b {
+  font-size: 16px;
+}
+html[data-device='tablet'] .levelup-tag {
+  font-size: 13px;
+}
+html[data-device='tablet'] .levelup-skill {
+  font-size: 13px;
+}
+html[data-device='tablet'] .levelup-text {
+  font-size: 15px;
+}
+html[data-device='tablet'] .levelup-card kbd {
+  font-size: 13px;
+}
+html[data-device='tablet'] .levelup-note {
+  font-size: 13px;
+}
+html[data-device='tablet'] .loadout li {
+  font-size: 13px;
+}
+html[data-device='tablet'] .mode-switch button small {
+  font-size: 14px;
+}
+html[data-device='tablet'][data-layout='portrait'] .levelup-online .levelup-card .levelup-text {
+  font-size: 14px;
+}
+@media (min-width: 600px) {
+html[data-device='tablet'][data-layout='portrait'] .arena .hud-chapter {
+  font-size: 14px;
+}
+}
+@media (min-width: 600px) {
+html[data-device='tablet'][data-layout='portrait'] .arena .hud-text {
+  font-size: 16px;
+}
+}
+@media (min-width: 600px) {
+html[data-device='tablet'][data-layout='portrait'] .arena .team,
+html[data-device='tablet'][data-layout='portrait'] .arena .team li b {
+  font-size: 15px;
+}
+}
+@media (min-width: 600px) {
+html[data-device='tablet'][data-layout='portrait'] .verse-card p {
+  font-size: 17px;
+}
+}
+html[data-device='tablet'] .hud-mini {
+  font-size: 14px;
+}
+html[data-device='tablet'] .goal-toast {
+  font-size: 14px;
+}
+html[data-device='tablet'] .game-page {
+  font-size: 14px;
+}
+html[data-device='tablet'] .game-page h3 {
+  font-size: 15px;
+}
+html[data-device='tablet'] .game-objective {
+  font-size: 16px;
+}
+html[data-device='tablet'] .layout-label {
+  font-size: 15px;
+}
+html[data-device='tablet'] .layout-pick {
+  font-size: 15px;
+}
+html[data-device='tablet'] .layout-pick small {
+  font-size: 13px;
+}
+html[data-device='tablet'] .role-random-mark {
+  font-size: 34px;
+}
+html[data-device='tablet'] .role-picker.compact .role-random-mark {
+  font-size: 20px;
+}
+html[data-device='tablet'][data-layout='portrait'] .goal-toast {
+  font-size: 15px;
+}
+html[data-device='tablet'] .arena .goal-toast,
+html[data-device='tablet'][data-layout] .arena .goal-toast {
+  font-size: 15px;
+}
+html[data-device='tablet'] .title-diff {
+  font-size: 16px;
+}
+html[data-device='tablet'] .stage-start-title {
+  font-size: 16px;
+}
+html[data-device='tablet'] .stage-start-title i {
+  font-size: 15px;
+}
+html[data-device='tablet'] .stage-start small {
+  font-size: 14.5px;
+}
+html[data-device='tablet'] .stage-start .stage-start-hint {
+  font-size: 13.5px;
+}
+html[data-device='tablet'] .howto-toast {
+  font-size: 14px;
+}
+html[data-device='tablet'] .howto-toast b {
+  font-size: 14px;
+}
+html[data-device='tablet'] .game-howto {
+  font-size: 14px;
+}
+html[data-device='tablet'] .game-howto b {
+  font-size: 14px;
+}
+html[data-device='tablet'][data-lang='en'] .act,
+html[data-device='tablet'][data-lang='ko'] .act,
+html[data-device='tablet'][data-lang='ja'] .act {
+  font-size: 0.8em;
+}
+html[data-device='tablet'] .records-filter button {
+  font-size: 15px;
+}
+html[data-device='tablet'] .records-total {
+  font-size: 14px;
+}
+html[data-device='tablet'] .records-stage h3 {
+  font-size: 16px;
+}
+html[data-device='tablet'] .records-stage h3 small {
+  font-size: 14px;
+}
+html[data-device='tablet'] .records-row {
+  font-size: 15px;
+}
+html[data-device='tablet'] .records-row-head time {
+  font-size: 14px;
+}
+html[data-device='tablet'] .records-outcome,
+html[data-device='tablet'] .records-diff {
+  font-size: 13px;
+}
+html[data-device='tablet'] .records-clear {
+  font-size: 15px;
+}
+html[data-device='tablet'][data-layout='portrait'] .title-card h1 {
+  font-size: clamp(30px, 5.2vh, 48px);
+}
+html[data-device='tablet'][data-layout='portrait'] .title-tag {
+  font-size: clamp(13px, 1.9vh, 17px);
+}

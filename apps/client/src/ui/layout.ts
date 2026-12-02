@@ -4,6 +4,7 @@
 //   data-layout="portrait" | "landscape"
 //   data-rotate="1"  手機、平板被橫著拿：蓋上「請轉成直向」的提示
 //   data-frame="letterbox"  電腦的視窗被拉成直的：遊戲維持橫的畫框，上下留白
+//   data-device="phone" | "tablet" | "desktop"  平板（短邊 600 以上的觸控裝置）的小字會放大（tablet.css）
 // 地圖大小不變；直向時鏡頭以畫面的短邊（寬）決定放大倍數，看得到的是一個直的範圍。
 
 export type Layout = 'portrait' | 'landscape';
@@ -25,6 +26,7 @@ function apply() {
   const h = window.innerHeight;
   html.dataset.layout = touch ? 'portrait' : 'landscape';
   html.dataset.rotate = touch && w > h ? '1' : '0';
+  html.dataset.device = !touch ? 'desktop' : Math.min(screen.width, screen.height) >= 600 ? 'tablet' : 'phone';
   const letterbox = !touch && w / h < MIN_DESKTOP_ASPECT;
   html.dataset.frame = letterbox ? 'letterbox' : 'full';
   html.style.setProperty('--frame-h', letterbox ? `${Math.round(w / DESKTOP_FRAME_ASPECT)}px` : '100%');
