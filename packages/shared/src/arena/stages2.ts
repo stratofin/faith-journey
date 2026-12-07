@@ -413,3 +413,59 @@ export const stageStorm: StageDef = {
     note: '耶穌對他們說：為甚麼膽怯？你們還沒有信心麼？（馬可福音 4:40）',
   },
 };
+
+// ───────── 教學：第一次出發前的一張小地圖 ─────────
+// 不在關卡選單裡；畫面上的教學卡（client 的 TutorialCoach）一步一步帶玩家做。
+// 三個目標：走到圈圈 → 把從一個人身上湧出來的小黑黑照散（順便學光點、升級、大絕招）→ 跟著箭頭走到最後。
+
+const HELPED = { id: 'tutorial-weary', look: 'weary', name: '被困住的大哥', x: 1650, y: 700 };
+
+export const stageTutorial: StageDef = {
+  id: 'tutorial',
+  title: '教學：第一次出發',
+  tutorial: true,
+  mood: { night: 0.12, rain: false },
+  width: 2800,
+  height: 1400,
+  start: { x: 320, y: 700 },
+  obstacles: [
+    { kind: 'tree', x: 600, y: 430, w: 46, h: 40 },
+    { kind: 'rock', x: 760, y: 980, w: 70, h: 50 },
+    { kind: 'tree', x: 1250, y: 1050, w: 46, h: 40 },
+    { kind: 'cypress', x: 1400, y: 360, w: 40, h: 40 },
+    { kind: 'rock', x: 2050, y: 420, w: 80, h: 56 },
+    { kind: 'tree', x: 2150, y: 1060, w: 46, h: 40 },
+    { kind: 'palm', x: 2650, y: 400, w: 40, h: 40 },
+  ],
+  traps: [],
+  pickups: [],
+  objectives: [
+    {
+      kind: 'reach',
+      jesus: { source: 'scripture', reference: '馬太福音 5:15', text: '人點燈，不放在斗底下，是放在燈臺上，就照亮一家的人。' },
+      text: '走到發光的圈圈',
+      zone: { x: 1000, y: 700, r: 90 },
+    },
+    {
+      kind: 'purge',
+      jesus: { source: 'scripture', reference: '約翰福音 8:12', text: '我是世界的光。跟從我的，就不在黑暗裏走，必要得着生命的光。' },
+      text: '把從他身上湧出來的小黑黑照散，幫他脫困',
+      npc: HELPED,
+      count: 16,
+      healed: 'weary',
+      spawn: { kinds: ['loneliness', 'anxiety', 'loneliness'], every: 1.4, max: 6 },
+    },
+    {
+      kind: 'reach',
+      jesus: { source: 'scripture', reference: '路加福音 19:10', text: '人子來，為要尋找、拯救失喪的人。' },
+      text: '跟著箭頭，走到最後的圈圈',
+      zone: { x: 2480, y: 700, r: 110 },
+      spawn: { kinds: ['anxiety', 'loneliness'], every: 2.2, max: 4 },
+    },
+  ],
+  ending: {
+    title: '教學完成',
+    verse: { source: 'scripture', reference: '約翰福音 8:12', text: '我是世界的光。跟從我的，就不在黑暗裏走，必要得着生命的光。' },
+    note: '你已經學會怎麼玩了。接下來每一關的玩法都不一樣，第一次遇到時畫面上會再說明。（遊戲創作內容）',
+  },
+};
