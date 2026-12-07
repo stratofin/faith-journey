@@ -3372,3 +3372,68 @@ html[data-layout='portrait'] .title-card .title-difficulty {
   html[data-layout='portrait'] .title-note-long { display: none; }
   html[data-layout='portrait'] .title-note-short { display: inline; }
 }
+
+/* ───────── 互動教學 ───────── */
+.tutorial-coach {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--safe-t, 0px) + 96px);
+  transform: translateX(-50%);
+  z-index: 30;
+  width: min(92vw, 520px);
+  padding: 10px 14px 12px;
+  background: #fff4df;
+  border: 3px solid var(--outline);
+  border-radius: 16px;
+  box-shadow: 0 4px 0 var(--outline);
+  pointer-events: auto;
+}
+.tutorial-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #a0522d;
+}
+.tutorial-skip {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 2px solid var(--outline);
+  border-radius: 999px;
+  background: #fff8ea;
+  font: inherit;
+  font-size: 13px;
+  color: #3f3029;
+  cursor: pointer;
+}
+.tutorial-text {
+  margin: 6px 0 0;
+  font-size: 16px;
+  line-height: 1.5;
+  animation: tutorial-in 0.35s ease-out;
+}
+@keyframes tutorial-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.tutorial-cheer {
+  position: absolute;
+  right: 14px;
+  bottom: -16px;
+  padding: 2px 10px;
+  border: 2px solid var(--outline);
+  border-radius: 999px;
+  background: #d9ecc4;
+  font-size: 13px;
+  font-weight: 700;
+}
+html[data-layout='portrait'] .tutorial-coach {
+  top: calc(var(--safe-t, 0px) + 150px);
+}
+.title-learn {
+  display: block;
+  margin: 6px auto 0;
+}
+.tutorial-done p { line-height: 1.6; }

@@ -229,6 +229,8 @@ export interface StageDef {
    * 每完成一個目標，夜色淡一些；走完時破曉。
    */
   mood?: { night: number; rain: boolean };
+  /** 教學關：黑影最多就是 spawn.max 隻，不隨時間、人數變多（第一次玩的人不會被淹沒） */
+  tutorial?: boolean;
 }
 
 // ───────── 快照：模擬每一步之後的完整畫面狀態 ─────────

@@ -505,6 +505,8 @@ export class ArenaSim {
   /** 這一關的經文：每個目標的「耶穌怎麼做」（同一處經文只算一次） */
   readonly verses: SourcedText[];
   private objectiveIndex = 0;
+  /** 教學用：第 gate 個目標（含）之後先不完成，等畫面上的教學卡教完再放行；null 表示不擋 */
+  private gate: number | null = null;
   private holdProgress = 0;
   private spawnT = 0;
   private rockT = new Map<string, number>();
@@ -719,7 +721,12 @@ export class ArenaSim {
     this.shadows.push({ id: this.nextId++, kind, x, y, hp: SHADOWS[kind].hp, hitT: 0, shotCd: 1, stunT: 0, silenceT: 0 });
   }
 
-  /** 直接設定晨光的集氣量（給測試用） */
+  /** 教學：第 index 個目標（含）之後先不完成；null 放行（教學卡教完一步才放行下一個目標） */
+  setGate(index: number | null) {
+    this.gate = index;
+  }
+
+  /** 直接設定晨光的集氣量（給測試與教學用） */
   setCharge(id: string, charge: number) {
     const p = this.players.get(id);
     if (p) p.charge = clamp(charge, 0, 100);
@@ -1385,6 +1392,7 @@ export class ArenaSim {
 
   /** 這一刻全場最多可以有幾隻黑影 */
   private shadowCap(spawn: { max: number }): number {
+    if (this.stage.tutorial) return spawn.max;
     const scale = 1 + 0.95 * (this.players.size - 1);
     // 特別關卡的路很窄（兩旁擠滿了人），黑影少一點，不然根本躲不開
     const lane = this.stage.escort?.throng ? 0.7 : 1;
@@ -1996,7 +2004,13 @@ export class ArenaSim {
     }
   }
 
+  /** 教學：目標停在這一個，先不往下走 */
+  private held() {
+    return this.gate !== null && this.objectiveIndex >= this.gate;
+  }
+
   private advanceObjective() {
+    if (this.held()) return;
     const done = this.objective;
     // 完成一個目標：這裡成為新的安全點，大家恢復一點體力
     if (done) {
@@ -2082,7 +2096,7 @@ export class ArenaSim {
       const n = this.npcs.find((x) => x.id === o.npc.id);
       const need = this.purgeTarget(o);
       if (n) n.progress = Math.min(1, this.purged / need);
-      if (this.purged >= need) {
+      if (this.purged >= need && !this.held()) {
         if (n) {
           n.state = 'rescued';
           n.look = o.healed;

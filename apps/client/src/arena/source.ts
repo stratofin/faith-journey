@@ -177,7 +177,11 @@ export class LocalArenaSource implements ArenaSource {
     this.sim.pickUpgrade(this.myId, offerId, choice);
     this.view = this.sim.snapshot();
   };
-  setPaused = (paused: boolean) => {
+  /** 教學：先擋住第 index 個目標以後的目標（null 放行） */
+  setGate = (index: number | null) => this.sim.setGate(index);
+  /** 教學：讓大絕招馬上集滿（教到「!」那一步時） */
+  fillCharge = () => this.sim.setCharge(this.myId, 100);
+    setPaused = (paused: boolean) => {
     this.paused = paused;
   };
   stop = () => this.offMode();

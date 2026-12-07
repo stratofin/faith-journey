@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { audio } from './audio/engine';
 import type { Difficulty, RoleId } from '@faith/shared';
-import { ArenaView } from './arena/ArenaView';
+import { ArenaView, type TutorialFlow } from './arena/ArenaView';
+import { markTutorial, tutorialSeen } from './arena/TutorialCoach';
+import { readRole } from './arena/roleChoice';
+import { STAGES } from '@faith/shared';
 import { LocalArenaSource, arena } from './arena/source';
 import { GameView } from './ui/GameView';
 import { LobbyScreen, readNick } from './ui/LobbyScreen';
@@ -39,9 +42,23 @@ export function App() {
     setScreen(next);
   };
 
-  // 單人：先選難度（標題），再選角色，然後出發
+  // 互動教學：第一次點關卡出發時先玩一次（可以跳過）；標題畫面的「教學」也能再玩一次
+  const [tutorial, setTutorial] = useState<TutorialFlow | null>(null);
+  const startTutorial = (thenStage: string | null) => {
+    const finish = (how: 'done' | 'skipped') => () => {
+      markTutorial(how);
+      setTutorial(null);
+      setScreen(thenStage ? 'role' : 'title');
+    };
+    arena.current = new LocalArenaSource(readNick() || t('旅人'), 'easy', readRole(), 'tutorial');
+    setTutorial({ nextTitle: thenStage ? (STAGES[thenStage]?.title ?? null) : null, onSkip: finish('skipped'), onDone: finish('done') });
+    enter('arena');
+  };
+
+  // 單人：先選難度（標題），再選角色，然後出發。這台裝置第一次出發：先玩教學
   const pickRole = (d: Difficulty) => {
     setDifficulty(d);
+    if (!tutorialSeen()) return startTutorial(readStage());
     setScreen('role');
   };
   const solo = (role: RoleId) => {
@@ -61,10 +78,10 @@ export function App() {
   return (
     <>
       {screen === 'title' && (
-        <TitleScreen stageId={stageId} onStage={setStageId} onSolo={pickRole} onLobby={() => enter('lobby')} onTutorial={() => enter('tutorial')} onRecords={() => setScreen('records')} />
+        <TitleScreen stageId={stageId} onStage={setStageId} onSolo={pickRole} onLobby={() => enter('lobby')} onTutorial={() => enter('tutorial')} onRecords={() => setScreen('records')} onLearn={() => startTutorial(null)} />
       )}
       {screen === 'role' && <RoleScreen difficulty={difficulty} stageId={stageId} onStart={solo} onBack={toTitle} />}
-      {screen === 'arena' && <ArenaView onExit={toTitle} onRetry={retry} />}
+      {screen === 'arena' && <ArenaView onExit={() => { setTutorial(null); toTitle(); }} onRetry={retry} tutorial={tutorial ?? undefined} />}
       {screen === 'lobby' && <LobbyScreen stageId={stageId} onStage={setStageId} onJoined={() => enter('arena')} onBack={toTitle} />}
       {screen === 'tutorial' && <GameView onExit={toTitle} />}
       {screen === 'records' && <RecordsScreen onBack={toTitle} />}

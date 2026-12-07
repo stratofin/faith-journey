@@ -34,6 +34,7 @@ import { ShareCard } from './ShareCard';
 import { useControlMode } from '../game/input/controlMode';
 import { t, tv } from '../i18n';
 import { saveRecord } from '../records/records';
+import { TutorialCoach } from './TutorialCoach';
 import { isTouchDevice, useTouchLayout } from '../game/input/touchLayout';
 import { TouchLayer } from '../ui/TouchLayer';
 
@@ -182,7 +183,15 @@ const fmtTime = (sec: number) => t('{m} 分 {s} 秒', { m: Math.floor(sec / 60),
 const fmtClock = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 
 /** 生存關卡的畫面。單人、連線、投影旁觀共用。 */
-export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: () => void }) {
+/** 教學關：跳過、做完之後去哪裡（App 決定） */
+export interface TutorialFlow {
+  /** 做完或跳過之後要出發的關卡名稱；null 表示從標題畫面進來的（之後回標題） */
+  nextTitle: string | null;
+  onSkip: () => void;
+  onDone: () => void;
+}
+
+export function ArenaView({ onExit, onRetry, tutorial }: { onExit: () => void; onRetry?: () => void; tutorial?: TutorialFlow }) {
   const src = arena.current!;
   const spectator = src.role === 'spectator';
   const host = useRef<HTMLDivElement>(null);
@@ -254,7 +263,7 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
       src.onSettlement((s) => {
         setSettlement(s);
         // 成績紀錄：自己這一趟存在這台裝置（投影旁觀不記）
-        if (src.role !== 'spectator') saveRecord(s, src.myId, src.online);
+        if (src.role !== 'spectator' && src.stage.id !== 'tutorial') saveRecord(s, src.myId, src.online);
       }),
       // 自己受傷：畫面四周泛起一圈暗紅的光，很快淡掉（取代畫面晃動）
       src.onEvents((events) => {
@@ -301,6 +310,12 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
     arena.current = null;
     src.stop();
     onExit();
+  };
+  /** 教學：跳過或做完，先停掉這一局再交給 App */
+  const leaveTutorial = (go: () => void) => () => {
+    arena.current = null;
+    src.stop();
+    go();
   };
 
   const copyCode = async () => {
@@ -432,13 +447,16 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
               : t('拉比J停下來了：到他身邊搬開石頭、照散小黑黑，重擔清到 {n} 以下就會繼續走', { n: hud.escort.resumeAt })}
           </div>
         )}
-        {playing && howTo && !controlsOpen && (
+        {playing && tutorial && !controlsOpen && (
+          <TutorialCoach src={src} hud={hud} mode={mode} touch={touch} burstTap={layout.burst === 'tap'} burstKey={keyLabel(bindings.burst)} onSkip={leaveTutorial(tutorial.onSkip)} />
+        )}
+        {playing && !tutorial && howTo && !controlsOpen && (
           <div key={howTo.key} className="toast howto-toast" data-testid="howto-toast" role="status">
             <b>{t('怎麼玩')}</b>
             {t(howTo.text)}
           </div>
         )}
-        {playing && newGoal && !controlsOpen && (
+        {playing && !tutorial && newGoal && !controlsOpen && (
           <div key={newGoal.key} className="toast goal-toast" data-testid="goal-toast" onPointerDown={() => setNewGoal(null)}>
             {t(newGoal.text)}
           </div>
@@ -599,7 +617,21 @@ export function ArenaView({ onExit, onRetry }: { onExit: () => void; onRetry?: (
           </div>
         )}
 
-        {status === 'connected' && settlement && (
+        {status === 'connected' && settlement && tutorial && (
+          <div className="panel-backdrop">
+            <div className="panel tutorial-done" data-testid="tutorial-done">
+              <h2>{t('教學完成！')}</h2>
+              <p>{t('你已經會移動、照散小黑黑、撿光點升級、放大絕招，也會跟著箭頭找目標了。')}</p>
+              <p className="panel-note">{t('每一關的任務都不一樣：第一次遇到新玩法時，畫面上會再說明；忘記的話，按右上角的 ⚙ 就看得到。')}</p>
+              <div className="panel-actions">
+                <button className="btn-primary" data-action="tutorial-go" onClick={leaveTutorial(tutorial.onDone)}>
+                  {tutorial.nextTitle ? t('出發：{stage}', { stage: t(tutorial.nextTitle) }) : t('回到標題')}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+        {status === 'connected' && settlement && !tutorial && (
           <div className="panel-backdrop">
             <div className="panel" data-testid="settlement" data-outcome={settlement.outcome ?? ''}>
               {settlement.outcome === 'failed' ? (

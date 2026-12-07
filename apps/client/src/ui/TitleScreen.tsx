@@ -19,6 +19,7 @@ export function TitleScreen({
   onLobby,
   onTutorial,
   onRecords,
+  onLearn,
 }: {
   stageId: string;
   onStage: (id: string) => void;
@@ -26,6 +27,7 @@ export function TitleScreen({
   onLobby: () => void;
   onTutorial: () => void;
   onRecords: () => void;
+  onLearn: () => void;
 }) {
   // 出發之前就可以先看畫面說明、設定電腦的按鍵
   const [controlsOpen, setControlsOpen] = useState(false);
@@ -84,6 +86,9 @@ export function TitleScreen({
             {t('⚙ 操作說明與設定')}
           </button>
         </div>
+        <button className="btn-link title-learn" data-action="learn" onClick={onLearn}>
+          {t('🎓 再玩一次教學')}
+        </button>
         {SOLO_ONLY ? (
           <p className="title-note" data-testid="test-build">
             <span className="title-note-long">

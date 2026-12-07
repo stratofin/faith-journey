@@ -1,7 +1,7 @@
 // 關卡資料。關卡是「資料」：新增一關就是新增一份 StageDef，模擬與畫面都不用改。
 
 import type { StageDef } from './types';
-import { stageGerasa, stageLoaves, stageProdigal, stageStorm } from './stages2';
+import { stageGerasa, stageLoaves, stageProdigal, stageStorm, stageTutorial } from './stages2';
 
 /**
  * 第一章：被雨水阻隔的村莊（點陣 Survivors 版，約 15 分鐘）。
@@ -399,6 +399,8 @@ export const STAGES: Record<string, StageDef> = {
   [stageLoaves.id]: stageLoaves,
   [stageProdigal.id]: stageProdigal,
   [stageGolgotha.id]: stageGolgotha,
+  // 教學：不在關卡選單（STAGE_ORDER）裡
+  [stageTutorial.id]: stageTutorial,
 };
 
 /** 關卡選單的順序 */
