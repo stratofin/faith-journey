@@ -37,6 +37,7 @@ save('pig', [W.pig(k) for k in range(4)])
 save('tile-deck', [W.deck()])
 save('boat-hull', [B.hull()])
 save('boat-mast', [B.mast(False), B.mast(True)])
+save('stairs', [W.stairs()])
 save('stick-a', [chars.stick(False)])
 save('stick-b', [chars.stick(True)])
 # 黑影

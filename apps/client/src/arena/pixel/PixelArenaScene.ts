@@ -150,6 +150,8 @@ export class PixelArenaScene extends Phaser.Scene {
   /** 第二章：桅桿與帆（船晃起來會傾斜；只是畫面，不晃鏡頭） */
   private mastG: Phaser.GameObjects.Graphics | null = null;
   private mast: Phaser.GameObjects.Image | null = null;
+  /** 無限巴別：往上一層的階梯（撐過時間才出現） */
+  private stairs: Phaser.GameObjects.Image | null = null;
   /** 睡著的人（船尾的耶穌）：走完時起來 */
   private sleepers: { sp: Phaser.GameObjects.Sprite; name: Phaser.GameObjects.Text; label: string; look: string; awake: boolean }[] = [];
   /** 山坡上的豬群（馬可福音 5:11-13）：只是畫面 */
@@ -203,6 +205,7 @@ export class PixelArenaScene extends Phaser.Scene {
     this.pigs = [];
     this.mastG = null;
     this.mast = null;
+    this.stairs = null;
     this.sleepers = [];
     const herd = this.stage.herd;
     if (herd) {
@@ -332,6 +335,9 @@ export class PixelArenaScene extends Phaser.Scene {
       this.mast = this.add.image(d.x + BOAT_ART.mastX * TEXEL, d.y + d.h / 2, 'boat-mast', 0).setOrigin(0.5, 1).setScale(TEXEL).setDepth(d.y + d.h / 2);
       this.mastG = this.add.graphics().setDepth(d.y + d.h / 2);
     }
+    // 無限巴別：往上一層的階梯（撐過時間才出現）
+    const up = this.stage.endless ? this.stage.objectives[1] : undefined;
+    if (up?.kind === 'reach') this.stairs = this.put('stairs', up.zone.x, up.zone.y + 30).setVisible(false);
     // 地圖邊界：一圈深一點的邊，讓人知道走不出去
     this.add.graphics().setDepth(2).lineStyle(8, OUTLINE, 0.25).strokeRect(0, 0, this.stage.width, this.stage.height);
   }
@@ -532,6 +538,11 @@ export class PixelArenaScene extends Phaser.Scene {
           }
         : null,
     );
+    // 無限巴別：爬上一層，地圖換了，整個畫面依新的地圖重建
+    if (this.src.stage !== this.stage) {
+      this.scene.restart();
+      return;
+    }
     const snap = this.src.snapshot();
     if (!snap) return;
     this.sounds.frame(snap);
@@ -1051,6 +1062,8 @@ export class PixelArenaScene extends Phaser.Scene {
       this.fx.fillStyle(PALETTE.apricot, e.stones > 0 ? 0.14 : 0.05).fillCircle(e.x, e.y, ESCORT.liftRange);
     }
     this.drawBoat(snap, now);
+    // 無限巴別：撐過時間，階梯才出現
+    this.stairs?.setVisible(snap.objective.index >= 1);
     if (this.beacon) {
       const holdIndex = this.stage.objectives.findIndex((x) => x.kind === 'hold');
       const lit = snap.objective.index > holdIndex || (snap.objective.index === holdIndex && snap.objective.progress > 0.02);

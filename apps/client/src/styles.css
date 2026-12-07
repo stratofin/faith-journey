@@ -3437,3 +3437,52 @@ html[data-layout='portrait'] .tutorial-coach {
   margin: 6px auto 0;
 }
 .tutorial-done p { line-height: 1.6; }
+
+/* ───────── 無限巴別 ───────── */
+.stage-start.babel {
+  border-color: #5f4b8b;
+  box-shadow: 0 3px 0 #5f4b8b;
+  background: linear-gradient(#efe6fb, #fff8ea);
+}
+.babel-hud {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 3px;
+  padding: 2px 8px;
+  border: 2px solid var(--outline);
+  border-radius: 999px;
+  background: #efe6fb;
+  font-size: 13px;
+  width: fit-content;
+}
+.babel-hud b { font-size: 14px; }
+.babel-hud .babel-up {
+  color: #7a3f9a;
+  font-weight: 700;
+  animation: babel-blink 1s steps(2) infinite;
+}
+@keyframes babel-blink { 50% { opacity: 0.45; } }
+.floor-toast {
+  top: 32%;
+  padding: 10px 22px;
+  font-size: 26px;
+  font-weight: 800;
+  text-align: center;
+  background: #efe6fb;
+  animation: goal-in 3.2s steps(6) forwards;
+}
+.floor-toast small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+}
+.babel-result {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  font-size: 16px;
+}
+.babel-best { color: #7a3f9a; }
+.records-outcome.babel { background: #efe6fb; }

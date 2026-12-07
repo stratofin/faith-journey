@@ -33,7 +33,7 @@ import { LevelUpCard, LoadoutRow } from './LevelUpCard';
 import { ShareCard } from './ShareCard';
 import { useControlMode } from '../game/input/controlMode';
 import { t, tv } from '../i18n';
-import { saveRecord } from '../records/records';
+import { readRecords, saveRecord } from '../records/records';
 import { TutorialCoach } from './TutorialCoach';
 import { isTouchDevice, useTouchLayout } from '../game/input/touchLayout';
 import { TouchLayer } from '../ui/TouchLayer';
@@ -78,6 +78,8 @@ interface Hud {
   sway: number;
   /** 困難：還有幾次全隊倒下的機會 */
   fallsLeft: number | null;
+  /** 無限巴別：第幾層 */
+  floor: number | null;
   /** 特別關卡：耶穌經過有經文依據的人物時，在畫面上方顯示經文 */
   caption: SourcedText | null;
 }
@@ -147,6 +149,7 @@ function toHud(s: ArenaSnapshot, myId: string, stage: StageDef): Hud {
     // 豬群衝下山坡時（馬可福音 5:13），經文用文字顯示在畫面下方
     sway: Math.round(s.sway * 10) / 10,
     fallsLeft: s.fallsLeft,
+    floor: s.floor ?? null,
     caption: s.escort ? captionAt(stage, s.escort.x) : stage.herd && s.objective.index === stage.herd.runAt ? stage.herd.verse : null,
   };
 }
@@ -156,6 +159,7 @@ const ISAIAH_53_5: SourcedText = { source: 'scripture', reference: '以賽亞書
 
 /** 新玩法第一次出現時的說明（每台裝置只出現一次；完整說明在 ⚙ 第一頁） */
 const HOW_TO: Record<string, string> = {
+  survive: t('撐下去：小黑黑會越來越多。時間到了，地圖上會出現往上的階梯，跟著箭頭走上去就到下一層，每一層都是新的地圖。倒下一次就結束。'),
   steady: t('小黑黑會從海裡爬上船。船上太多，船就會一直搖晃、把人推來推去。在甲板上來回跑，把它們照散，讓船穩下來。'),
   purge: t('小黑黑會從他身上一直湧出來。站在他身邊把它們照散，數量夠了就完成。小黑黑不是他，是困住他的東西。'),
   deliver: t('走進拉比J身邊的光圈拿餅和魚（最多 4 份），走到坐著的人旁邊就會分出去。被黑影碰到會掉一份。'),
@@ -199,6 +203,15 @@ export function ArenaView({ onExit, onRetry, tutorial }: { onExit: () => void; o
   const [lobby, setLobby] = useState<LobbyInfo | null>(src.lobby());
   const [status, setStatus] = useState<ConnectionStatus>('connected');
   const [settlement, setSettlement] = useState<ArenaSettlement | null>(null);
+  /** 無限巴別：剛爬上一層 */
+  const [floorUp, setFloorUp] = useState<{ key: number; floor: number } | null>(null);
+  useEffect(() => {
+    if (!floorUp) return;
+    const id = setTimeout(() => setFloorUp(null), 3200);
+    return () => clearTimeout(id);
+  }, [floorUp]);
+  /** 無限巴別：這一趟之前的最高紀錄（結算時拿來比） */
+  const [babelBest] = useState(() => bestBabel());
   const [copied, setCopied] = useState(false);
   const [signalsOpen, setSignalsOpen] = useState(false);
   const [cooling, setCooling] = useState(false);
@@ -268,6 +281,8 @@ export function ArenaView({ onExit, onRetry, tutorial }: { onExit: () => void; o
       // 自己受傷：畫面四周泛起一圈暗紅的光，很快淡掉（取代畫面晃動）
       src.onEvents((events) => {
         if (events.some((e) => e.type === 'hurt' && e.id === src.myId)) setHurtPulse((n) => n + 1);
+        const up = events.find((e) => e.type === 'floor');
+        if (up?.type === 'floor') setFloorUp({ key: Date.now(), floor: up.floor });
         for (const e of events) {
           if (e.type !== 'scripture') continue;
           if (e.id === src.myId || src.role === 'spectator') setVerse({ key: Date.now(), verse: e.verse });
@@ -353,6 +368,16 @@ export function ArenaView({ onExit, onRetry, tutorial }: { onExit: () => void; o
         {playing && (
           <div className="hud-left">
           <div className="hud-mini" data-testid="hud-mini">
+            {hud.floor !== null && (
+              <div className="babel-hud" data-testid="babel-floor">
+                <b>{t('第 {n} 層', { n: hud.floor })}</b>
+                {hud.objective.kind === 'survive' ? (
+                  <span>{t('撐住 {time}', { time: fmtClock(surviveLeft(src.stage, hud.objective.index, hud.objective.progress)) })}</span>
+                ) : (
+                  <span className="babel-up">{t('階梯出現了！')}</span>
+                )}
+              </div>
+            )}
             {hud.escort && (
               <div className="escort-hud" data-testid="escort-hud">
                 <span className={`escort-time ${hud.escort.timeLeft <= 60 ? 'low' : ''}`} data-testid="escort-time">
@@ -449,6 +474,12 @@ export function ArenaView({ onExit, onRetry, tutorial }: { onExit: () => void; o
         )}
         {playing && tutorial && !controlsOpen && (
           <TutorialCoach src={src} hud={hud} mode={mode} touch={touch} burstTap={layout.burst === 'tap'} burstKey={keyLabel(bindings.burst)} onSkip={leaveTutorial(tutorial.onSkip)} />
+        )}
+        {playing && floorUp && (
+          <div key={floorUp.key} className="toast floor-toast" data-testid="floor-toast">
+            {t('第 {n} 層', { n: floorUp.floor })}
+            <small>{t('新的地圖，小黑黑更多了')}</small>
+          </div>
         )}
         {playing && !tutorial && howTo && !controlsOpen && (
           <div key={howTo.key} className="toast howto-toast" data-testid="howto-toast" role="status">
@@ -634,7 +665,9 @@ export function ArenaView({ onExit, onRetry, tutorial }: { onExit: () => void; o
         {status === 'connected' && settlement && !tutorial && (
           <div className="panel-backdrop">
             <div className="panel" data-testid="settlement" data-outcome={settlement.outcome ?? ''}>
-              {settlement.outcome === 'failed' ? (
+              {src.stage.endless ? (
+                <BabelEnding settlement={settlement} best={babelBest} stage={src.stage} />
+              ) : settlement.outcome === 'failed' ? (
                 <>
                   <h2 data-testid="ending-title">{t('這一趟沒能走完')}</h2>
                   <p className="panel-note">{t('困難模式全隊倒下了 {n} 次。休息一下，再出發一次吧。（遊戲創作內容）', { n: settlement.stats.falls })}</p>
@@ -718,7 +751,7 @@ export function ArenaView({ onExit, onRetry, tutorial }: { onExit: () => void; o
                 </p>
               )}
               <p className="panel-note">
-                {settlement.outcome === 'failed' ? t('這一趟沒走完，經驗少一些；扶起的隊友、陪過的人仍然算數。') : src.stage.escort ? t('經驗來自一路的陪伴：替他擋下的石頭、清掉的重擔、扶起的隊友。') : t('經驗來自走完這一趟、把人帶回來、扶起同伴，不來自驅散了多少黑影。')}{t('這一趟一起長出來的，下一趟重新開始。')}
+                {src.stage.endless ? t('經驗來自撐過的時間與扶起的同伴，不來自驅散了多少黑影。') : settlement.outcome === 'failed' ? t('這一趟沒走完，經驗少一些；扶起的隊友、陪過的人仍然算數。') : src.stage.escort ? t('經驗來自一路的陪伴：替他擋下的石頭、清掉的重擔、扶起的隊友。') : t('經驗來自走完這一趟、把人帶回來、扶起同伴，不來自驅散了多少黑影。')}{t('這一趟一起長出來的，下一趟重新開始。')}
                 {!spectator &&
                   (settlement.totalXp === null
                     ? t('單人離線遊玩，個人成長目前不會被保存。')
@@ -735,7 +768,7 @@ export function ArenaView({ onExit, onRetry, tutorial }: { onExit: () => void; o
                       onRetry();
                     }}
                   >
-                    {settlement.outcome === 'failed' ? t('再試一次') : t('再陪他走一次')}
+                    {src.stage.endless ? t('再爬一次') : settlement.outcome === 'failed' ? t('再試一次') : t('再陪他走一次')}
                   </button>
                 )}
                 {!spectator && settlement.players && (
@@ -891,5 +924,44 @@ function GamePage({ hud, stage, online, roomCode, mode, touch, burstTap }: { hud
         ))}
       </ul>
     </div>
+  );
+}
+
+/** 無限巴別：撐住的目標還剩幾秒 */
+function surviveLeft(stage: StageDef, index: number, progress: number): number {
+  const o = stage.objectives[index];
+  return o?.kind === 'survive' ? Math.max(0, Math.ceil(o.seconds * (1 - progress))) : 0;
+}
+
+/** 無限巴別：這台裝置上之前的最高紀錄（層數高的贏；同層撐得久的贏） */
+function bestBabel(): { floor: number; seconds: number } | null {
+  let best: { floor: number; seconds: number } | null = null;
+  for (const r of readRecords()) {
+    if (r.stageId !== 'babel' || !r.floor) continue;
+    if (!best || r.floor > best.floor || (r.floor === best.floor && r.seconds > best.seconds)) best = { floor: r.floor, seconds: r.seconds };
+  }
+  return best;
+}
+
+/** 無限巴別的結算：爬到第幾層、撐了多久，和自己之前比（不和別人比） */
+function BabelEnding({ settlement, best, stage }: { settlement: ArenaSettlement; best: { floor: number; seconds: number } | null; stage: StageDef }) {
+  const floor = settlement.floor ?? 1;
+  const sec = settlement.stats.seconds;
+  const better = !best || floor > best.floor || (floor === best.floor && sec > best.seconds);
+  const verse = stage.ending ? tv(stage.ending.verse) : null;
+  return (
+    <>
+      <h2 data-testid="ending-title">{t('爬到第 {n} 層', { n: floor })}</h2>
+      <p className="babel-result" data-testid="babel-result">
+        {t('撐了 {time}', { time: fmtTime(sec) })}
+        {better ? <b className="babel-best">{t('🎉 你自己的新紀錄！')}</b> : <span>{t('你的最高紀錄：第 {n} 層・{time}', { n: best!.floor, time: fmtTime(best!.seconds) })}</span>}
+      </p>
+      {verse && (
+        <p className="ending-scripture">
+          「{verse.text}」<cite>{verse.reference}</cite>
+        </p>
+      )}
+      {stage.ending && <p className="panel-note">{t(stage.ending.note)}</p>}
+    </>
   );
 }

@@ -98,7 +98,10 @@ class Emitter<T> {
 
 /** 單人：模擬在本機跑，不需要伺服器 */
 export class LocalArenaSource implements ArenaSource {
-  readonly stage: StageDef;
+  /** 這一關（無限巴別：每爬上一層就換成新的地圖） */
+  get stage(): StageDef {
+    return this.sim.stage;
+  }
   readonly myId = 'me';
   readonly role = 'player' as const;
   readonly online = false;
@@ -113,8 +116,7 @@ export class LocalArenaSource implements ArenaSource {
   private readonly runId = `local-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
   constructor(nickname: string, difficulty: Difficulty = DEFAULT_DIFFICULTY, role: RoleId = DEFAULT_ROLE, stageId = stageVillage.id) {
-    this.stage = STAGES[stageId] ?? stageVillage;
-    this.sim = new ArenaSim(this.stage, [{ id: this.myId, name: nickname, look: 'p1', role, mode: getControlMode() }], Math.floor(Math.random() * 1e9), difficulty);
+    this.sim = new ArenaSim(STAGES[stageId] ?? stageVillage, [{ id: this.myId, name: nickname, look: 'p1', role, mode: getControlMode() }], Math.floor(Math.random() * 1e9), difficulty);
     this.view = this.sim.snapshot();
     // 設定裡切換操作模式：下一步就生效
     this.offMode = subscribeControlMode(() => this.setControlMode(getControlMode()));
@@ -156,6 +158,7 @@ export class LocalArenaSource implements ArenaSource {
         totalXp: null,
         skillPoints: null,
         level: this.sim.level,
+        floor: this.stage.endless ? this.sim.floor : undefined,
         players: this.sim.playerRuns(),
       });
     }

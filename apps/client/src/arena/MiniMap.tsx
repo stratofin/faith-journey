@@ -24,10 +24,11 @@ function pointsOf(o: ObjectiveDef, stage: StageDef): Vec[] {
   if (o.kind === 'purge') return [o.npc];
   if (o.kind === 'steady') return [stage.boat ? { x: stage.boat.deck.x + stage.boat.deck.w / 2, y: stage.boat.deck.y + stage.boat.deck.h / 2 } : stage.start];
   if (o.kind === 'gather') return [o.items[0] ?? stage.start];
+  if (o.kind === 'survive') return [stage.start];
   return [o.zone];
 }
 
-const KIND_LABEL: Record<ObjectiveDef['kind'], string> = { reach: t('抵達'), rescue: t('救人'), event: t('回應'), hold: t('守住'), escort: t('陪伴'), deliver: t('分餅'), gather: t('收拾'), purge: t('照散'), steady: t('穩住') };
+const KIND_LABEL: Record<ObjectiveDef['kind'], string> = { reach: t('抵達'), rescue: t('救人'), event: t('回應'), hold: t('守住'), escort: t('陪伴'), deliver: t('分餅'), gather: t('收拾'), purge: t('照散'), steady: t('穩住'), survive: t('撐住') };
 
 /**
  * 左上角任務下面的小地圖。半透明，像浮水印一樣疊在畫面上，不擋操作。

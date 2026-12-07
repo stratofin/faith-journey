@@ -139,7 +139,9 @@ export type ObjectiveDef =
    * 穩住船：船上的黑影超過 calmAt 個，船就會一直搖晃、把人推來推去。
    * 船不晃的時間累積到 seconds（困難 ×1.25）就完成；晃起來時會慢慢退回去。
    */
-  | ({ kind: 'steady'; seconds: number; calmAt: number } & ObjectiveText);
+  | ({ kind: 'steady'; seconds: number; calmAt: number } & ObjectiveText)
+  /** 撐下去：撐過 seconds 秒就完成（無限巴別） */
+  | ({ kind: 'survive'; seconds: number } & ObjectiveText);
 
 /** 路旁的人（只是場景，不參與規則）。說的話在耶穌經過時冒出來 */
 export interface CrowdDef extends Vec {
@@ -231,6 +233,8 @@ export interface StageDef {
   mood?: { night: number; rain: boolean };
   /** 教學關：黑影最多就是 spawn.max 隻，不隨時間、人數變多（第一次玩的人不會被淹沒） */
   tutorial?: boolean;
+  /** 無限巴別：最後一個目標完成時不結束，而是換成下一層的新地圖（babelFloor）；倒下一次就結束 */
+  endless?: boolean;
 }
 
 // ───────── 快照：模擬每一步之後的完整畫面狀態 ─────────
@@ -485,6 +489,8 @@ export interface ArenaSnapshot {
   objective: { index: number; total: number; kind: ObjectiveDef['kind'] | 'done'; text: string; jesus: SourcedText | null; progress: number; target: Vec | null };
   /** phase 為 event 時：正在等待玩家回應的信仰事件 */
   eventId: string | null;
+  /** 無限巴別：現在在第幾層（其他關卡為 null） */
+  floor?: number | null;
   players: PlayerSnap[];
   /** 這一趟的光點與等級 */
   run: RunSnap;
@@ -515,6 +521,8 @@ export interface ArenaSnapshot {
 /** 一次性的事件（音效、特效、介面提示用） */
 export type ArenaEvent =
   | { type: 'dispel'; x: number; y: number; kind: ShadowKind }
+  /** 無限巴別：爬上了第 floor 層（地圖換了） */
+  | { type: 'floor'; floor: number }
   | { type: 'hurt'; id: string }
   | { type: 'down'; id: string }
   | { type: 'revive'; id: string }

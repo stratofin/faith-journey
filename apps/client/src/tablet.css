@@ -532,3 +532,18 @@ html[data-device='tablet'] .tutorial-text {
 html[data-device='tablet'] .tutorial-cheer {
   font-size: 15px;
 }
+html[data-device='tablet'] .babel-hud {
+  font-size: 15px;
+}
+html[data-device='tablet'] .babel-hud b {
+  font-size: 14px;
+}
+html[data-device='tablet'] .floor-toast {
+  font-size: 26px;
+}
+html[data-device='tablet'] .floor-toast small {
+  font-size: 14px;
+}
+html[data-device='tablet'] .babel-result {
+  font-size: 16px;
+}

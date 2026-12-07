@@ -161,6 +161,11 @@ export const PIXEL_ART = {
     "h": 250,
     "frames": 2
   },
+  "stairs": {
+    "w": 56,
+    "h": 56,
+    "frames": 1
+  },
   "stick-a": {
     "w": 8,
     "h": 16,

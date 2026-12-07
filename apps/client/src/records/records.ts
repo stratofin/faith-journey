@@ -23,6 +23,8 @@ export interface RunRecord {
   role: string | null;
   playerCount: number;
   level: number | null;
+  /** 無限巴別：爬到第幾層 */
+  floor?: number | null;
   stats: ArenaSettlement['stats'];
   /** 自己這一趟做了什麼（看紀錄時重新產生旅人圖卡的稱號，跟著目前語言） */
   run: PlayerRunStats | null;
@@ -63,6 +65,7 @@ export function saveRecord(s: ArenaSettlement, myId: string, online: boolean): R
     role: me?.role ?? null,
     playerCount: s.playerCount,
     level: s.level ?? null,
+    floor: s.floor ?? null,
     stats: s.stats,
     run: me?.run ?? null,
     online,

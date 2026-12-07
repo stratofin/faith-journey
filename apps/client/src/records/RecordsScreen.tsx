@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { DIFFICULTY, ROLES, STAGES, STAGE_ORDER, isRoleId, travelerCard, type Difficulty } from '@faith/shared';
+import { BABEL_ID, DIFFICULTY, ROLES, STAGES, STAGE_ORDER, isRoleId, travelerCard, type Difficulty } from '@faith/shared';
 import { getLang, t } from '../i18n';
 import { clearRecords, finished, readRecords, type RunRecord } from './records';
 
@@ -71,7 +71,7 @@ export function RecordsScreen({ onBack }: { onBack: () => void }) {
                     {t('一共走了')} <b>{fmtTime(total.seconds)}</b>
                   </span>
                 </div>
-                {STAGE_ORDER.filter((id) => shown.some((r) => r.stageId === id)).map((id) => (
+                {[...STAGE_ORDER, BABEL_ID].filter((id) => shown.some((r) => r.stageId === id)).map((id) => (
                   <StageRecords key={id} stageId={id} runs={shown.filter((r) => r.stageId === id).reverse()} />
                 ))}
               </>
@@ -117,12 +117,14 @@ function StageRecords({ stageId, runs }: { stageId: string; runs: RunRecord[] })
   const stage = STAGES[stageId];
   if (!stage) return null;
   const done = runs.filter(finished).length;
+  // 無限巴別沒有「走完」：改成顯示自己爬過最高的一層
+  const top = stageId === BABEL_ID ? Math.max(...runs.map((r) => r.floor ?? 1)) : 0;
   const list = more ? runs : runs.slice(0, PAGE);
   return (
     <section className="records-stage" data-stage={stageId}>
       <h3>
         {t(stage.title)}
-        <small>{t('走過 {a} 趟・走完 {b} 趟', { a: runs.length, b: done })}</small>
+        <small>{stageId === BABEL_ID ? t('爬過 {a} 次・最高第 {b} 層', { a: runs.length, b: top }) : t('走過 {a} 趟・走完 {b} 趟', { a: runs.length, b: done })}</small>
       </h3>
       <ul>
         {list.map((r) => (
@@ -145,7 +147,7 @@ function RecordRow({ r }: { r: RunRecord }) {
   return (
     <li className={`records-row ${finished(r) ? 'done' : 'missed'}`}>
       <div className="records-row-head">
-        <span className={`records-outcome ${r.outcome}`}>{outcomeLabel(r)}</span>
+        <span className={`records-outcome ${r.stageId === BABEL_ID ? 'babel' : r.outcome}`}>{outcomeLabel(r)}</span>
         <span className={`records-diff ${r.difficulty}`}>{t(DIFFICULTY[r.difficulty].label)}</span>
         <b>{fmtTime(r.seconds)}</b>
         <time dateTime={new Date(r.at).toISOString()}>{fmtDate(r.at)}</time>
@@ -161,6 +163,7 @@ function RecordRow({ r }: { r: RunRecord }) {
 }
 
 function outcomeLabel(r: RunRecord) {
+  if (r.stageId === BABEL_ID) return t('第 {n} 層', { n: r.floor ?? 1 });
   switch (r.outcome) {
     case 'arrived':
       return t('走到了');

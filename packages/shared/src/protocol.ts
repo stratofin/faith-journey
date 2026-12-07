@@ -115,6 +115,8 @@ export interface ArenaSettlement {
   skillPoints: number | null;
   /** 這一趟升到第幾級（光點，只存在當局） */
   level?: number;
+  /** 無限巴別：爬到第幾層 */
+  floor?: number;
   /** 每個人這一趟做了什麼：產生旅人圖卡（不影響經驗與成長） */
   players?: { id: string; name: string; role: string | null; run: import('./arena/runStats').PlayerRunStats }[];
 }

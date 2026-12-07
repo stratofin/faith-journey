@@ -2,6 +2,7 @@
 
 import type { StageDef } from './types';
 import { stageGerasa, stageLoaves, stageProdigal, stageStorm, stageTutorial } from './stages2';
+import { stageBabel } from './babel';
 
 /**
  * 第一章：被雨水阻隔的村莊（點陣 Survivors 版，約 15 分鐘）。
@@ -399,6 +400,8 @@ export const STAGES: Record<string, StageDef> = {
   [stageLoaves.id]: stageLoaves,
   [stageProdigal.id]: stageProdigal,
   [stageGolgotha.id]: stageGolgotha,
+  // 無限巴別：不在一般關卡的順序（STAGE_ORDER）裡，標題畫面另外列出
+  [stageBabel.id]: stageBabel,
   // 教學：不在關卡選單（STAGE_ORDER）裡
   [stageTutorial.id]: stageTutorial,
 };

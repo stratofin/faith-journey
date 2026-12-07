@@ -574,3 +574,27 @@ def billow(k: int) -> Canvas:
     c.rect(18, 21 + rise, 2, 1, 'eye')
     c.outline('sh')
     return c
+
+
+def stairs() -> Canvas:
+    """無限巴別：往上一層的石階（往畫面上方一階一階變窄），最上面透出光"""
+    c = Canvas(56, 56)
+    # 光（從上面透下來）
+    c.ellipse(28, 9, 13, 6, 'apricot')
+    c.ellipse(28, 9, 8, 3, 'cream')
+    steps = 6
+    for i in range(steps):
+        w = 50 - i * 6
+        y = 50 - i * 7
+        x = 28 - w // 2
+        c.rect(x, y - 6, w, 6, 'stone_l' if i % 2 == 0 else 'stone')
+        c.rect(x, y - 1, w, 1, 'stone_d')                 # 每一階的影子
+        c.rect(x, y - 6, w, 1, 'cream_d')                 # 每一階的亮邊
+    # 兩側的石欄
+    for i in range(steps):
+        w = 50 - i * 6
+        y = 50 - i * 7
+        c.rect(28 - w // 2 - 2, y - 7, 2, 8, 'stone_d')
+        c.rect(28 + w // 2, y - 7, 2, 8, 'stone_d')
+    c.outline()
+    return c

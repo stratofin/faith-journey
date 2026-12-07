@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { DIFFICULTY, STAGES, STAGE_ORDER, type Difficulty } from '@faith/shared';
+import { BABEL_ID, DIFFICULTY, STAGES, STAGE_ORDER, type Difficulty } from '@faith/shared';
+import { readRecords } from '../records/records';
 import { ControlsPanel } from '../arena/ControlsPanel';
 import { difficultyHint, saveStage } from './StagePicker';
 import { useSoundSettings } from '../audio/SoundPanel';
@@ -77,6 +78,7 @@ export function TitleScreen({
               </button>
             );
           })}
+          <BabelEntry difficulty={difficulty} onStart={() => start(BABEL_ID)} />
         </div>
         <div className="title-actions">
           <button className="btn-ghost solid" data-action="records" onClick={onRecords}>
@@ -172,5 +174,23 @@ function LangPicker() {
         </ul>
       )}
     </div>
+  );
+}
+
+/** 無限巴別：標題畫面的入口（顯示自己在這台裝置上爬過最高的一層） */
+function BabelEntry({ difficulty, onStart }: { difficulty: Difficulty; onStart: () => void }) {
+  const st = STAGES[BABEL_ID]!;
+  const best = readRecords()
+    .filter((r) => r.stageId === BABEL_ID && r.difficulty === difficulty)
+    .reduce((m, r) => Math.max(m, r.floor ?? 0), 0);
+  return (
+    <button className={`stage-start babel ${difficulty}`} data-stage={BABEL_ID} data-action="start-stage" onClick={onStart}>
+      <span className="stage-start-title">
+        🗼 {t(st.title)}
+        <i aria-hidden>▶</i>
+      </span>
+      {st.blurb && <small>{t(st.blurb)}</small>}
+      <small className="stage-start-hint">{best > 0 ? t('倒下一次就結束・你的最高：第 {n} 層', { n: best }) : t('倒下一次就結束・看你能爬多高')}</small>
+    </button>
   );
 }

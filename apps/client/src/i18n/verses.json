@@ -646,5 +646,59 @@
    "reference": "马太福音 16:18",
    "text": "马太福音记载，耶稣说祂要建造祂的教会；新约用 Ekklesia 这个希腊字来称呼这群人。"
   }
+ },
+ "以賽亞書 40:31": {
+  "en": {
+   "reference": "Isaiah 40:31",
+   "text": "But those who are waiting for the Lord will have new strength; they will get wings like eagles: running, they will not be tired, and walking, they will have no weariness."
+  },
+  "ko": {
+   "reference": "이사야 40:31",
+   "text": "오직 여호와를 앙망하는 자는 새 힘을 얻으리니 독수리의 날개치며 올라감 같을 것이요 달음박질하여도 곤비치 아니하겠고 걸어가도 피곤치 아니하리로다"
+  },
+  "ja": {
+   "reference": "イザヤ書 40:31",
+   "text": "しかし主を待ち望む者は新たなる力を得、わしのように翼をはって、のぼることができる。走っても疲れることなく、歩いても弱ることはない。"
+  },
+  "zh-Hans": {
+   "reference": "以赛亚书 40:31",
+   "text": "但那等候耶和华的必从新得力。他们必如鹰展翅上腾；他们奔跑却不困倦，行走却不疲乏。"
+  }
+ },
+ "詩篇 121:1": {
+  "en": {
+   "reference": "Psalm 121:1",
+   "text": "My eyes are lifted up to the hills: O where will my help come from?"
+  },
+  "ko": {
+   "reference": "시편 121:1",
+   "text": "내가 산을 향하여 눈을 들리라 나의 도움이 어디서 올꼬"
+  },
+  "ja": {
+   "reference": "詩篇 121:1",
+   "text": "わたしは山にむかって目をあげる。わが助けは、どこから来るであろうか。"
+  },
+  "zh-Hans": {
+   "reference": "诗篇 121:1",
+   "text": "我要向山举目；我的帮助从何而来？"
+  }
+ },
+ "詩篇 121:2": {
+  "en": {
+   "reference": "Psalm 121:2",
+   "text": "Your help comes from the Lord, who made heaven and earth."
+  },
+  "ko": {
+   "reference": "시편 121:2",
+   "text": "나의 도움이 천지를 지으신 여호와에게서로다"
+  },
+  "ja": {
+   "reference": "詩篇 121:2",
+   "text": "わが助けは、天と地を造られた主から来る。"
+  },
+  "zh-Hans": {
+   "reference": "诗篇 121:2",
+   "text": "我的帮助从造天地的耶和华而来。"
+  }
  }
 }

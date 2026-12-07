@@ -20,6 +20,7 @@ import { EMPTY_INPUT } from './types';
 import type { SourcedText } from '../content';
 import { FERVENT_AFTER, HIDE, kitOf, type RoleId, type RoleKit } from './roles';
 import { SpatialGrid } from './grid';
+import { babelFloor } from './babel';
 import { emptyRunStats, type PlayerRunStats } from './runStats';
 import { LIGHT, UPGRADES, kitWith, modsOf, rollOffer, type Loadout, type RunMods, type UpgradeId } from './upgrades';
 import { planAuto, NO_PLAN, type AutoPlan, type AutoShadow, type ControlMode } from './autocast';
@@ -478,8 +479,15 @@ export function sanitizeArenaInput(raw: unknown): ArenaInput {
 }
 
 export class ArenaSim {
-  readonly stage: StageDef;
+  /** 這一關（無限巴別：每爬上一層就換成新的地圖） */
+  stage: StageDef;
   phase: ArenaPhase = 'playing';
+  /** 亂數種子（無限巴別用它生成每一層的地圖） */
+  readonly seed: number;
+  /** 無限巴別：現在在第幾層 */
+  floor = 1;
+  /** 撐下去的目標：已經撐了幾秒 */
+  private surviveT = 0;
   private time = 0;
   private rand: () => number;
   private nextId = 1;
@@ -546,6 +554,9 @@ export class ArenaSim {
   readonly difficulty: Difficulty;
 
   constructor(stage: StageDef, players: ArenaPlayerInit[], seed = 1, difficulty: Difficulty = DEFAULT_DIFFICULTY) {
+    this.seed = seed;
+    // 無限巴別：第一層的地圖也依這一趟的亂數種子生成
+    if (stage.endless) stage = babelFloor(seed, 1);
     this.stage = stage;
     this.difficulty = difficulty;
     this.rand = mulberry32(seed);
@@ -1356,6 +1367,12 @@ export class ArenaSim {
         p.revive = Math.max(0, p.revive - dt * 0.5);
       }
     }
+    // 無限巴別：倒下一次就結束（連線時，最後一個人也倒下才結束）
+    if (this.stage.endless && all.length > 0 && alive.length === 0) {
+      this.stats.falls += 1;
+      this.finish('failed');
+      return;
+    }
     if (all.length > 0 && alive.length === 0) {
       // 特別關卡：回到耶穌身後的路上，繼續陪他走
       if (this.stage.escort) this.checkpoint = this.pointAt(Math.max(0, this.jesusS - ESCORT.respawnBehind));
@@ -1396,7 +1413,9 @@ export class ArenaSim {
     const scale = 1 + 0.95 * (this.players.size - 1);
     // 特別關卡的路很窄（兩旁擠滿了人），黑影少一點，不然根本躲不開
     const lane = this.stage.escort?.throng ? 0.7 : 1;
-    const want = Math.round(spawn.max * scale * DIFFICULTY[this.difficulty].maxShadows * HORDE.maxShadows * this.density * lane);
+    // 無限巴別：前幾層黑影少一些（第一層約一半，第四層起全部），讓人先熱身
+    const ramp = this.stage.endless ? Math.min(1, 0.4 + 0.15 * this.floor) : 1;
+    const want = Math.round(spawn.max * scale * DIFFICULTY[this.difficulty].maxShadows * HORDE.maxShadows * this.density * lane * ramp);
     const cap = Math.min(HORDE.coopCap, Math.round(HORDE.cap[this.difficulty] * (1 + 0.5 * (this.players.size - 1))));
     return Math.min(want, cap);
   }
@@ -1954,6 +1973,8 @@ export class ArenaSim {
   /** 結束這一趟 */
   /** 困難模式最多能全隊倒下幾次（第幾次就失敗）；簡單沒有上限 */
   get fallLimit(): number | null {
+    // 無限巴別：倒下一次就結束，沒有「還剩幾次機會」
+    if (this.stage.endless) return null;
     return this.difficulty === 'hard' ? HARD_FALL_LIMIT : null;
   }
 
@@ -2001,7 +2022,39 @@ export class ArenaSim {
       if (!this.npcs.some((n) => n.id === o.npc.id)) this.npcs.push({ ...o.npc, state: 'trapped', progress: 0 });
     } else if (o.kind === 'event') {
       this.npcs.push({ ...o.npc, state: 'waiting', progress: 0 });
+    } else if (o.kind === 'survive') {
+      this.surviveT = 0;
     }
+  }
+
+  /** 無限巴別：走上階梯，換成下一層的新地圖。升級、光點等級、體力帶上去；地上的東西與黑影都留在下面 */
+  private nextFloor() {
+    this.floor += 1;
+    this.stage = babelFloor(this.seed, this.floor);
+    this.objectiveIndex = 0;
+    this.checkpoint = { ...this.stage.start };
+    for (const sh of this.shadows) this.events.push({ type: 'dispel', x: sh.x, y: sh.y, kind: sh.kind });
+    this.shadows = [];
+    this.shots = [];
+    this.waves = [];
+    this.zones = [];
+    this.rocks = [];
+    this.stones = [];
+    this.motes = [];
+    this.bolts = [];
+    this.npcs = [];
+    this.items = [];
+    this.bibles = [];
+    this.rockT.clear();
+    this.pickups = this.stage.pickups.map((p) => ({ id: this.nextId++, x: p.x, y: p.y }));
+    [...this.players.values()].forEach((p, i) => {
+      p.x = this.checkpoint.x + (i - 1) * 44;
+      p.y = this.checkpoint.y + (i % 2) * 30;
+      p.inv = 2;
+      if (!p.down) p.hp = Math.min(ARENA.maxHp, p.hp + 20);
+    });
+    this.events.push({ type: 'floor', floor: this.floor });
+    this.enterObjective();
   }
 
   /** 教學：目標停在這一個，先不往下走 */
@@ -2020,6 +2073,11 @@ export class ArenaSim {
     for (const p of this.players.values()) if (!p.down) p.hp = Math.min(ARENA.maxHp, p.hp + 15);
     this.objectiveIndex += 1;
     this.events.push({ type: 'objective', index: this.objectiveIndex });
+    // 無限巴別：最上面沒有終點，走上階梯就是下一層
+    if (this.objectiveIndex >= this.stage.objectives.length && this.stage.endless) {
+      this.nextFloor();
+      return;
+    }
     if (this.objectiveIndex >= this.stage.objectives.length) {
       this.phase = 'complete';
       if (this.stage.escort) this.outcome = 'arrived'; // 只有特別關卡有「結束的方式」
@@ -2053,6 +2111,9 @@ export class ArenaSim {
     if (!o) return;
     if (o.kind === 'reach') {
       if (alive.some((p) => dist(p, o.zone) < o.zone.r)) this.advanceObjective();
+    } else if (o.kind === 'survive') {
+      this.surviveT += dt;
+      if (this.surviveT >= o.seconds) this.advanceObjective();
     } else if (o.kind === 'rescue') {
       for (const n of this.npcs) {
         if (n.state !== 'trapped') continue;
@@ -2269,6 +2330,8 @@ export class ArenaSim {
       const from = this.alive[0] ?? [...this.players.values()][0];
       const near = from && this.items.length ? this.items.reduce((a, b) => (dist(from, a) <= dist(from, b) ? a : b)) : null;
       target = near ? { x: near.x, y: near.y } : null;
+    } else if (o?.kind === 'survive') {
+      progress = clamp(this.surviveT / o.seconds, 0, 1);
     } else if (o?.kind === 'rescue') {
       const left = this.npcs.filter((n) => n.state === 'trapped');
       progress = 1 - left.length / o.npcs.length;
@@ -2289,6 +2352,7 @@ export class ArenaSim {
         target,
       },
       eventId: this.pendingEvent,
+      floor: this.stage.endless ? this.floor : null,
       players: [...this.players.values()].map((p) => ({
         id: p.id,
         name: p.name,
